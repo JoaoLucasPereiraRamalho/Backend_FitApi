@@ -1,0 +1,33 @@
+_type: self-hosted
+
+telemetry:
+  disable_telemetry_sharing: true
+
+replication:
+  connections:
+    - type: postgresql
+      uri: !env PS_DATA_SOURCE_URI
+      sslmode: disable # só em rede local
+
+storage:
+  type: mongodb
+  uri: !env PS_MONGO_URI
+
+port: !env PS_PORT
+
+sync_config:
+  path: sync-config.yaml
+
+client_auth:
+  # JWKS servido pela API do spike; o token sai de GET /v1/spike/powersync/token.
+  jwks_uri: !env PS_JWKS_URL
+  audience: ['powersync']
+
+api:
+  tokens:
+    - spike-admin-token
+
+system:
+  logging:
+    level: info
+    format: text
