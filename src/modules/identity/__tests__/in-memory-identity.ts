@@ -54,6 +54,16 @@ export class InMemoryIdentity implements Tables {
     termsOfUseVersion: '2026-11-01',
     privacyPolicyVersion: '2026-11-01',
   };
+  /** Valores crus de system_settings lidos por GET /config. */
+  publicSettings: Record<string, unknown> = {
+    weeklyGoalDays: 5,
+    validDayMinCompletedSetsPercent: 50,
+    validDayMinDurationMinutes: 15,
+    sessionEditWindowHours: 24,
+    inviteExpiresInDays: 7,
+    minAppVersion: '1.0.0',
+    loginMaxFailedAttempts: 5,
+  };
   numberSettings: Partial<Record<LoginLockoutSetting, number>> = {
     loginMaxFailedAttempts: 5,
     loginLockoutMinutes: 15,
@@ -175,6 +185,17 @@ export class InMemoryIdentity implements Tables {
       const value = this.settingValues[key];
       return value ? Promise.resolve(value) : Promise.reject(new MissingSystemSettingError(key));
     },
+    getValues: (
+      _tx: TransactionContext,
+      keys: readonly string[],
+    ): Promise<Record<string, unknown>> =>
+      Promise.resolve(
+        Object.fromEntries(
+          keys
+            .filter((key) => key in this.publicSettings)
+            .map((key) => [key, this.publicSettings[key]]),
+        ),
+      ),
     getPositiveInt: (_tx: TransactionContext, key: LoginLockoutSetting): Promise<number> => {
       const value = this.numberSettings[key];
       return value ? Promise.resolve(value) : Promise.reject(new MissingSystemSettingError(key));

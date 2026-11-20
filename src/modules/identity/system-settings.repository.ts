@@ -33,4 +33,13 @@ export class SystemSettingsRepository {
     }
     return row.value;
   }
+
+  /** Valores crus das chaves pedidas, numa consulta; chave ausente simplesmente não aparece. */
+  async getValues(
+    tx: TransactionContext,
+    keys: readonly string[],
+  ): Promise<Record<string, unknown>> {
+    const rows = await tx.systemSetting.findMany({ where: { key: { in: [...keys] } } });
+    return Object.fromEntries(rows.map((row) => [row.key, row.value]));
+  }
 }

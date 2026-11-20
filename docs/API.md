@@ -307,6 +307,8 @@ Somente `measuredAt` e `weightKg` são obrigatórios. Resposta `201` com o regis
 
 Os três valores de gamificação vêm de configuração do sistema (ERS 5.1), não são fixos no código; o cliente os lê daqui apenas para exibir textos.
 
+Rota pública, sem autenticação. Todos os campos vêm de `system_settings` e mudam sem deploy; parâmetros internos (limites do bloqueio de login, versões dos termos) não aparecem aqui.
+
 ## 4. Convites, vínculos, alunos e anamnese
 
 Módulos **Vínculos** e **Alunos**. Requisitos: RF-M03, RF-W02, RF-W03, RF-W12 a RF-W14, RN02.
