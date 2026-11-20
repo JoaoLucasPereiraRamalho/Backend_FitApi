@@ -15,6 +15,7 @@ import {
   UuidV7Generator,
   type Clock,
 } from '../../src/platform/clock-and-ids/index.js';
+import { APP_CONFIG, corsOptions, type AppConfig } from '../../src/platform/config/index.js';
 import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
 import { createFastifyAdapter } from '../../src/platform/logging/index.js';
 import { MAILER } from '../../src/platform/mail/index.js';
@@ -52,6 +53,7 @@ export async function startIdentityApi(options: { clock?: Clock } = {}) {
     createFastifyAdapter(new UuidV7Generator(new SystemClock())),
   );
   app.setGlobalPrefix('v1');
+  app.enableCors(corsOptions(app.get<AppConfig>(APP_CONFIG)));
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   return { app, db };

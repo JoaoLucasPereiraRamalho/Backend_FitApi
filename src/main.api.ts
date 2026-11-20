@@ -5,7 +5,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { SystemClock, UuidV7Generator } from './platform/clock-and-ids/index.js';
-import { APP_CONFIG, type AppConfig } from './platform/config/index.js';
+import { APP_CONFIG, corsOptions, type AppConfig } from './platform/config/index.js';
 import { createFastifyAdapter } from './platform/logging/index.js';
 
 async function bootstrap(): Promise<void> {
@@ -19,6 +19,7 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const config = app.get<AppConfig>(APP_CONFIG);
+  app.enableCors(corsOptions(config));
   // Fastify escuta só em localhost por padrão; 0.0.0.0 é necessário dentro de contêiner.
   await app.listen(config.port, '0.0.0.0');
 }

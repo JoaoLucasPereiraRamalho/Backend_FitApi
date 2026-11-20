@@ -86,7 +86,7 @@ describe('refresh e logout (HTTP)', () => {
     await http().post('/v1/auth/refresh').send({ refreshToken: other.refreshToken }).expect(401);
   });
 
-  it('refresh sem corpo responde 422', async () => {
-    await http().post('/v1/auth/refresh').send({}).expect(422);
+  it('refresh com corpo inválido responde 422', async () => {
+    await http().post('/v1/auth/refresh').send({ refreshToken: 42 }).expect(422);
   });
 });

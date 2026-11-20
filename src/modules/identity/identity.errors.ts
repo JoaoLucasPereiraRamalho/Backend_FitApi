@@ -34,3 +34,10 @@ export class RefreshReusedError extends DomainError {
     super('REFRESH_REUSED', 'Sessão encerrada por segurança; entre de novo.');
   }
 }
+
+/** Refresh por cookie sem o cabeçalho anti-CSRF ou vindo de outra origem. */
+export class CsrfRejectedError extends DomainError {
+  constructor() {
+    super('FORBIDDEN', 'Requisição recusada pela proteção contra CSRF.');
+  }
+}

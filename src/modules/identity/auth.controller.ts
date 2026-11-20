@@ -1,6 +1,20 @@
-import { Body, Controller, Headers, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Res,
+} from '@nestjs/common';
 import { CurrentUser, Public, type AuthenticatedUser } from '../../shared-kernel/auth/index.js';
+import { DomainError } from '../../shared-kernel/errors/index.js';
 import { ZodValidationPipe } from '../../shared-kernel/http/index.js';
+import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import { AccountService } from './account.service.js';
 import { AuthService, type LoginResult } from './auth.service.js';
 import { IdentityService } from './identity.service.js';
@@ -22,7 +36,10 @@ import {
 } from './schemas/account.schema.js';
 import { loginSchema, type LoginInput } from './schemas/login.schema.js';
 import { refreshSchema, type RefreshInput } from './schemas/refresh.schema.js';
-import { SessionsService } from './sessions.service.js';
+import { clearedRefreshCookie, readRefreshCookie, refreshCookie } from './refresh-cookie.js';
+import { CsrfRejectedError } from './identity.errors.js';
+import { sessionIdSchema } from './schemas/session-id.schema.js';
+import { SESSION_IDLE_TTL_MS, SessionsService, type ActiveSession } from './sessions.service.js';
 import type { IssuedTokens, SessionContext } from './token-issuer.js';
 
 @Controller('auth')
@@ -32,6 +49,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly account: AccountService,
     private readonly sessions: SessionsService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   /** POST /v1/auth/register/trainer — público. Tokens de sessão chegam no FT-10. */
@@ -52,12 +70,18 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(
+  async login(
     @Body(new ZodValidationPipe(loginSchema)) body: LoginInput,
     @Headers('x-client') client: string | undefined,
     @Headers('user-agent') userAgent: string | undefined,
-  ): Promise<LoginResult> {
-    return this.auth.login(body.email, body.password, sessionContext(client, userAgent));
+    @Res({ passthrough: true }) reply: CookieReply,
+  ): Promise<LoginResult | Omit<LoginResult, 'refreshToken'>> {
+    const context = sessionContext(client, userAgent);
+    const result = await this.auth.login(body.email, body.password, context);
+    if (context.client !== 'WEB') return result;
+    const { refreshToken, ...rest } = result;
+    reply.header('set-cookie', refreshCookie(refreshToken, WEB_COOKIE_MAX_AGE));
+    return rest;
   }
 
   /** POST /v1/auth/verify-email — 204; link inválido, vencido ou usado: 410 LINK_TOKEN_INVALID. */
@@ -96,26 +120,90 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  refresh(@Body(new ZodValidationPipe(refreshSchema)) body: RefreshInput): Promise<IssuedTokens> {
-    return this.sessions.refresh(body.refreshToken);
+  async refresh(
+    @Body(new ZodValidationPipe(refreshSchema)) body: RefreshInput,
+    @Headers() headers: Record<string, string | undefined>,
+    @Res({ passthrough: true }) reply: CookieReply,
+  ): Promise<IssuedTokens | Omit<IssuedTokens, 'refreshToken'>> {
+    if (body.refreshToken) return this.sessions.refresh(body.refreshToken);
+
+    this.assertSameSiteRequest(headers);
+    const token = readRefreshCookie(headers.cookie);
+    try {
+      if (!token) throw new UnauthenticatedRefreshError();
+      const { refreshToken, ...rest } = await this.sessions.refresh(token);
+      reply.header('set-cookie', refreshCookie(refreshToken, WEB_COOKIE_MAX_AGE));
+      return rest;
+    } catch (error) {
+      // Refresh recusado na web: o cookie não serve mais e sai junto com o erro.
+      if (error instanceof DomainError) reply.header('set-cookie', clearedRefreshCookie());
+      throw error;
+    }
   }
 
   /** POST /v1/auth/logout — encerra a sessão do access token usado. */
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+  async logout(
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) reply: CookieReply,
+  ): Promise<void> {
     await this.sessions.logout(user);
+    reply.header('set-cookie', clearedRefreshCookie());
   }
 
   /** POST /v1/auth/logout-all — encerra todas as sessões do usuário, inclusive a atual. */
   @Post('logout-all')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logoutAll(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+  async logoutAll(
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) reply: CookieReply,
+  ): Promise<void> {
     await this.sessions.logoutAll(user);
+    reply.header('set-cookie', clearedRefreshCookie());
+  }
+
+  /** GET /v1/auth/sessions — sessões abertas do usuário, marcando a atual. */
+  @Get('sessions')
+  listSessions(@CurrentUser() user: AuthenticatedUser): Promise<ActiveSession[]> {
+    return this.sessions.listActive(user);
+  }
+
+  /** DELETE /v1/auth/sessions/:sessionId — encerra uma sessão do próprio usuário. */
+  @Delete('sessions/:sessionId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async revokeSession(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('sessionId', new ZodValidationPipe(sessionIdSchema)) sessionId: string,
+  ): Promise<void> {
+    await this.sessions.revoke(user, sessionId);
+  }
+
+  /**
+   * Proteção contra CSRF do refresh por cookie: exige um cabeçalho próprio, que outro site não
+   * consegue mandar sem passar pelo preflight do CORS, e, quando o navegador informa a origem,
+   * que ela seja a do painel.
+   */
+  private assertSameSiteRequest(headers: Record<string, string | undefined>): void {
+    if (headers['x-csrf-protection'] !== '1') throw new CsrfRejectedError();
+    const origin = headers.origin;
+    if (origin && origin !== new URL(this.config.webAppUrl).origin) throw new CsrfRejectedError();
   }
 }
 
 const USER_AGENT_MAX = 256;
+const WEB_COOKIE_MAX_AGE = SESSION_IDLE_TTL_MS.WEB / 1000;
+
+/** O suficiente da resposta do Fastify para escrever o Set-Cookie. */
+interface CookieReply {
+  header(name: string, value: string): unknown;
+}
+
+class UnauthenticatedRefreshError extends DomainError {
+  constructor() {
+    super('UNAUTHENTICATED', 'Sessão ausente; entre de novo.');
+  }
+}
 
 function sessionContext(client: string | undefined, userAgent: string | undefined): SessionContext {
   return {

@@ -129,6 +129,8 @@ O catálogo completo de códigos está na seção 10. Não há `details` quando 
 - **Token de acesso:** JWT de curta duração (15 minutos, `ACCESS_TOKEN_TTL_SECONDS`), assinado com EdDSA (Ed25519), com `sub`, `role`, `iss`, `aud`, `iat`, `exp` e `jti`. O servidor só aceita `alg: EdDSA` (o `alg` do cabeçalho nunca escolhe a validação) e exige todos esses campos. Vai no cabeçalho `Authorization: Bearer <token>` de toda rota que não é pública; ausente ou inválido responde `401 UNAUTHENTICATED`, vencido responde `401 TOKEN_EXPIRED` (o cliente chama `/auth/refresh` e repete).
 - **Refresh:** token opaco e rotativo. No **mobile** vai no corpo e fica no armazenamento seguro do aparelho. Na **web** vai em cookie `HttpOnly; Secure; SameSite` e não aparece no corpo. Reutilizar um refresh já usado derruba toda a família de tokens.
 - A sessão web do treinador expira por inatividade em 12 horas (RF-W01).
+- **Web, cookie e CSRF:** com `X-Client: web`, o login e o refresh devolvem o refresh no cookie `ft_refresh` (`HttpOnly; Secure; SameSite=None; Path=/v1/auth; Max-Age=43200`) e nunca no corpo. O painel chama `POST /auth/refresh` sem corpo, com `credentials: "include"` e o cabeçalho `X-CSRF-Protection: 1`; sem esse cabeçalho, ou com `Origin` diferente da do painel (`WEB_APP_URL`), a API responde `403 FORBIDDEN` sem consumir o refresh. Outro site não consegue mandar o cabeçalho, porque o preflight do CORS só libera a origem do painel. Refresh recusado, `logout` e `logout-all` apagam o cookie.
+- **CORS:** só a origem do painel, com credenciais; o navegador pode ler `X-Request-Id` e `Retry-After` da resposta. O app mobile não passa por CORS.
 
 ### Versão mínima do app
 
@@ -153,6 +155,8 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | POST | `/auth/refresh` | Público | Troca refresh por novo par de tokens |
 | POST | `/auth/logout` | Logado | Encerra a sessão atual (o refresh dela deixa de valer) |
 | POST | `/auth/logout-all` | Logado | Encerra todas as sessões do usuário |
+| GET | `/auth/sessions` | Logado | Sessões de login abertas (aparelhos e navegadores), com a atual marcada |
+| DELETE | `/auth/sessions/{sessionId}` | Logado | Encerra uma sessão do próprio usuário (`404` se não for dele) |
 | POST | `/auth/forgot-password` | Público | Envia link de redefinição (válido por 1 hora, uso único) |
 | POST | `/auth/reset-password` | Público | Redefine a senha com o token |
 | GET | `/me` | Logado | Usuário atual com perfil e estado do vínculo |

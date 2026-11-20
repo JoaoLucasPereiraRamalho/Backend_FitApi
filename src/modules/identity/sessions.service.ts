@@ -9,6 +9,7 @@ import {
 } from '../../platform/clock-and-ids/index.js';
 import { UnitOfWork, type TransactionContext } from '../../platform/database/index.js';
 import { UnauthenticatedError, type AuthenticatedUser } from '../../shared-kernel/auth/index.js';
+import { NotFoundError } from '../../shared-kernel/errors/index.js';
 import { AccessTokens } from './access-tokens.js';
 import { RefreshReusedError } from './identity.errors.js';
 import { LoginSessionsRepository } from './login-sessions.repository.js';
@@ -29,6 +30,16 @@ export const SESSION_IDLE_TTL_MS: Record<ClientKind, number> = {
 
 const newRefreshToken = () => `rt_${randomBytes(32).toString('base64url')}`;
 const hashRefreshToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+export interface ActiveSession {
+  id: string;
+  client: ClientKind;
+  userAgent: string | null;
+  createdAt: Date;
+  lastUsedAt: Date;
+  /** A sessão do access token que fez a consulta. */
+  current: boolean;
+}
 
 type RefreshOutcome =
   | { kind: 'invalid' }
@@ -92,6 +103,29 @@ export class SessionsService implements TokenIssuer {
   async logoutAll(user: AuthenticatedUser): Promise<void> {
     const now = this.clock.now();
     await this.uow.run((tx) => this.sessions.revokeAll(tx, user.id, 'LOGOUT_ALL', now));
+  }
+
+  /** Sessões abertas do usuário, a usada mais recentemente primeiro. */
+  async listActive(user: AuthenticatedUser): Promise<ActiveSession[]> {
+    const now = this.clock.now();
+    const rows = await this.uow.run((tx) => this.sessions.listActive(tx, user.id, now));
+    return rows.map((row) => ({
+      id: row.id,
+      client: row.client,
+      userAgent: row.userAgent,
+      createdAt: row.createdAt,
+      lastUsedAt: row.lastUsedAt,
+      current: row.id === user.sessionId,
+    }));
+  }
+
+  /** Encerra uma sessão do próprio usuário; de outro usuário ou já encerrada responde 404. */
+  async revoke(user: AuthenticatedUser, sessionId: string): Promise<void> {
+    const now = this.clock.now();
+    const revoked = await this.uow.run((tx) =>
+      this.sessions.revoke(tx, { id: sessionId, userId: user.id }, 'LOGOUT', now),
+    );
+    if (!revoked) throw new NotFoundError();
   }
 
   private async rotate(tx: TransactionContext, token: string, now: Date): Promise<RefreshOutcome> {
