@@ -168,7 +168,7 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | GET | `/config` | Público | Configuração: meta semanal, limiares, versão mínima |
 | GET | `/health` | Público | Saúde do serviço (para monitoramento) |
 
-**Regras de validação:** senha com no mínimo 8 caracteres, com letra e número; e-mail único; `timezone` precisa ser um nome IANA válido (`America/Sao_Paulo`). Credencial inválida devolve sempre `401 INVALID_CREDENTIALS`, sem revelar se o e-mail existe. `forgot-password` responde `204` mesmo para e-mail inexistente.
+**Regras de validação:** senha com no mínimo 8 e no máximo 128 caracteres, com letra e número; e-mail único, comparado sem diferenciar maiúsculas (`409 EMAIL_ALREADY_EXISTS`); `timezone` precisa ser um nome IANA válido (`America/Sao_Paulo`). Credencial inválida devolve sempre `401 INVALID_CREDENTIALS`, sem revelar se o e-mail existe. `forgot-password` responde `204` mesmo para e-mail inexistente.
 
 ### `POST /auth/register/student`
 
@@ -1171,6 +1171,7 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 403 | `EMAIL_NOT_VERIFIED` | E-mail ainda não confirmado |
 | 404 | `NOT_FOUND` | Não existe ou pertence a outro usuário |
 | 409 | `IDEMPOTENCY_CONFLICT` | Mesma chave com corpo diferente |
+| 409 | `EMAIL_ALREADY_EXISTS` | Cadastro com e-mail que já tem conta (comparado em minúsculas) |
 | 409 | `ALREADY_LINKED` | Aluno já tem treinador ativo |
 | 409 | `LINK_NOT_ACTIVE` | Ação exige vínculo ativo |
 | 409 | `INVITE_USED` | Convite já utilizado |

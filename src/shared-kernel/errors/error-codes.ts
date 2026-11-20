@@ -29,6 +29,7 @@ export const ERROR_CATALOG = {
   EMAIL_NOT_VERIFIED: { status: 403, kind: 'FORBIDDEN' },
   NOT_FOUND: { status: 404, kind: 'NOT_FOUND' },
   IDEMPOTENCY_CONFLICT: { status: 409, kind: 'CONFLICT' },
+  EMAIL_ALREADY_EXISTS: { status: 409, kind: 'CONFLICT' },
   ALREADY_LINKED: { status: 409, kind: 'CONFLICT' },
   LINK_NOT_ACTIVE: { status: 409, kind: 'CONFLICT' },
   INVITE_USED: { status: 409, kind: 'CONFLICT' },

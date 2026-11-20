@@ -4,7 +4,7 @@
   "private": true,
   "description": "API do FitTrack Pro: monólito modular (NestJS, Prisma, PostgreSQL, pg-boss)",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.7"
   },
   "scripts": {
     "build": "nest build",

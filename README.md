@@ -15,7 +15,7 @@ Mudanças de contrato ou de estrutura são feitas primeiro nesses documentos e d
 
 ## Requisitos
 
-- Node.js 24 (`.nvmrc`)
+- Node.js 24.7 ou mais novo (`.nvmrc`); o hash de senha usa o Argon2id nativo (`crypto.argon2`)
 - pnpm 10 (`corepack enable` instala a versão fixada em `package.json`)
 - Docker com Compose v2 (PostgreSQL 17 e MinIO pelo `docker-compose.yml`)
 
