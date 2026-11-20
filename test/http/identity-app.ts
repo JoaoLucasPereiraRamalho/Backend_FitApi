@@ -31,13 +31,18 @@ import { MAILER } from '../../src/platform/mail/index.js';
  * cobre rota, validação, filtro de erros e envelope sem PostgreSQL.
  */
 export async function startIdentityApi(
-  options: { clock?: Clock; controllers?: Type<unknown>[]; trustProxyHops?: number } = {},
+  options: {
+    clock?: Clock;
+    controllers?: Type<unknown>[];
+    imports?: Type<unknown>[];
+    trustProxyHops?: number;
+  } = {},
 ) {
   const db = new InMemoryIdentity();
   const invites = new InMemoryInvites();
   const links = new InMemoryLinks();
   let builder = Test.createTestingModule({
-    imports: [AppModule],
+    imports: [AppModule, ...(options.imports ?? [])],
     controllers: options.controllers ?? [],
   })
     .overrideProvider(PrismaService)

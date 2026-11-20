@@ -1,2 +1,4 @@
-// API pública do módulo linking. Consultas de vínculo para outros módulos entram conforme os cards.
+// API pública do módulo linking: só o que outros módulos podem usar.
 export { LinkingModule } from './linking.module.js';
+export { LinkingQueries } from './linking.queries.js';
+export { StudentOwnershipGuard } from './student-ownership.guard.js';

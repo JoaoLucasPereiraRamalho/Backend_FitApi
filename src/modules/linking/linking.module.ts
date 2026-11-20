@@ -6,9 +6,12 @@ import { InviteRedemption } from './invite-redemption.js';
 import { InvitesController } from './invites.controller.js';
 import { InvitesRepository } from './invites.repository.js';
 import { InvitesService } from './invites.service.js';
+import { LinksController } from './links.controller.js';
+import { LinkingQueries } from './linking.queries.js';
 import { LinksRepository } from './links.repository.js';
 import { LinksService } from './links.service.js';
 import { StudentOnboardingService } from './student-onboarding.service.js';
+import { StudentOwnershipGuard } from './student-ownership.guard.js';
 import { StudentRegistrationController } from './student-registration.controller.js';
 
 @Module({
@@ -17,6 +20,7 @@ import { StudentRegistrationController } from './student-registration.controller
     InviteLookupController,
     InviteAcceptanceController,
     InvitesController,
+    LinksController,
     StudentRegistrationController,
   ],
   providers: [
@@ -26,6 +30,9 @@ import { StudentRegistrationController } from './student-registration.controller
     LinksService,
     InviteRedemption,
     StudentOnboardingService,
+    LinkingQueries,
+    StudentOwnershipGuard,
   ],
+  exports: [LinkingQueries, StudentOwnershipGuard],
 })
 export class LinkingModule {}
