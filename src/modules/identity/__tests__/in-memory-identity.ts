@@ -25,7 +25,7 @@ import {
 } from '../system-settings.repository.js';
 import type { TokenIssuer } from '../token-issuer.js';
 import type { NewUserToken } from '../user-tokens.repository.js';
-import type { NewUser } from '../users.repository.js';
+import type { NewUser, TrainerCard } from '../users.repository.js';
 
 const tx = {} as TransactionContext;
 
@@ -132,6 +132,17 @@ export class InMemoryIdentity implements Tables {
       Promise.resolve(this.users.find((row) => row.email === email) ?? null),
     findById: (_tx: TransactionContext, id: string): Promise<User | null> =>
       Promise.resolve(this.users.find((row) => row.id === id) ?? null),
+    findTrainerCard: (_tx: TransactionContext, id: string): Promise<TrainerCard | null> => {
+      const user = this.users.find(
+        (row) => row.id === id && row.role === 'TRAINER' && !row.deletedAt,
+      );
+      const profile = this.trainerProfiles.find((row) => row.userId === id);
+      return Promise.resolve(
+        user && profile
+          ? { id: user.id, name: user.name, cref: profile.cref, specialties: profile.specialties }
+          : null,
+      );
+    },
     create: (_tx: TransactionContext, user: NewUser): Promise<User> => {
       const row: User = {
         id: user.id,

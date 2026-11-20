@@ -1,3 +1,3 @@
-// API pública do módulo identity. As consultas para outros módulos (ex.: fuso do aluno) entram
-// aqui conforme os cards que precisarem delas.
+// API pública do módulo identity: só o que outros módulos podem usar.
 export { IdentityModule } from './identity.module.js';
+export { IdentityQueries, type TrainerCard } from './identity.queries.js';

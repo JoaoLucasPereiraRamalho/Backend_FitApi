@@ -146,6 +146,7 @@ Se `X-App-Version` estiver abaixo da mínima, a API responde `426 UPDATE_REQUIRE
 | `POST /auth/login` | 10 por minuto |
 | `POST /auth/register/*`, `/auth/resend-verification`, `/auth/forgot-password` | 5 a cada 15 minutos |
 | `POST /auth/verify-email`, `/auth/reset-password` | 10 a cada 15 minutos |
+| `POST /invites` | 20 por hora |
 | `GET /health`, `/health/ready` | sem limite (monitores) |
 
 Além disso, o login bloqueia a conta por 15 minutos após 5 falhas seguidas (`423 ACCOUNT_LOCKED`).
@@ -348,7 +349,7 @@ Módulos **Vínculos** e **Alunos**. Requisitos: RF-M03, RF-W02, RF-W03, RF-W12 
 | DELETE | `/me/link` | Aluno | Encerra o vínculo; histórico é mantido |
 | DELETE | `/students/{studentId}/link` | Treinador | Remove o aluno da carteira; histórico é mantido |
 
-`POST /invites` devolve `201`:
+`POST /invites` aceita corpo vazio ou `{ "email": "carlos@exemplo.com" }`; com e-mail, o convite também é enviado por e-mail (link e código). Devolve `201`:
 
 ```json
 {
@@ -364,7 +365,9 @@ Módulos **Vínculos** e **Alunos**. Requisitos: RF-M03, RF-W02, RF-W03, RF-W12 
 }
 ```
 
-O QR Code é desenhado pelo cliente a partir de `qrPayload` (a API não gera imagem). `status` é `PENDING`, `USED`, `EXPIRED` ou `REVOKED`.
+O QR Code é desenhado pelo cliente a partir de `qrPayload` (a API não gera imagem). `status` é `PENDING`, `USED`, `EXPIRED` ou `REVOKED`; `EXPIRED` é um `PENDING` que passou de `inviteExpiresInDays` (7 dias, `system_settings`). O link é `<WEB_APP_URL>/convite/<token>`: o token tem 256 bits, vale uma vez e só o hash fica guardado, então `url` e `qrPayload` aparecem apenas na criação (para outro link, crie outro convite). O código tem as iniciais do treinador e 6 caracteres sem letras ambíguas (`JS-7K2QX9`); o aluno pode digitá-lo sem hífen e em minúsculas.
+
+`GET /invites` é paginado por cursor, mais novos primeiro, com os mesmos campos sem `url` e `qrPayload`. `DELETE /invites/{inviteId}` responde `204`; repetir a revogação também responde `204`. Convite usado responde `409 INVITE_USED`, vencido `410 INVITE_EXPIRED`, e de outro treinador ou inexistente `404`. As três rotas são só para treinador (`403` para aluno).
 
 `GET /invites/resolve` devolve `200` com os dados que o app mostra antes do aceite: `{ "data": { "inviteId": "...", "trainer": { "name": "João Silva", "cref": "123456-G/SP", "specialties": ["Hipertrofia"] } } }`. Erros: `410 INVITE_EXPIRED`, `410 INVITE_REVOKED`, `409 INVITE_USED`. O aceite (`POST /invites/accept` com `{ "inviteId": "..." }`) responde `201` com o vínculo, ou `409 ALREADY_LINKED` se o aluno já tem treinador ativo (máximo um por vez).
 

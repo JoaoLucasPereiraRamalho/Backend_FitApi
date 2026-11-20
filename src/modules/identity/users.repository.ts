@@ -3,6 +3,14 @@ import { Prisma, type LoadUnit, type Role, type User } from '../../generated/pri
 import type { TransactionContext } from '../../platform/database/index.js';
 import { EmailAlreadyExistsError } from './identity.errors.js';
 
+/** O que outros módulos sabem de um treinador: só dados profissionais públicos. */
+export interface TrainerCard {
+  id: string;
+  name: string;
+  cref: string;
+  specialties: string[];
+}
+
 export interface NewUser {
   id: string;
   name: string;
@@ -32,6 +40,25 @@ export class UsersRepository {
 
   findById(tx: TransactionContext, id: string): Promise<User | null> {
     return tx.user.findUnique({ where: { id } });
+  }
+
+  /** Treinador ativo (não excluído) com perfil, ou null. */
+  async findTrainerCard(tx: TransactionContext, id: string): Promise<TrainerCard | null> {
+    const user = await tx.user.findFirst({
+      where: { id, role: 'TRAINER', deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        trainerProfile: { select: { cref: true, specialties: true } },
+      },
+    });
+    if (!user?.trainerProfile) return null;
+    return {
+      id: user.id,
+      name: user.name,
+      cref: user.trainerProfile.cref,
+      specialties: user.trainerProfile.specialties,
+    };
   }
 
   async markEmailVerified(tx: TransactionContext, userId: string, now: Date): Promise<void> {

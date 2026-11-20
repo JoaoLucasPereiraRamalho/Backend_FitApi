@@ -10,6 +10,7 @@ import { JwtAuthGuard, RolesGuard } from './shared-kernel/auth/index.js';
 import { HttpExceptionFilter } from './shared-kernel/errors/index.js';
 import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
 import { IdentityModule } from './modules/identity/index.js';
+import { LinkingModule } from './modules/linking/index.js';
 
 /**
  * Composição do processo api (HTTP + WebSocket). Os módulos de negócio entram aqui
@@ -25,6 +26,7 @@ import { IdentityModule } from './modules/identity/index.js';
     MailModule,
     RateLimitModule,
     IdentityModule,
+    LinkingModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 
 export interface MailMessage {
   /** Modelo do e-mail; aparece no log no lugar do conteúdo. */
-  template: 'email-verification' | 'password-reset';
+  template: 'email-verification' | 'password-reset' | 'invite';
   to: string;
   subject: string;
   text: string;

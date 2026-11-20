@@ -4,6 +4,7 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { ConfigController } from './config.controller.js';
 import { ConsentsRepository } from './consents.repository.js';
+import { IdentityQueries } from './identity.queries.js';
 import { IdentityService } from './identity.service.js';
 import { LoginSessionsRepository } from './login-sessions.repository.js';
 import { PasswordHasher } from './password-hasher.js';
@@ -22,6 +23,7 @@ import { UsersRepository } from './users.repository.js';
   controllers: [AuthController, ConfigController],
   providers: [
     IdentityService,
+    IdentityQueries,
     AuthService,
     AccountService,
     PublicConfigService,
@@ -40,6 +42,6 @@ import { UsersRepository } from './users.repository.js';
     { provide: PasswordHasher, useFactory: () => new PasswordHasher() },
   ],
   // A guarda global (app.module) valida o access token por esta porta.
-  exports: [ACCESS_TOKEN_VERIFIER],
+  exports: [ACCESS_TOKEN_VERIFIER, IdentityQueries],
 })
 export class IdentityModule {}

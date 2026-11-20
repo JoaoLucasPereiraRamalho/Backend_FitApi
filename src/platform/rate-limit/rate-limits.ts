@@ -18,9 +18,17 @@ export const AUTH_RATE_LIMITS = {
   linkUse: { limit: 10, ttl: 15 * MINUTE_MS },
 } as const;
 
+/** Convites: criação pelo treinador (pode mandar e-mail) e consulta pública do link ou código. */
+export const INVITE_RATE_LIMITS = {
+  creation: { limit: 20, ttl: 60 * MINUTE_MS },
+  lookup: { limit: 20, ttl: 15 * MINUTE_MS },
+} as const;
+
 export const LoginRateLimit = () => Throttle({ default: AUTH_RATE_LIMITS.login });
 export const EmailSendingRateLimit = () => Throttle({ default: AUTH_RATE_LIMITS.emailSending });
 export const LinkUseRateLimit = () => Throttle({ default: AUTH_RATE_LIMITS.linkUse });
+export const InviteCreationRateLimit = () => Throttle({ default: INVITE_RATE_LIMITS.creation });
+export const InviteLookupRateLimit = () => Throttle({ default: INVITE_RATE_LIMITS.lookup });
 
 /** Rotas chamadas por monitores a cada minuto (saúde). */
 export const NoRateLimit = () => applyDecorators(SkipThrottle());
