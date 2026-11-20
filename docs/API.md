@@ -166,7 +166,8 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | POST | `/me/data-export` | Logado | Pede exportação dos dados (LGPD); responde `202` |
 | DELETE | `/me` | Logado | Exclui a conta e anonimiza os dados (LGPD) |
 | GET | `/config` | Público | Configuração: meta semanal, limiares, versão mínima |
-| GET | `/health` | Público | Saúde do serviço (para monitoramento) |
+| GET | `/health` | Público | O processo está no ar (liveness); não consulta o banco |
+| GET | `/health/ready` | Público | Pronto para atender: `503` quando o banco não responde (para monitoramento e alerta) |
 | GET | `/health/error` | Público | Lança um erro de propósito para testar o rastreamento de erros; `404` a menos que `ERROR_TRACKING_TEST_ROUTE=true` |
 
 **Regras de validação:** senha com no mínimo 8 caracteres, com letra e número; e-mail único; `timezone` precisa ser um nome IANA válido (`America/Sao_Paulo`). Credencial inválida devolve sempre `401 INVALID_CREDENTIALS`, sem revelar se o e-mail existe. `forgot-password` responde `204` mesmo para e-mail inexistente.

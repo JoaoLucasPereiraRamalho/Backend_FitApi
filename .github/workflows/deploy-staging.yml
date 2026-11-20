@@ -43,17 +43,17 @@ jobs:
             *) separator='?' ;;
           esac
           curl --fail --silent --show-error -X POST "${DEPLOY_HOOK_URL}${separator}ref=${COMMIT_SHA}" > /dev/null
-      - name: Aguardar /health em homologação
+      - name: Aguardar /health/ready em homologação
         env:
           STAGING_API_URL: ${{ vars.STAGING_API_URL }}
         run: |
           # O serviço gratuito pode estar hibernado; a primeira resposta leva cerca de um minuto.
           for attempt in $(seq 1 40); do
-            if curl --fail --silent --max-time 30 "${STAGING_API_URL%/}/health"; then
+            if curl --fail --silent --max-time 30 "${STAGING_API_URL%/}/health/ready"; then
               echo
               exit 0
             fi
             sleep 15
           done
-          echo "::error::${STAGING_API_URL%/}/health não respondeu 200 após o deploy."
+          echo "::error::${STAGING_API_URL%/}/health/ready não respondeu 200 após o deploy."
           exit 1

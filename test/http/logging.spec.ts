@@ -11,6 +11,8 @@ import { createFastifyAdapter, LOG_DESTINATION } from '../../src/platform/loggin
 interface LogLine {
   msg?: string;
   requestId?: string;
+  route?: string;
+  responseTime?: number;
   req?: { id?: string; headers?: Record<string, string> };
 }
 
@@ -84,5 +86,24 @@ describe('logs estruturados por requisição', () => {
     expect(log.req?.headers?.authorization).toBe('[REDACTED]');
     expect(log.req?.headers?.cookie).toBe('[REDACTED]');
     expect(lines.join('\n')).not.toMatch(/token-secreto|rt-secreto/);
+  });
+
+  it('registra a duração com o padrão da rota, não a URL com valores', async () => {
+    await request(app.getHttpServer())
+      .get('/v1/health/error?x=1')
+      .set('X-Request-Id', 'req-log-0003');
+
+    const log = await completedLogFor('req-log-0003');
+    expect(log.route).toBe('/v1/health/error');
+    expect(log.responseTime).toEqual(expect.any(Number));
+  });
+
+  it('não registra as rotas de saúde chamadas pelos monitores', async () => {
+    await request(app.getHttpServer()).get('/v1/health').set('X-Request-Id', 'req-log-0004');
+    await request(app.getHttpServer()).get('/v1/health/ready').set('X-Request-Id', 'req-log-0005');
+    await request(app.getHttpServer()).get('/v1/rota-qualquer').set('X-Request-Id', 'req-log-0006');
+    await completedLogFor('req-log-0006');
+
+    expect(lines.join('\n')).not.toMatch(/req-log-0004|req-log-0005/);
   });
 });

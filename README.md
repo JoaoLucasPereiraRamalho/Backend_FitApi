@@ -33,7 +33,7 @@ pnpm db:seed                    # em outro terminal, com a API no ar
 
 `pnpm dev` sobe o PostgreSQL e o MinIO do `docker-compose.yml` (esperando o banco ficar saudável), aplica as migrações pendentes com `prisma migrate deploy` e inicia a API com recarga automática. Nas próximas vezes, basta `pnpm dev`.
 
-`GET /v1/health` responde `200` com `{ "data": { "status": "ok", ... } }`, ou `503` com `"status": "down"` se o banco não responder.
+`GET /v1/health` responde `200` enquanto o processo está de pé, sem consultar o banco. `GET /v1/health/ready` verifica o banco: `200` com `{ "data": { "status": "ok", "checks": { "database": "ok" }, ... } }`, ou `503` com `"status": "down"` se o banco não responder em 2 segundos.
 
 No Windows com WSL 2, ative a integração com a sua distribuição em Docker Desktop > Settings > Resources > WSL integration; sem ela, o comando `docker` não existe dentro do WSL.
 
@@ -105,7 +105,7 @@ A API roda no Render como serviço web Docker (`render.yaml`), com a mesma image
 1. Merge na `master` dispara o CI.
 2. Com o CI verde, o workflow `Deploy staging` aplica as migrações pendentes (`prisma migrate deploy`) no banco de homologação.
 3. O workflow chama o deploy hook do Render com o commit exato que passou no CI.
-4. O workflow espera `GET /v1/health` responder `200` em homologação.
+4. O workflow espera `GET /v1/health/ready` responder `200` em homologação, ou seja, a API no ar e falando com o banco.
 
 O auto-deploy do Render fica desligado para que nada seja publicado sem CI verde e migrações aplicadas.
 
@@ -121,7 +121,9 @@ O auto-deploy do Render fica desligado para que nada seja publicado sem CI verde
    | Secret   | `RENDER_DEPLOY_HOOK_URL` | URL do deploy hook do serviço no Render                                       |
    | Variable | `STAGING_API_URL`        | URL pública da API com `/v1`, por exemplo `https://<serviço>.onrender.com/v1` |
 
-O plano gratuito do Render hiberna o serviço após 15 minutos sem tráfego; a primeira requisição depois disso leva cerca de um minuto. O worker não está no `render.yaml` porque o Render não oferece workers no plano gratuito e ainda não há jobs; ele entra quando os primeiros jobs forem implementados.
+4. **Alerta de indisponibilidade:** o plano gratuito do Render não tem alerta de saúde próprio. Crie um monitor HTTP num serviço de uptime com plano gratuito (por exemplo UptimeRobot ou Better Stack) para `GET <STAGING_API_URL>/health/ready`, a cada 5 minutos, com aviso por e-mail quando a resposta não for `200`. Como as chamadas mantêm o serviço acordado, o monitor também evita a hibernação.
+
+O `healthCheckPath` do Render é `/v1/health` (liveness): com o banco fora do ar, reiniciar a API não resolve, então o Render só reinicia se o processo parar de responder. O plano gratuito do Render hiberna o serviço após 15 minutos sem tráfego; a primeira requisição depois disso leva cerca de um minuto. O worker não está no `render.yaml` porque o Render não oferece workers no plano gratuito e ainda não há jobs; ele entra quando os primeiros jobs forem implementados.
 
 ### Rodar a imagem localmente
 
@@ -150,6 +152,8 @@ Validadas no início do processo (`src/platform/config/env.schema.ts`): valor au
 
 Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em JSON.
 
+Cada requisição gera uma linha de fim (`request completed`, ou `request errored` nos `5xx`) com `requestId`, `route` (o padrão da rota, como `/v1/students/:id`) e `responseTime` em milissegundos. As rotas de saúde não são registradas, para os monitores não encherem o log. Para ver p50 e p95 por rota, salve os logs JSON num arquivo e rode `pnpm logs:latency < api.log`.
+
 ### Rastreamento de erros
 
 Falhas inesperadas (respostas `5xx`) vão para o Sentry com a tag `requestId`, a mesma do `X-Request-Id` e do `traceId` da resposta. Antes do envio saem corpo, cookies, query, cabeçalhos fora de uma lista curta, IP, e-mail e os campos de `src/platform/logging/redaction.ts`; do usuário vai só o id. Para conferir num ambiente: defina `SENTRY_DSN` e `ERROR_TRACKING_TEST_ROUTE=true`, chame `GET /v1/health/error` com um `X-Request-Id` e procure o valor na tag `requestId` do Sentry. Depois volte a flag para `false`.
@@ -166,6 +170,7 @@ Falhas inesperadas (respostas `5xx`) vão para o Sentry com a tag `requestId`, a
 | `pnpm test` / `test:watch` / `test:cov`    | Testes (Vitest), sem banco                                              |
 | `pnpm test:integration`                    | Testes de integração contra o PostgreSQL de `DATABASE_URL`              |
 | `pnpm lint` / `pnpm typecheck`             | ESLint e TypeScript                                                     |
+| `pnpm logs:latency < arquivo`              | p50, p95 e máximo de duração por rota a partir dos logs JSON            |
 | `pnpm db:migrate` / `db:seed` / `db:reset` | Migrações, dados iniciais e recriação da base local                     |
 
 ## Estrutura
