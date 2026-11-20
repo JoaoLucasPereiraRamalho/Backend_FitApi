@@ -4,6 +4,8 @@ import type { Role } from '../types/index.js';
 export interface AuthenticatedUser {
   id: string;
   role: Role;
+  /** Sessão de login que emitiu o token (logout, lista de sessões). */
+  sessionId: string;
 }
 
 /** Valida o access token; a implementação (JWT) fica em identity. */

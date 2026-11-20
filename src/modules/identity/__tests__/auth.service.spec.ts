@@ -3,7 +3,12 @@ import type { AuthService } from '../auth.service.js';
 import { AccountLockedError, InvalidCredentialsError } from '../identity.errors.js';
 import { OWASP_ARGON2ID, PasswordHasher } from '../password-hasher.js';
 import type { TokenIssuer } from '../token-issuer.js';
-import { InMemoryIdentity, SteppingClock, identityServices } from './in-memory-identity.js';
+import {
+  InMemoryIdentity,
+  SteppingClock,
+  identityServices,
+  MOBILE_CONTEXT,
+} from './in-memory-identity.js';
 
 const EMAIL = 'joao@exemplo.com';
 const PASSWORD = 'Senha1234';
@@ -35,7 +40,7 @@ async function setup() {
 
 async function failTimes(auth: AuthService, times: number) {
   for (let i = 0; i < times; i++) {
-    await auth.login(EMAIL, 'SenhaErrada1').catch(() => undefined);
+    await auth.login(EMAIL, 'SenhaErrada1', MOBILE_CONTEXT).catch(() => undefined);
   }
 }
 
@@ -43,7 +48,7 @@ describe('AuthService.login', () => {
   it('entra com e-mail em qualquer caixa e devolve tokens e o usuário, sem o hash', async () => {
     const { auth, tokens } = await setup();
 
-    const result = await auth.login('  JOAO@Exemplo.com ', PASSWORD);
+    const result = await auth.login('  JOAO@Exemplo.com ', PASSWORD, MOBILE_CONTEXT);
 
     expect(result).toEqual({
       accessToken: 'access',
@@ -59,15 +64,19 @@ describe('AuthService.login', () => {
         emailVerified: false,
       },
     });
-    expect(tokens.issue).toHaveBeenCalledWith({ id: 'user-1', role: 'TRAINER' });
+    expect(tokens.issue).toHaveBeenCalledWith({ id: 'user-1', role: 'TRAINER' }, MOBILE_CONTEXT);
   });
 
   it('senha errada e e-mail inexistente dão o mesmo 401 INVALID_CREDENTIALS', async () => {
     const { auth, hasher, tokens } = await setup();
     const verify = vi.spyOn(hasher, 'verify');
 
-    const wrong = await auth.login(EMAIL, 'SenhaErrada1').catch((error: unknown) => error);
-    const unknown = await auth.login('ninguem@exemplo.com', PASSWORD).catch((e: unknown) => e);
+    const wrong = await auth
+      .login(EMAIL, 'SenhaErrada1', MOBILE_CONTEXT)
+      .catch((error: unknown) => error);
+    const unknown = await auth
+      .login('ninguem@exemplo.com', PASSWORD, MOBILE_CONTEXT)
+      .catch((e: unknown) => e);
 
     expect(wrong).toBeInstanceOf(InvalidCredentialsError);
     expect(unknown).toBeInstanceOf(InvalidCredentialsError);
@@ -82,7 +91,7 @@ describe('AuthService.login', () => {
     await failTimes(auth, 4);
     expect(user().failedLoginCount).toBe(4);
 
-    const fifth = auth.login(EMAIL, 'SenhaErrada1');
+    const fifth = auth.login(EMAIL, 'SenhaErrada1', MOBILE_CONTEXT);
 
     await expect(fifth).rejects.toBeInstanceOf(AccountLockedError);
     await expect(fifth).rejects.toMatchObject({
@@ -99,7 +108,7 @@ describe('AuthService.login', () => {
     clock.advanceMinutes(10);
     const verify = vi.spyOn(hasher, 'verify');
 
-    await expect(auth.login(EMAIL, PASSWORD)).rejects.toMatchObject({
+    await expect(auth.login(EMAIL, PASSWORD, MOBILE_CONTEXT)).rejects.toMatchObject({
       code: 'ACCOUNT_LOCKED',
       details: [{ retryAfterSeconds: 300 }],
     });
@@ -111,7 +120,9 @@ describe('AuthService.login', () => {
     await failTimes(auth, 5);
     clock.advanceMinutes(15);
 
-    await expect(auth.login(EMAIL, PASSWORD)).resolves.toMatchObject({ accessToken: 'access' });
+    await expect(auth.login(EMAIL, PASSWORD, MOBILE_CONTEXT)).resolves.toMatchObject({
+      accessToken: 'access',
+    });
     expect(user()).toMatchObject({ failedLoginCount: 0, lockedUntil: null });
   });
 
@@ -121,18 +132,22 @@ describe('AuthService.login', () => {
     clock.advanceMinutes(15);
     await failTimes(auth, 4);
 
-    await expect(auth.login(EMAIL, 'SenhaErrada1')).rejects.toBeInstanceOf(AccountLockedError);
+    await expect(auth.login(EMAIL, 'SenhaErrada1', MOBILE_CONTEXT)).rejects.toBeInstanceOf(
+      AccountLockedError,
+    );
   });
 
   it('o login certo zera as falhas anteriores', async () => {
     const { auth, user } = await setup();
     await failTimes(auth, 3);
 
-    await auth.login(EMAIL, PASSWORD);
+    await auth.login(EMAIL, PASSWORD, MOBILE_CONTEXT);
     expect(user().failedLoginCount).toBe(0);
 
     await failTimes(auth, 4);
-    await expect(auth.login(EMAIL, 'SenhaErrada1')).rejects.toBeInstanceOf(AccountLockedError);
+    await expect(auth.login(EMAIL, 'SenhaErrada1', MOBILE_CONTEXT)).rejects.toBeInstanceOf(
+      AccountLockedError,
+    );
   });
 
   it('refaz o hash feito com parâmetros mais fracos que os atuais', async () => {
@@ -140,7 +155,7 @@ describe('AuthService.login', () => {
     const weak = new PasswordHasher({ ...OWASP_ARGON2ID, memory: 8_192, passes: 1 });
     user().passwordHash = await weak.hash(PASSWORD);
 
-    await auth.login(EMAIL, PASSWORD);
+    await auth.login(EMAIL, PASSWORD, MOBILE_CONTEXT);
 
     const stored = user().passwordHash ?? '';
     expect(stored).toMatch(/\$m=19456,t=2,p=1\$/);
@@ -150,10 +165,14 @@ describe('AuthService.login', () => {
   it('conta excluída (LGPD) ou sem senha (só SSO) responde como e-mail inexistente', async () => {
     const { auth, user } = await setup();
     user().deletedAt = new Date('2026-11-01T00:00:00Z');
-    await expect(auth.login(EMAIL, PASSWORD)).rejects.toBeInstanceOf(InvalidCredentialsError);
+    await expect(auth.login(EMAIL, PASSWORD, MOBILE_CONTEXT)).rejects.toBeInstanceOf(
+      InvalidCredentialsError,
+    );
 
     user().deletedAt = null;
     user().passwordHash = null;
-    await expect(auth.login(EMAIL, PASSWORD)).rejects.toBeInstanceOf(InvalidCredentialsError);
+    await expect(auth.login(EMAIL, PASSWORD, MOBILE_CONTEXT)).rejects.toBeInstanceOf(
+      InvalidCredentialsError,
+    );
   });
 });

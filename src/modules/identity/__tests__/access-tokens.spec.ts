@@ -11,7 +11,11 @@ const config: AppConfig = loadConfig({
     .privateKey.export({ type: 'pkcs8', format: 'pem' })
     .toString(),
 });
-const user = { id: '0193a1b2-0000-7000-8000-000000000001', role: 'TRAINER' as const };
+const user = {
+  id: '0193a1b2-0000-7000-8000-000000000001',
+  role: 'TRAINER' as const,
+  sessionId: '0193a1b2-0000-7000-8000-0000000000aa',
+};
 
 function setup(overrides: Partial<AppConfig['jwt']> = {}) {
   const clock = new SteppingClock('2026-11-20T12:00:00Z');
@@ -32,6 +36,7 @@ const validClaims = {
   aud: config.jwt.audience,
   sub: user.id,
   role: user.role,
+  sid: user.sessionId,
   iat: Date.parse('2026-11-20T12:00:00Z') / 1000,
   exp: Date.parse('2026-11-20T12:15:00Z') / 1000,
   jti: 'forjado',
@@ -93,7 +98,7 @@ describe('AccessTokens', () => {
   it('recusa assinatura de outra chave Ed25519', async () => {
     const { tokens } = setup();
     const otherKey = generateKeyPairSync('ed25519').privateKey;
-    const forged = await new SignJWT({ role: user.role })
+    const forged = await new SignJWT({ role: user.role, sid: user.sessionId })
       .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT' })
       .setIssuer(validClaims.iss)
       .setAudience(validClaims.aud)
@@ -118,12 +123,12 @@ describe('AccessTokens', () => {
     await expect(tokens.verify(wrongIss)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
   });
 
-  it('recusa token sem jti ou com papel desconhecido, e texto que não é JWT', async () => {
+  it('recusa token sem jti, sem sessão ou com papel desconhecido, e texto que não é JWT', async () => {
     const { tokens } = setup();
     const { privateKeyPem } = config.jwt;
     const key = (await import('node:crypto')).createPrivateKey(privateKeyPem);
     const base = () =>
-      new SignJWT({ role: user.role })
+      new SignJWT({ role: user.role, sid: user.sessionId })
         .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT' })
         .setIssuer(validClaims.iss)
         .setAudience(validClaims.aud)
@@ -132,7 +137,7 @@ describe('AccessTokens', () => {
         .setExpirationTime(validClaims.exp);
 
     const withoutJti = await base().sign(key);
-    const adminRole = await new SignJWT({ role: 'ADMIN' })
+    const adminRole = await new SignJWT({ role: 'ADMIN', sid: user.sessionId })
       .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT' })
       .setIssuer(validClaims.iss)
       .setAudience(validClaims.aud)
@@ -145,5 +150,16 @@ describe('AccessTokens', () => {
     await expect(tokens.verify(withoutJti)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
     await expect(tokens.verify(adminRole)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
     await expect(tokens.verify('nao.e.jwt')).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+
+    const withoutSession = await new SignJWT({ role: user.role })
+      .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT' })
+      .setIssuer(validClaims.iss)
+      .setAudience(validClaims.aud)
+      .setSubject(user.id)
+      .setIssuedAt(validClaims.iat)
+      .setExpirationTime(validClaims.exp)
+      .setJti('x')
+      .sign(key);
+    await expect(tokens.verify(withoutSession)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
   });
 });

@@ -4,6 +4,7 @@ import { AppModule } from '../../src/app.module.js';
 import { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory-identity.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
 import { LoginSessionsRepository } from '../../src/modules/identity/login-sessions.repository.js';
+import { RefreshTokensRepository } from '../../src/modules/identity/refresh-tokens.repository.js';
 import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
 import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
 import { UserTokensRepository } from '../../src/modules/identity/user-tokens.repository.js';
@@ -41,6 +42,8 @@ export async function startIdentityApi(options: { clock?: Clock } = {}) {
     .useValue(db.userTokensRepository)
     .overrideProvider(LoginSessionsRepository)
     .useValue(db.loginSessionsRepository)
+    .overrideProvider(RefreshTokensRepository)
+    .useValue(db.refreshTokensRepository)
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);

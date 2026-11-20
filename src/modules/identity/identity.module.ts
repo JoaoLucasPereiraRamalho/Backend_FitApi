@@ -11,7 +11,9 @@ import { PublicConfigService } from './public-config.service.js';
 import { SystemSettingsRepository } from './system-settings.repository.js';
 import { AccessTokens } from './access-tokens.js';
 import { ACCESS_TOKEN_VERIFIER } from '../../shared-kernel/auth/index.js';
-import { JwtTokenIssuer, TOKEN_ISSUER } from './token-issuer.js';
+import { RefreshTokensRepository } from './refresh-tokens.repository.js';
+import { SessionsService } from './sessions.service.js';
+import { TOKEN_ISSUER } from './token-issuer.js';
 import { TrainerProfilesRepository } from './trainer-profiles.repository.js';
 import { UserTokensRepository } from './user-tokens.repository.js';
 import { UsersRepository } from './users.repository.js';
@@ -27,7 +29,9 @@ import { UsersRepository } from './users.repository.js';
     LoginSessionsRepository,
     AccessTokens,
     { provide: ACCESS_TOKEN_VERIFIER, useExisting: AccessTokens },
-    { provide: TOKEN_ISSUER, useClass: JwtTokenIssuer },
+    SessionsService,
+    RefreshTokensRepository,
+    { provide: TOKEN_ISSUER, useExisting: SessionsService },
     UsersRepository,
     TrainerProfilesRepository,
     ConsentsRepository,

@@ -1,14 +1,23 @@
-import type { TrainerProfile, User, UserTokenPurpose } from '../../../generated/prisma/client.js';
+import { generateKeyPairSync } from 'node:crypto';
+import type {
+  LoginSession,
+  TrainerProfile,
+  User,
+  UserTokenPurpose,
+} from '../../../generated/prisma/client.js';
 import type { Clock, IdGenerator } from '../../../platform/clock-and-ids/index.js';
-import type { AppConfig } from '../../../platform/config/index.js';
+import { loadConfig, type AppConfig } from '../../../platform/config/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { Mailer, MailMessage } from '../../../platform/mail/index.js';
+import { AccessTokens } from '../access-tokens.js';
 import { AccountService } from '../account.service.js';
 import { AuthService } from '../auth.service.js';
 import type { NewConsent } from '../consents.repository.js';
 import { IdentityService } from '../identity.service.js';
-import type { SessionRevokeReason } from '../login-sessions.repository.js';
+import type { NewLoginSession, SessionRevokeReason } from '../login-sessions.repository.js';
 import { PasswordHasher } from '../password-hasher.js';
+import type { StoredRefreshToken } from '../refresh-tokens.repository.js';
+import { SessionsService } from '../sessions.service.js';
 import {
   MissingSystemSettingError,
   type LegalTextSetting,
@@ -24,11 +33,32 @@ export interface StoredToken extends NewUserToken {
   usedAt: Date | null;
 }
 
-export interface StoredSession {
+export interface StoredRefresh {
   id: string;
-  userId: string;
-  revokedAt: Date | null;
-  revokeReason: string | null;
+  sessionId: string;
+  tokenHash: string;
+  createdAt: Date;
+  expiresAt: Date;
+  usedAt: Date | null;
+}
+
+/** Sessão aberta pronta para o teste montar o cenário. */
+export function openSession(
+  id: string,
+  userId: string,
+  now = new Date('2026-11-20T12:00:00Z'),
+): LoginSession {
+  return {
+    id,
+    userId,
+    client: 'MOBILE',
+    userAgent: null,
+    createdAt: now,
+    lastUsedAt: now,
+    expiresAt: new Date(now.getTime() + 30 * 86_400_000),
+    revokedAt: null,
+    revokeReason: null,
+  };
 }
 
 interface Tables {
@@ -36,7 +66,8 @@ interface Tables {
   trainerProfiles: TrainerProfile[];
   consentRows: NewConsent[];
   tokens: StoredToken[];
-  sessions: StoredSession[];
+  sessions: LoginSession[];
+  refreshRows: StoredRefresh[];
 }
 
 /**
@@ -48,7 +79,8 @@ export class InMemoryIdentity implements Tables {
   trainerProfiles: TrainerProfile[] = [];
   consentRows: NewConsent[] = [];
   tokens: StoredToken[] = [];
-  sessions: StoredSession[] = [];
+  sessions: LoginSession[] = [];
+  refreshRows: StoredRefresh[] = [];
   readonly sentMail: MailMessage[] = [];
   settingValues: Partial<Record<LegalTextSetting, string>> = {
     termsOfUseVersion: '2026-11-01',
@@ -77,6 +109,7 @@ export class InMemoryIdentity implements Tables {
         consentRows: this.consentRows,
         tokens: this.tokens,
         sessions: this.sessions,
+        refreshRows: this.refreshRows,
       });
       try {
         return await work(tx);
@@ -236,6 +269,48 @@ export class InMemoryIdentity implements Tables {
   };
 
   readonly loginSessionsRepository = {
+    create: (_tx: TransactionContext, session: NewLoginSession): Promise<void> => {
+      this.sessions.push({
+        id: session.id,
+        userId: session.userId,
+        client: session.client,
+        userAgent: session.userAgent,
+        createdAt: session.now,
+        lastUsedAt: session.now,
+        expiresAt: session.expiresAt,
+        revokedAt: null,
+        revokeReason: null,
+      });
+      return Promise.resolve();
+    },
+    findActive: (_tx: TransactionContext, id: string, now: Date): Promise<LoginSession | null> =>
+      Promise.resolve(
+        this.sessions.find((row) => row.id === id && !row.revokedAt && row.expiresAt > now) ?? null,
+      ),
+    listActive: (_tx: TransactionContext, userId: string, now: Date): Promise<LoginSession[]> =>
+      Promise.resolve(
+        this.sessions
+          .filter((row) => row.userId === userId && !row.revokedAt && row.expiresAt > now)
+          .sort((a, b) => b.lastUsedAt.getTime() - a.lastUsedAt.getTime()),
+      ),
+    touch: (_tx: TransactionContext, id: string, now: Date, expiresAt: Date): Promise<void> => {
+      const row = this.sessions.find((session) => session.id === id);
+      if (row) Object.assign(row, { lastUsedAt: now, expiresAt });
+      return Promise.resolve();
+    },
+    revoke: (
+      _tx: TransactionContext,
+      { id, userId }: { id: string; userId: string },
+      reason: SessionRevokeReason,
+      now: Date,
+    ): Promise<boolean> => {
+      const row = this.sessions.find(
+        (session) => session.id === id && session.userId === userId && !session.revokedAt,
+      );
+      if (!row) return Promise.resolve(false);
+      Object.assign(row, { revokedAt: now, revokeReason: reason });
+      return Promise.resolve(true);
+    },
     revokeAll: (
       _tx: TransactionContext,
       userId: string,
@@ -254,6 +329,47 @@ export class InMemoryIdentity implements Tables {
     },
   };
 
+  readonly refreshTokensRepository = {
+    create: (
+      _tx: TransactionContext,
+      token: { id: string; sessionId: string; tokenHash: string; now: Date; expiresAt: Date },
+    ): Promise<void> => {
+      this.refreshRows.push({
+        id: token.id,
+        sessionId: token.sessionId,
+        tokenHash: token.tokenHash,
+        createdAt: token.now,
+        expiresAt: token.expiresAt,
+        usedAt: null,
+      });
+      return Promise.resolve();
+    },
+    findByHash: (
+      _tx: TransactionContext,
+      tokenHash: string,
+    ): Promise<StoredRefreshToken | null> => {
+      const row = this.refreshRows.find((token) => token.tokenHash === tokenHash);
+      const session = row && this.sessions.find((s) => s.id === row.sessionId);
+      return Promise.resolve(
+        row && session
+          ? {
+              id: row.id,
+              sessionId: row.sessionId,
+              userId: session.userId,
+              expiresAt: row.expiresAt,
+              usedAt: row.usedAt,
+            }
+          : null,
+      );
+    },
+    consume: (_tx: TransactionContext, id: string, now: Date): Promise<boolean> => {
+      const row = this.refreshRows.find((token) => token.id === id && !token.usedAt);
+      if (!row) return Promise.resolve(false);
+      row.usedAt = now;
+      return Promise.resolve(true);
+    },
+  };
+
   private userById(id: string): User {
     const row = this.users.find((user) => user.id === id);
     if (!row) throw new Error(`usuário ${id} não existe`);
@@ -263,7 +379,20 @@ export class InMemoryIdentity implements Tables {
 
 export const TEST_WEB_APP_URL = 'http://painel.teste';
 
-/** Os três services de identity sobre as tabelas em memória. */
+/** Configuração dos testes de unidade, com chave de assinatura descartável. */
+export const TEST_CONFIG: AppConfig = loadConfig({
+  DATABASE_URL: 'postgresql://localhost/fittrack_test',
+  WEB_APP_URL: TEST_WEB_APP_URL,
+  JWT_PRIVATE_KEY: generateKeyPairSync('ed25519')
+    .privateKey.export({ type: 'pkcs8', format: 'pem' })
+    .toString(),
+});
+
+/** Contexto de login do app (refresh no corpo, sessão de 30 dias). */
+export const MOBILE_CONTEXT = { client: 'MOBILE', userAgent: 'okhttp/4.12' } as const;
+export const WEB_CONTEXT = { client: 'WEB', userAgent: 'Mozilla/5.0' } as const;
+
+/** Os services de identity sobre as tabelas em memória, com JWT de verdade. */
 export function identityServices(
   db: InMemoryIdentity,
   {
@@ -279,7 +408,6 @@ export function identityServices(
   },
 ) {
   const uow = db.uow as unknown as UnitOfWork;
-  const config = { webAppUrl: TEST_WEB_APP_URL } as AppConfig;
   const account = new AccountService(
     uow,
     db.usersRepository,
@@ -287,7 +415,7 @@ export function identityServices(
     db.loginSessionsRepository,
     hasher,
     db.mailer,
-    config,
+    TEST_CONFIG,
     clock,
     ids,
   );
@@ -302,19 +430,25 @@ export function identityServices(
     clock,
     ids,
   );
-  const issuer: TokenIssuer = tokens ?? {
-    issue: () =>
-      Promise.resolve({ accessToken: 'access', expiresIn: 900, refreshToken: 'refresh' }),
-  };
+  const accessTokens = new AccessTokens(TEST_CONFIG, clock, ids);
+  const sessions = new SessionsService(
+    uow,
+    db.loginSessionsRepository,
+    db.refreshTokensRepository,
+    db.usersRepository,
+    accessTokens,
+    clock,
+    ids,
+  );
   const auth = new AuthService(
     uow,
     db.usersRepository,
     db.settingsRepository,
     hasher,
     clock,
-    issuer,
+    tokens ?? sessions,
   );
-  return { identity, auth, account, hasher };
+  return { identity, auth, account, sessions, accessTokens, hasher };
 }
 
 /** Relógio que o teste avança, para simular vencimento e fim de bloqueio. */

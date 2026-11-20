@@ -6,6 +6,7 @@ import { AppModule } from '../../src/app.module.js';
 import { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory-identity.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
 import { LoginSessionsRepository } from '../../src/modules/identity/login-sessions.repository.js';
+import { RefreshTokensRepository } from '../../src/modules/identity/refresh-tokens.repository.js';
 import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
 import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
 import { UserTokensRepository } from '../../src/modules/identity/user-tokens.repository.js';
@@ -51,6 +52,8 @@ describe('JwtAuthGuard (HTTP)', () => {
       .useValue(db.userTokensRepository)
       .overrideProvider(LoginSessionsRepository)
       .useValue(db.loginSessionsRepository)
+      .overrideProvider(RefreshTokensRepository)
+      .useValue(db.refreshTokensRepository)
       .overrideProvider(MAILER)
       .useValue(db.mailer)
       .compile();
@@ -88,7 +91,11 @@ describe('JwtAuthGuard (HTTP)', () => {
       .set('Authorization', `Bearer ${login.body.data.accessToken as string}`)
       .expect(200);
 
-    expect(res.body.data).toEqual({ id: login.body.data.user.id, role: 'TRAINER' });
+    expect(res.body.data).toEqual({
+      id: login.body.data.user.id,
+      role: 'TRAINER',
+      sessionId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
   });
 
   it('sem token, com outro esquema ou com token inválido responde 401 UNAUTHENTICATED', async () => {

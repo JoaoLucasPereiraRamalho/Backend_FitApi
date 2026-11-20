@@ -28,8 +28,8 @@ const isRole = (value: unknown): value is Role =>
   typeof value === 'string' && (ROLES as readonly string[]).includes(value);
 
 /**
- * Access token JWT assinado com Ed25519: `iss`, `aud`, `sub` (usuário), `role`, `iat`, `exp`
- * e `jti`. A validação exige o algoritmo, o emissor, o público e todos esses campos.
+ * Access token JWT assinado com Ed25519: `iss`, `aud`, `sub` (usuário), `role`, `sid`
+ * (sessão), `iat`, `exp` e `jti`. A validação exige o algoritmo, o emissor, o público e todos esses campos.
  */
 @Injectable()
 export class AccessTokens implements AccessTokenVerifier {
@@ -45,10 +45,10 @@ export class AccessTokens implements AccessTokenVerifier {
     this.publicKey = createPublicKey(this.privateKey);
   }
 
-  async sign(user: { id: string; role: Role }): Promise<SignedAccessToken> {
+  async sign(user: { id: string; role: Role; sessionId: string }): Promise<SignedAccessToken> {
     const { issuer, audience, accessTokenTtlSeconds } = this.config.jwt;
     const issuedAt = Math.floor(this.clock.now().getTime() / 1000);
-    const token = await new SignJWT({ role: user.role })
+    const token = await new SignJWT({ role: user.role, sid: user.sessionId })
       .setProtectedHeader({ alg: ALGORITHM, typ: 'JWT' })
       .setIssuer(issuer)
       .setAudience(audience)
@@ -70,8 +70,10 @@ export class AccessTokens implements AccessTokenVerifier {
         currentDate: this.clock.now(),
         requiredClaims: ['sub', 'iat', 'exp', 'jti'],
       });
-      if (!payload.sub || !isRole(payload.role)) throw new UnauthenticatedError();
-      return { id: payload.sub, role: payload.role };
+      if (!payload.sub || !isRole(payload.role) || typeof payload.sid !== 'string') {
+        throw new UnauthenticatedError();
+      }
+      return { id: payload.sub, role: payload.role, sessionId: payload.sid };
     } catch (error) {
       if (error instanceof errors.JWTExpired) throw new AccessTokenExpiredError();
       // Assinatura, algoritmo, emissor, público ou formato inválidos: o cliente só precisa saber

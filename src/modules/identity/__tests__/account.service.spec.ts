@@ -1,7 +1,13 @@
 import { SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
 import { hashEmailToken } from '../email-tokens.js';
 import { LinkTokenInvalidError } from '../identity.errors.js';
-import { InMemoryIdentity, SteppingClock, identityServices } from './in-memory-identity.js';
+import {
+  InMemoryIdentity,
+  SteppingClock,
+  identityServices,
+  MOBILE_CONTEXT,
+  openSession,
+} from './in-memory-identity.js';
 
 const EMAIL = 'joao@exemplo.com';
 
@@ -120,23 +126,25 @@ describe('redefinição de senha', () => {
   it('troca a senha, encerra todas as sessões e o login antigo deixa de valer', async () => {
     const { account, auth, db, tokenFrom, user } = await setup();
     db.sessions.push(
-      { id: 's-1', userId: user().id, revokedAt: null, revokeReason: null },
-      { id: 's-2', userId: user().id, revokedAt: null, revokeReason: null },
-      { id: 's-outro', userId: 'outro-usuario', revokedAt: null, revokeReason: null },
+      openSession('s-1', user().id),
+      openSession('s-2', user().id),
+      openSession('s-outro', 'outro-usuario'),
     );
     await account.requestPasswordReset(EMAIL);
 
     await account.resetPassword(tokenFrom('password-reset'), 'NovaSenha42');
 
-    expect(db.sessions).toEqual([
-      { id: 's-1', userId: user().id, revokedAt: expect.any(Date), revokeReason: 'PASSWORD_RESET' },
-      { id: 's-2', userId: user().id, revokedAt: expect.any(Date), revokeReason: 'PASSWORD_RESET' },
-      { id: 's-outro', userId: 'outro-usuario', revokedAt: null, revokeReason: null },
+    expect(
+      db.sessions.map(({ id, revokedAt, revokeReason }) => ({ id, revokedAt, revokeReason })),
+    ).toEqual([
+      { id: 's-1', revokedAt: expect.any(Date), revokeReason: 'PASSWORD_RESET' },
+      { id: 's-2', revokedAt: expect.any(Date), revokeReason: 'PASSWORD_RESET' },
+      { id: 's-outro', revokedAt: null, revokeReason: null },
     ]);
-    await expect(auth.login(EMAIL, 'Senha1234')).rejects.toMatchObject({
+    await expect(auth.login(EMAIL, 'Senha1234', MOBILE_CONTEXT)).rejects.toMatchObject({
       code: 'INVALID_CREDENTIALS',
     });
-    await expect(auth.login(EMAIL, 'NovaSenha42')).resolves.toMatchObject({
+    await expect(auth.login(EMAIL, 'NovaSenha42', MOBILE_CONTEXT)).resolves.toMatchObject({
       user: { email: EMAIL, emailVerified: true },
     });
   });
@@ -190,14 +198,15 @@ describe('redefinição de senha', () => {
 
   it('a redefinição tira o bloqueio de login', async () => {
     const { account, auth, tokenFrom, user } = await setup();
-    for (let i = 0; i < 5; i++) await auth.login(EMAIL, 'SenhaErrada1').catch(() => undefined);
+    for (let i = 0; i < 5; i++)
+      await auth.login(EMAIL, 'SenhaErrada1', MOBILE_CONTEXT).catch(() => undefined);
     expect(user().lockedUntil).not.toBeNull();
 
     await account.requestPasswordReset(EMAIL);
     await account.resetPassword(tokenFrom('password-reset'), 'NovaSenha42');
 
     expect(user()).toMatchObject({ lockedUntil: null, failedLoginCount: 0 });
-    await expect(auth.login(EMAIL, 'NovaSenha42')).resolves.toBeDefined();
+    await expect(auth.login(EMAIL, 'NovaSenha42', MOBILE_CONTEXT)).resolves.toBeDefined();
   });
 });
 

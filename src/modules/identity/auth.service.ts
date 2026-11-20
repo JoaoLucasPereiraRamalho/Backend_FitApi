@@ -7,7 +7,12 @@ import { normalizeEmail } from './email.js';
 import { AccountLockedError, InvalidCredentialsError } from './identity.errors.js';
 import { PasswordHasher } from './password-hasher.js';
 import { SystemSettingsRepository } from './system-settings.repository.js';
-import { TOKEN_ISSUER, type IssuedTokens, type TokenIssuer } from './token-issuer.js';
+import {
+  TOKEN_ISSUER,
+  type IssuedTokens,
+  type SessionContext,
+  type TokenIssuer,
+} from './token-issuer.js';
 import { UsersRepository } from './users.repository.js';
 
 export interface LoggedUser {
@@ -54,7 +59,7 @@ export class AuthService {
    * Login com e-mail e senha. Conta bloqueada responde 423 antes de conferir a senha, para que
    * tentar senhas durante o bloqueio não adiante. A falha que atinge o limite já bloqueia.
    */
-  async login(email: string, password: string): Promise<LoginResult> {
+  async login(email: string, password: string, context: SessionContext): Promise<LoginResult> {
     const now = this.clock.now();
     const user = await this.uow.run((tx) => this.users.findByEmail(tx, normalizeEmail(email)));
 
@@ -93,7 +98,7 @@ export class AuthService {
       });
     }
 
-    const issued = await this.tokens.issue({ id: user.id, role: user.role });
+    const issued = await this.tokens.issue({ id: user.id, role: user.role }, context);
     return { ...issued, user: toLoggedUser(user) };
   }
 

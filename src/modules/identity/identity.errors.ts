@@ -27,3 +27,10 @@ export class LinkTokenInvalidError extends DomainError {
     super('LINK_TOKEN_INVALID', 'Este link é inválido, expirou ou já foi usado.');
   }
 }
+
+/** Refresh já trocado usado de novo: a sessão inteira foi revogada e é preciso entrar de novo. */
+export class RefreshReusedError extends DomainError {
+  constructor() {
+    super('REFRESH_REUSED', 'Sessão encerrada por segurança; entre de novo.');
+  }
+}

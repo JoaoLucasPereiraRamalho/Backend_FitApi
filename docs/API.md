@@ -151,7 +151,8 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | POST | `/auth/resend-verification` | Público | Reenvia o link de verificação |
 | POST | `/auth/login` | Público | Login; devolve tokens e usuário |
 | POST | `/auth/refresh` | Público | Troca refresh por novo par de tokens |
-| POST | `/auth/logout` | Logado | Revoga o refresh token atual |
+| POST | `/auth/logout` | Logado | Encerra a sessão atual (o refresh dela deixa de valer) |
+| POST | `/auth/logout-all` | Logado | Encerra todas as sessões do usuário |
 | POST | `/auth/forgot-password` | Público | Envia link de redefinição (válido por 1 hora, uso único) |
 | POST | `/auth/reset-password` | Público | Redefine a senha com o token |
 | GET | `/me` | Logado | Usuário atual com perfil e estado do vínculo |
@@ -239,7 +240,7 @@ Resposta `200` (mobile; na web o `refreshToken` não aparece no corpo e vai em c
 
 E-mail é comparado sem diferenciar maiúsculas. E-mail inexistente e senha errada respondem o mesmo `401 INVALID_CREDENTIALS`, com o mesmo custo de tempo. A falha que completa `loginMaxFailedAttempts` (5) seguidas já responde `423 ACCOUNT_LOCKED` com `details[0].retryAfterSeconds`; durante o bloqueio de `loginLockoutMinutes` (15) até a senha certa recebe `423`. Os dois limites vêm de `system_settings`. Login certo zera o contador, e o fim do bloqueio devolve todas as tentativas.
 
-Até a rotação de refresh existir, o `refreshToken` ainda é um valor que nenhuma rota aceita, e o da web ainda vem no corpo.
+`X-Client: web` abre a sessão com o prazo da web; sem o cabeçalho, vale o do mobile.
 
 ### Verificação de e-mail e redefinição de senha
 
@@ -256,7 +257,9 @@ Redefinir a senha encerra todas as sessões abertas (o refresh delas deixa de va
 
 ### `POST /auth/refresh`
 
-Corpo (mobile): `{ "refreshToken": "rt_9f2c..." }`. Na web, sem corpo (cookie + cabeçalho anti-CSRF). Resposta igual à do login, sem `user`. Refresh já usado: `401 REFRESH_REUSED` e todos os refresh do usuário são revogados.
+Corpo (mobile): `{ "refreshToken": "rt_9f2c..." }`. Na web, sem corpo (cookie + cabeçalho anti-CSRF). Resposta igual à do login, sem `user`, com um refresh novo: o usado deixa de valer (rotação).
+
+Cada login abre uma sessão, que é a família dos refresh emitidos a partir dela. Refresh já usado: `401 REFRESH_REUSED` e a sessão inteira é revogada (inclusive o refresh legítimo mais novo), sem afetar as outras sessões do usuário. Refresh desconhecido, vencido ou de sessão encerrada: `401 UNAUTHENTICATED`. A sessão vence por inatividade: 12 horas na web (RF-W01) e 30 dias no mobile, renovados a cada refresh. `logout`, `logout-all` e a redefinição de senha encerram sessões na hora; o access token já emitido continua válido até o `exp` (no máximo 15 minutos).
 
 ### `GET /me`
 
