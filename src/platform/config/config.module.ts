@@ -9,11 +9,16 @@ export class ConfigModule {
    * O .env é carregado pelos main.*.ts, antes de qualquer módulo.
    */
   static forRoot(role: AppConfig['processRole']): DynamicModule {
-    const config: AppConfig = { ...loadConfig(process.env), processRole: role };
+    const config = processConfig(role);
     return {
       module: ConfigModule,
       providers: [{ provide: APP_CONFIG, useValue: config }],
       exports: [APP_CONFIG],
     };
   }
+}
+
+/** Configuração do processo atual; os main.*.ts usam antes de o contêiner existir. */
+export function processConfig(role: AppConfig['processRole']): AppConfig {
+  return { ...loadConfig(process.env), processRole: role };
 }

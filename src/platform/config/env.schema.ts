@@ -23,6 +23,9 @@ export const envSchema = z.object({
   PROCESS_ROLE: z.enum(['api', 'worker']).default('api'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  // Proxies na frente da API (Render: 1). O IP do cliente sai do X-Forwarded-For só até aí,
+  // para ninguém forjar o cabeçalho e escapar do limite de taxa.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   // Assinatura do access token (EdDSA); a chave pública é derivada desta.

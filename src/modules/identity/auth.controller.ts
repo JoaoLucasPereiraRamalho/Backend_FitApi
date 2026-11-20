@@ -15,6 +15,11 @@ import { CurrentUser, Public, type AuthenticatedUser } from '../../shared-kernel
 import { DomainError } from '../../shared-kernel/errors/index.js';
 import { ZodValidationPipe } from '../../shared-kernel/http/index.js';
 import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
+import {
+  EmailSendingRateLimit,
+  LinkUseRateLimit,
+  LoginRateLimit,
+} from '../../platform/rate-limit/index.js';
 import { AccountService } from './account.service.js';
 import { AuthService, type LoginResult } from './auth.service.js';
 import { IdentityService } from './identity.service.js';
@@ -54,6 +59,7 @@ export class AuthController {
 
   /** POST /v1/auth/register/trainer — público. Tokens de sessão chegam no FT-10. */
   @Public()
+  @EmailSendingRateLimit()
   @Post('register/trainer')
   @HttpCode(HttpStatus.CREATED)
   async registerTrainer(
@@ -68,6 +74,7 @@ export class AuthController {
    * prazo de inatividade da web (12 h).
    */
   @Public()
+  @LoginRateLimit()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -86,6 +93,7 @@ export class AuthController {
 
   /** POST /v1/auth/verify-email — 204; link inválido, vencido ou usado: 410 LINK_TOKEN_INVALID. */
   @Public()
+  @LinkUseRateLimit()
   @Post('verify-email')
   @HttpCode(HttpStatus.NO_CONTENT)
   async verifyEmail(@Body(new ZodValidationPipe(verifyEmailSchema)) body: VerifyEmailInput) {
@@ -94,6 +102,7 @@ export class AuthController {
 
   /** POST /v1/auth/resend-verification — sempre 204, para não revelar se a conta existe. */
   @Public()
+  @EmailSendingRateLimit()
   @Post('resend-verification')
   @HttpCode(HttpStatus.NO_CONTENT)
   async resendVerification(@Body(new ZodValidationPipe(emailOnlySchema)) body: EmailOnlyInput) {
@@ -102,6 +111,7 @@ export class AuthController {
 
   /** POST /v1/auth/forgot-password — sempre 204, para não revelar se a conta existe. */
   @Public()
+  @EmailSendingRateLimit()
   @Post('forgot-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async forgotPassword(@Body(new ZodValidationPipe(emailOnlySchema)) body: EmailOnlyInput) {
@@ -110,6 +120,7 @@ export class AuthController {
 
   /** POST /v1/auth/reset-password — 204 e todas as sessões encerradas. */
   @Public()
+  @LinkUseRateLimit()
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async resetPassword(@Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput) {

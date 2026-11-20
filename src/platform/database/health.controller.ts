@@ -1,6 +1,7 @@
 import { Controller, Get, HttpCode, HttpStatus, Inject, Res } from '@nestjs/common';
 import { Public } from '../../shared-kernel/auth/index.js';
 import { CLOCK, type Clock } from '../clock-and-ids/index.js';
+import { NoRateLimit } from '../rate-limit/index.js';
 import { PrismaService } from './prisma.service.js';
 
 type CheckStatus = 'ok' | 'down';
@@ -18,6 +19,7 @@ export interface StatusSettable {
 
 /** GET /v1/health — público, para monitoramento. 503 quando o banco não responde. O envelope { data } vem do EnvelopeInterceptor. */
 @Public()
+@NoRateLimit()
 @Controller('health')
 export class HealthController {
   constructor(

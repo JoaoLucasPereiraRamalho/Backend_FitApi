@@ -26,7 +26,7 @@ import { MAILER } from '../../src/platform/mail/index.js';
  * cobre rota, validação, filtro de erros e envelope sem PostgreSQL.
  */
 export async function startIdentityApi(
-  options: { clock?: Clock; controllers?: Type<unknown>[] } = {},
+  options: { clock?: Clock; controllers?: Type<unknown>[]; trustProxyHops?: number } = {},
 ) {
   const db = new InMemoryIdentity();
   let builder = Test.createTestingModule({
@@ -56,7 +56,9 @@ export async function startIdentityApi(
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestFastifyApplication>(
-    createFastifyAdapter(new UuidV7Generator(new SystemClock())),
+    createFastifyAdapter(new UuidV7Generator(new SystemClock()), {
+      trustProxyHops: options.trustProxyHops ?? 0,
+    }),
   );
   app.setGlobalPrefix('v1');
   app.enableCors(corsOptions(app.get<AppConfig>(APP_CONFIG)));

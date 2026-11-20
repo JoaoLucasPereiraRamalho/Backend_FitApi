@@ -5,6 +5,7 @@ import { ConfigModule } from './platform/config/index.js';
 import { DatabaseModule, HealthController } from './platform/database/index.js';
 import { LoggingModule } from './platform/logging/index.js';
 import { MailModule } from './platform/mail/index.js';
+import { RateLimitGuard, RateLimitModule } from './platform/rate-limit/index.js';
 import { JwtAuthGuard, RolesGuard } from './shared-kernel/auth/index.js';
 import { HttpExceptionFilter } from './shared-kernel/errors/index.js';
 import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
@@ -22,11 +23,13 @@ import { IdentityModule } from './modules/identity/index.js';
     LoggingModule,
     DatabaseModule,
     MailModule,
+    RateLimitModule,
     IdentityModule,
   ],
   controllers: [HealthController],
   providers: [
-    // A ordem importa: autenticação primeiro, papel depois.
+    // A ordem importa: limite de taxa (vale até para quem não está logado), autenticação, papel.
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

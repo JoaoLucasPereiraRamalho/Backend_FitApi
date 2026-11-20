@@ -144,6 +144,7 @@ Validadas no início do processo (`src/platform/config/env.schema.ts`): valor au
 | ----------------------------- | ----------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                | sim         | —                                   | URL do PostgreSQL (`postgresql://...`)                                                                    |
 | `PORT`                        | não         | `3000`                              | Porta HTTP da API (1 a 65535)                                                                             |
+| `TRUST_PROXY_HOPS`            | não         | `0`                                 | Proxies na frente da API (Render: `1`); define de onde sai o IP do cliente para o limite de taxa          |
 | `NODE_ENV`                    | não         | `development`                       | `development`, `test` ou `production`                                                                     |
 | `LOG_LEVEL`                   | não         | `info`                              | `fatal`, `error`, `warn`, `info`, `debug` ou `trace`                                                      |
 | `PROCESS_ROLE`                | não         | `api`                               | `api` ou `worker`; cada `main` força o valor do seu processo                                              |

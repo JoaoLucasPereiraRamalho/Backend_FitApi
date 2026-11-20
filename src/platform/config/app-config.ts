@@ -5,6 +5,7 @@ export interface AppConfig {
   processRole: Env['PROCESS_ROLE'];
   nodeEnv: Env['NODE_ENV'];
   port: number;
+  trustProxyHops: number;
   logLevel: Env['LOG_LEVEL'];
   databaseUrl: string;
   jwt: {
@@ -38,6 +39,7 @@ export function loadConfig(source: Record<string, string | undefined>): AppConfi
     processRole: env.PROCESS_ROLE,
     nodeEnv: env.NODE_ENV,
     port: env.PORT,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
     logLevel: env.LOG_LEVEL,
     databaseUrl: env.DATABASE_URL,
     jwt: {

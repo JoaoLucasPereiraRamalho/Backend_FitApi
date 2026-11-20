@@ -138,7 +138,21 @@ Se `X-App-Version` estiver abaixo da mínima, a API responde `426 UPDATE_REQUIRE
 
 ### Rate limiting
 
-`429 RATE_LIMITED` com `Retry-After` em segundos. Limites mais rígidos em `/auth/*`. O login bloqueia a conta por 15 minutos após 5 falhas seguidas (`423 ACCOUNT_LOCKED`).
+`429 RATE_LIMITED` com o cabeçalho `Retry-After` e `details[0].retryAfterSeconds` (segundos). Os limites contam por IP e por rota:
+
+| Rotas | Limite |
+| --- | --- |
+| Qualquer rota (padrão) | 100 por minuto |
+| `POST /auth/login` | 10 por minuto |
+| `POST /auth/register/*`, `/auth/resend-verification`, `/auth/forgot-password` | 5 a cada 15 minutos |
+| `POST /auth/verify-email`, `/auth/reset-password` | 10 a cada 15 minutos |
+| `GET /health`, `/health/ready` | sem limite (monitores) |
+
+Além disso, o login bloqueia a conta por 15 minutos após 5 falhas seguidas (`423 ACCOUNT_LOCKED`).
+
+### Cabeçalhos e limites da requisição
+
+Toda resposta sai com `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security`, `Cross-Origin-Resource-Policy: same-origin` e `Cache-Control: no-store`. Corpo acima de 1 MiB responde `413 PAYLOAD_TOO_LARGE`; arquivos não passam pela API (URL assinada, seção 9).
 
 ## 3. Autenticação e identidade
 
@@ -1231,11 +1245,12 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 410 | `INVITE_REVOKED` | Convite revogado |
 | 410 | `LINK_TOKEN_INVALID` | Link de verificação de e-mail ou de redefinição de senha inexistente, vencido ou já usado |
 | 413 | `FILE_TOO_LARGE` | Arquivo acima de 10 MB |
+| 413 | `PAYLOAD_TOO_LARGE` | Corpo da requisição acima de 1 MiB |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Tipo de arquivo não aceito |
 | 422 | `VALIDATION_ERROR` | Campo inválido; `details` lista os campos |
 | 423 | `ACCOUNT_LOCKED` | 5 falhas de login seguidas; `details[0].retryAfterSeconds` |
 | 426 | `UPDATE_REQUIRED` | Versão do app abaixo da mínima |
-| 429 | `RATE_LIMITED` | Muitas requisições |
+| 429 | `RATE_LIMITED` | Muitas requisições; `Retry-After` e `details[0].retryAfterSeconds` |
 | 500 | `INTERNAL_ERROR` | Falha inesperada; use `traceId` para suporte |
 | 503 | `SERVICE_UNAVAILABLE` | Manutenção; tente mais tarde |
 

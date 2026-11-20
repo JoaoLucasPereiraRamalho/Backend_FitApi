@@ -16,6 +16,7 @@ describe('loadConfig', () => {
       processRole: 'api',
       nodeEnv: 'development',
       port: 3000,
+      trustProxyHops: 0,
       logLevel: 'info',
       databaseUrl: validEnv.DATABASE_URL,
       jwt: {
