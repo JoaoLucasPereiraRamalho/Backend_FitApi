@@ -13,6 +13,9 @@ export const SYSTEM_SETTINGS_SEED = {
   sessionAutoCloseInactivityHours: 4,
   suspiciousLoadIncreasePercent: 50,
   minAppVersion: '1.0.0',
+  // Bloqueio da conta após falhas seguidas de login (423 ACCOUNT_LOCKED).
+  loginMaxFailedAttempts: 5,
+  loginLockoutMinutes: 15,
   // Versão vigente dos textos legais; o cadastro grava o consentimento com ela (LGPD).
   termsOfUseVersion: '2026-11-01',
   privacyPolicyVersion: '2026-11-01',

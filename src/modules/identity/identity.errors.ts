@@ -5,3 +5,18 @@ export class EmailAlreadyExistsError extends DomainError {
     super('EMAIL_ALREADY_EXISTS', 'Já existe uma conta com este e-mail.');
   }
 }
+
+/** E-mail inexistente e senha errada recebem o mesmo erro: a resposta não revela qual foi. */
+export class InvalidCredentialsError extends DomainError {
+  constructor() {
+    super('INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
+  }
+}
+
+export class AccountLockedError extends DomainError {
+  constructor(readonly retryAfterSeconds: number) {
+    super('ACCOUNT_LOCKED', 'Conta bloqueada temporariamente por tentativas de login.', [
+      { retryAfterSeconds },
+    ]);
+  }
+}

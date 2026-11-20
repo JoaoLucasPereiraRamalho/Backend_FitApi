@@ -98,6 +98,8 @@ describe('dados do seed', () => {
       sessionEditWindowHours: 24,
       inviteExpiresInDays: 7,
       lateSyncWindowDays: 7,
+      loginMaxFailedAttempts: 5,
+      loginLockoutMinutes: 15,
     });
   });
 

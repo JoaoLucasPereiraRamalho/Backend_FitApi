@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
 import { ConsentsRepository } from './consents.repository.js';
 import { IdentityService } from './identity.service.js';
 import { PasswordHasher } from './password-hasher.js';
 import { SystemSettingsRepository } from './system-settings.repository.js';
+import { ProvisionalTokenIssuer, TOKEN_ISSUER } from './token-issuer.js';
 import { TrainerProfilesRepository } from './trainer-profiles.repository.js';
 import { UsersRepository } from './users.repository.js';
 
@@ -11,6 +13,9 @@ import { UsersRepository } from './users.repository.js';
   controllers: [AuthController],
   providers: [
     IdentityService,
+    AuthService,
+    // TODO(FT-10): trocar pela emissão real de JWT e refresh token.
+    { provide: TOKEN_ISSUER, useClass: ProvisionalTokenIssuer },
     UsersRepository,
     TrainerProfilesRepository,
     ConsentsRepository,

@@ -237,6 +237,10 @@ Resposta `200` (mobile; na web o `refreshToken` não aparece no corpo e vai em c
 }
 ```
 
+E-mail é comparado sem diferenciar maiúsculas. E-mail inexistente e senha errada respondem o mesmo `401 INVALID_CREDENTIALS`, com o mesmo custo de tempo. A falha que completa `loginMaxFailedAttempts` (5) seguidas já responde `423 ACCOUNT_LOCKED` com `details[0].retryAfterSeconds`; durante o bloqueio de `loginLockoutMinutes` (15) até a senha certa recebe `423`. Os dois limites vêm de `system_settings`. Login certo zera o contador, e o fim do bloqueio devolve todas as tentativas.
+
+Até a emissão de sessão existir, `accessToken` e `refreshToken` são valores provisórios que nenhuma rota aceita, e o `refreshToken` da web ainda vem no corpo.
+
 ### `POST /auth/refresh`
 
 Corpo (mobile): `{ "refreshToken": "rt_9f2c..." }`. Na web, sem corpo (cookie + cabeçalho anti-CSRF). Resposta igual à do login, sem `user`. Refresh já usado: `401 REFRESH_REUSED` e todos os refresh do usuário são revogados.

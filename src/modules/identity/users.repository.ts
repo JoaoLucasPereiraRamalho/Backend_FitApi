@@ -52,4 +52,43 @@ export class UsersRepository {
       throw error;
     }
   }
+
+  /**
+   * Soma uma falha de login com incremento atômico, para tentativas simultâneas não escaparem
+   * da contagem. Ao atingir o limite, bloqueia até `lockedUntil` e zera o contador: depois do
+   * bloqueio, o usuário volta a ter todas as tentativas.
+   */
+  async registerFailedLogin(
+    tx: TransactionContext,
+    userId: string,
+    { maxAttempts, lockedUntil, now }: { maxAttempts: number; lockedUntil: Date; now: Date },
+  ): Promise<{ locked: boolean }> {
+    const updated = await tx.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: { increment: 1 }, updatedAt: now },
+      select: { failedLoginCount: true },
+    });
+    if (updated.failedLoginCount < maxAttempts) return { locked: false };
+    await tx.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: 0, lockedUntil, updatedAt: now },
+    });
+    return { locked: true };
+  }
+
+  async clearLoginFailures(tx: TransactionContext, userId: string, now: Date): Promise<void> {
+    await tx.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: 0, lockedUntil: null, updatedAt: now },
+    });
+  }
+
+  async updatePasswordHash(
+    tx: TransactionContext,
+    userId: string,
+    passwordHash: string,
+    now: Date,
+  ): Promise<void> {
+    await tx.user.update({ where: { id: userId }, data: { passwordHash, updatedAt: now } });
+  }
 }

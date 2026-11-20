@@ -1,7 +1,11 @@
 import type { TrainerProfile, User } from '../../../generated/prisma/client.js';
 import type { TransactionContext } from '../../../platform/database/index.js';
 import type { NewConsent } from '../consents.repository.js';
-import { MissingSystemSettingError, type LegalTextSetting } from '../system-settings.repository.js';
+import {
+  MissingSystemSettingError,
+  type LegalTextSetting,
+  type LoginLockoutSetting,
+} from '../system-settings.repository.js';
 import type { NewUser } from '../users.repository.js';
 
 const tx = {} as TransactionContext;
@@ -17,6 +21,10 @@ export class InMemoryIdentity {
   settingValues: Partial<Record<LegalTextSetting, string>> = {
     termsOfUseVersion: '2026-11-01',
     privacyPolicyVersion: '2026-11-01',
+  };
+  numberSettings: Partial<Record<LoginLockoutSetting, number>> = {
+    loginMaxFailedAttempts: 5,
+    loginLockoutMinutes: 15,
   };
 
   readonly uow = {
@@ -57,7 +65,39 @@ export class InMemoryIdentity {
       this.users.push(row);
       return Promise.resolve(row);
     },
+    registerFailedLogin: (
+      _tx: TransactionContext,
+      userId: string,
+      options: { maxAttempts: number; lockedUntil: Date; now: Date },
+    ): Promise<{ locked: boolean }> => {
+      const row = this.userById(userId);
+      row.failedLoginCount += 1;
+      if (row.failedLoginCount < options.maxAttempts) return Promise.resolve({ locked: false });
+      row.failedLoginCount = 0;
+      row.lockedUntil = options.lockedUntil;
+      return Promise.resolve({ locked: true });
+    },
+    clearLoginFailures: (_tx: TransactionContext, userId: string): Promise<void> => {
+      const row = this.userById(userId);
+      row.failedLoginCount = 0;
+      row.lockedUntil = null;
+      return Promise.resolve();
+    },
+    updatePasswordHash: (
+      _tx: TransactionContext,
+      userId: string,
+      passwordHash: string,
+    ): Promise<void> => {
+      this.userById(userId).passwordHash = passwordHash;
+      return Promise.resolve();
+    },
   };
+
+  private userById(id: string): User {
+    const row = this.users.find((user) => user.id === id);
+    if (!row) throw new Error(`usuário ${id} não existe`);
+    return row;
+  }
 
   readonly trainerProfilesRepository = {
     create: (
@@ -80,6 +120,10 @@ export class InMemoryIdentity {
   readonly settingsRepository = {
     getString: (_tx: TransactionContext, key: LegalTextSetting): Promise<string> => {
       const value = this.settingValues[key];
+      return value ? Promise.resolve(value) : Promise.reject(new MissingSystemSettingError(key));
+    },
+    getPositiveInt: (_tx: TransactionContext, key: LoginLockoutSetting): Promise<number> => {
+      const value = this.numberSettings[key];
       return value ? Promise.resolve(value) : Promise.reject(new MissingSystemSettingError(key));
     },
   };

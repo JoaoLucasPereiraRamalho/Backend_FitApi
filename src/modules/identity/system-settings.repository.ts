@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { TransactionContext } from '../../platform/database/index.js';
 
 export type LegalTextSetting = 'termsOfUseVersion' | 'privacyPolicyVersion';
+export type LoginLockoutSetting = 'loginMaxFailedAttempts' | 'loginLockoutMinutes';
 
 export class MissingSystemSettingError extends Error {
   constructor(key: string) {
@@ -20,6 +21,14 @@ export class SystemSettingsRepository {
   async getString(tx: TransactionContext, key: LegalTextSetting): Promise<string> {
     const row = await tx.systemSetting.findUnique({ where: { key } });
     if (typeof row?.value !== 'string' || row.value === '') {
+      throw new MissingSystemSettingError(key);
+    }
+    return row.value;
+  }
+
+  async getPositiveInt(tx: TransactionContext, key: LoginLockoutSetting): Promise<number> {
+    const row = await tx.systemSetting.findUnique({ where: { key } });
+    if (typeof row?.value !== 'number' || !Number.isInteger(row.value) || row.value < 1) {
       throw new MissingSystemSettingError(key);
     }
     return row.value;

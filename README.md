@@ -109,7 +109,7 @@ A API roda no Render como serviço web Docker (`render.yaml`), com a mesma image
 
 O auto-deploy do Render fica desligado para que nada seja publicado sem CI verde e migrações aplicadas.
 
-O workflow não roda o seed. Quando um parâmetro novo entra em `system_settings` (por exemplo `termsOfUseVersion` e `privacyPolicyVersion`, exigidos pelo cadastro), rode uma vez `DATABASE_URL=<URL de homologação> pnpm db:seed`: ele só cria as chaves que faltam e não altera valores já ajustados.
+O workflow não roda o seed. Quando um parâmetro novo entra em `system_settings` (por exemplo `termsOfUseVersion` e `privacyPolicyVersion`, exigidos pelo cadastro, e `loginMaxFailedAttempts` e `loginLockoutMinutes`, exigidos pelo login), rode uma vez `DATABASE_URL=<URL de homologação> pnpm db:seed`: ele só cria as chaves que faltam e não altera valores já ajustados.
 
 ### Configuração inicial (uma vez)
 
