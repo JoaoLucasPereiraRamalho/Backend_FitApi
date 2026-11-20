@@ -9,7 +9,9 @@ import { LoginSessionsRepository } from './login-sessions.repository.js';
 import { PasswordHasher } from './password-hasher.js';
 import { PublicConfigService } from './public-config.service.js';
 import { SystemSettingsRepository } from './system-settings.repository.js';
-import { ProvisionalTokenIssuer, TOKEN_ISSUER } from './token-issuer.js';
+import { AccessTokens } from './access-tokens.js';
+import { ACCESS_TOKEN_VERIFIER } from '../../shared-kernel/auth/index.js';
+import { JwtTokenIssuer, TOKEN_ISSUER } from './token-issuer.js';
 import { TrainerProfilesRepository } from './trainer-profiles.repository.js';
 import { UserTokensRepository } from './user-tokens.repository.js';
 import { UsersRepository } from './users.repository.js';
@@ -23,8 +25,9 @@ import { UsersRepository } from './users.repository.js';
     PublicConfigService,
     UserTokensRepository,
     LoginSessionsRepository,
-    // TODO(FT-10): trocar pela emissão real de JWT e refresh token.
-    { provide: TOKEN_ISSUER, useClass: ProvisionalTokenIssuer },
+    AccessTokens,
+    { provide: ACCESS_TOKEN_VERIFIER, useExisting: AccessTokens },
+    { provide: TOKEN_ISSUER, useClass: JwtTokenIssuer },
     UsersRepository,
     TrainerProfilesRepository,
     ConsentsRepository,
@@ -32,5 +35,7 @@ import { UsersRepository } from './users.repository.js';
     // Fábrica porque o construtor recebe os parâmetros do Argon2id, que não vêm do contêiner.
     { provide: PasswordHasher, useFactory: () => new PasswordHasher() },
   ],
+  // A guarda global (app.module) valida o access token por esta porta.
+  exports: [ACCESS_TOKEN_VERIFIER],
 })
 export class IdentityModule {}

@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
 import type { Role } from '../../generated/prisma/client.js';
+import { AccessTokens } from './access-tokens.js';
 
 export interface IssuedTokens {
   accessToken: string;
@@ -8,7 +10,7 @@ export interface IssuedTokens {
   refreshToken: string;
 }
 
-/** Emissão dos tokens de sessão depois do login. A implementação real (JWT e refresh) é do FT-10. */
+/** Emissão dos tokens de sessão depois do login. */
 export interface TokenIssuer {
   issue(user: { id: string; role: Role }): Promise<IssuedTokens>;
 }
@@ -16,15 +18,19 @@ export interface TokenIssuer {
 export const TOKEN_ISSUER = Symbol('TOKEN_ISSUER');
 
 /**
- * Provisória até o FT-10: devolve valores aleatórios no formato do contrato, que nenhuma rota
- * aceita (ainda não há guarda de autenticação) e que não ficam guardados.
+ * Access token JWT real. O refresh ainda é um valor aleatório que nenhuma rota aceita; a
+ * rotação com sessão vem na Parte 2 do FT-10.
  */
-export class ProvisionalTokenIssuer implements TokenIssuer {
-  issue(): Promise<IssuedTokens> {
-    return Promise.resolve({
-      accessToken: `provisional.${randomBytes(24).toString('base64url')}`,
-      expiresIn: 900,
-      refreshToken: `rt_provisional_${randomBytes(24).toString('base64url')}`,
-    });
+@Injectable()
+export class JwtTokenIssuer implements TokenIssuer {
+  constructor(private readonly accessTokens: AccessTokens) {}
+
+  async issue(user: { id: string; role: Role }): Promise<IssuedTokens> {
+    const access = await this.accessTokens.sign(user);
+    return {
+      accessToken: access.token,
+      expiresIn: access.expiresIn,
+      refreshToken: `rt_${randomBytes(32).toString('base64url')}`,
+    };
   }
 }

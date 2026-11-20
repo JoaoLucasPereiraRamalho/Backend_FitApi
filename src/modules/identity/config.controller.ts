@@ -1,6 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from '../../shared-kernel/auth/index.js';
 import { PublicConfigService, type PublicConfig } from './public-config.service.js';
 
+@Public()
 @Controller('config')
 export class ConfigController {
   constructor(private readonly config: PublicConfigService) {}

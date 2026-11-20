@@ -1,7 +1,13 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { InvalidConfigError, loadConfig } from '../app-config.js';
+
+const ed25519Pem = generateKeyPairSync('ed25519')
+  .privateKey.export({ type: 'pkcs8', format: 'pem' })
+  .toString();
 
 const validEnv = {
   DATABASE_URL: 'postgresql://fittrack:fittrack@localhost:5432/fittrack',
+  JWT_PRIVATE_KEY: ed25519Pem,
 };
 
 describe('loadConfig', () => {
@@ -12,8 +18,32 @@ describe('loadConfig', () => {
       port: 3000,
       logLevel: 'info',
       databaseUrl: validEnv.DATABASE_URL,
+      jwt: {
+        privateKeyPem: ed25519Pem.trim(),
+        issuer: 'fittrack-api',
+        audience: 'fittrack-clients',
+        accessTokenTtlSeconds: 900,
+      },
       webAppUrl: 'http://localhost:5173',
     });
+  });
+
+  it('aceita a chave em uma linha só, com \\n literal', () => {
+    const oneLine = ed25519Pem.trim().replace(/\n/g, '\\n');
+    expect(loadConfig({ ...validEnv, JWT_PRIVATE_KEY: oneLine }).jwt.privateKeyPem).toBe(
+      ed25519Pem.trim(),
+    );
+  });
+
+  it('recusa chave que não seja privada Ed25519', () => {
+    const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
+      .privateKey.export({ type: 'pkcs8', format: 'pem' })
+      .toString();
+    expect(() => loadConfig({ ...validEnv, JWT_PRIVATE_KEY: rsa })).toThrow(/JWT_PRIVATE_KEY/);
+    expect(() => loadConfig({ ...validEnv, JWT_PRIVATE_KEY: 'segredo' })).toThrow(
+      /JWT_PRIVATE_KEY/,
+    );
+    expect(() => loadConfig({ DATABASE_URL: validEnv.DATABASE_URL })).toThrow(/JWT_PRIVATE_KEY/);
   });
 
   it('tira a barra final da URL do painel e recusa URL que não seja http(s)', () => {

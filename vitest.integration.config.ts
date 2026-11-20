@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
+    setupFiles: ['test/setup-integration-env.ts'],
     include: ['test/integration/**/*.spec.ts'],
     fileParallelism: false,
   },

@@ -126,7 +126,7 @@ O catálogo completo de códigos está na seção 10. Não há `details` quando 
 
 ### Tokens e sessão
 
-- **Token de acesso:** JWT de curta duração (valor inicial sugerido: 15 minutos, **Decisão**), com `sub`, `role`, `iss`, `aud` e `exp`.
+- **Token de acesso:** JWT de curta duração (15 minutos, `ACCESS_TOKEN_TTL_SECONDS`), assinado com EdDSA (Ed25519), com `sub`, `role`, `iss`, `aud`, `iat`, `exp` e `jti`. O servidor só aceita `alg: EdDSA` (o `alg` do cabeçalho nunca escolhe a validação) e exige todos esses campos. Vai no cabeçalho `Authorization: Bearer <token>` de toda rota que não é pública; ausente ou inválido responde `401 UNAUTHENTICATED`, vencido responde `401 TOKEN_EXPIRED` (o cliente chama `/auth/refresh` e repete).
 - **Refresh:** token opaco e rotativo. No **mobile** vai no corpo e fica no armazenamento seguro do aparelho. Na **web** vai em cookie `HttpOnly; Secure; SameSite` e não aparece no corpo. Reutilizar um refresh já usado derruba toda a família de tokens.
 - A sessão web do treinador expira por inatividade em 12 horas (RF-W01).
 
@@ -239,7 +239,7 @@ Resposta `200` (mobile; na web o `refreshToken` não aparece no corpo e vai em c
 
 E-mail é comparado sem diferenciar maiúsculas. E-mail inexistente e senha errada respondem o mesmo `401 INVALID_CREDENTIALS`, com o mesmo custo de tempo. A falha que completa `loginMaxFailedAttempts` (5) seguidas já responde `423 ACCOUNT_LOCKED` com `details[0].retryAfterSeconds`; durante o bloqueio de `loginLockoutMinutes` (15) até a senha certa recebe `423`. Os dois limites vêm de `system_settings`. Login certo zera o contador, e o fim do bloqueio devolve todas as tentativas.
 
-Até a emissão de sessão existir, `accessToken` e `refreshToken` são valores provisórios que nenhuma rota aceita, e o `refreshToken` da web ainda vem no corpo.
+Até a rotação de refresh existir, o `refreshToken` ainda é um valor que nenhuma rota aceita, e o da web ainda vem no corpo.
 
 ### Verificação de e-mail e redefinição de senha
 

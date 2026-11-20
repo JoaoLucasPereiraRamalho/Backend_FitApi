@@ -7,6 +7,12 @@ export interface AppConfig {
   port: number;
   logLevel: Env['LOG_LEVEL'];
   databaseUrl: string;
+  jwt: {
+    privateKeyPem: string;
+    issuer: string;
+    audience: string;
+    accessTokenTtlSeconds: number;
+  };
   /** Painel web, sem barra final. */
   webAppUrl: string;
 }
@@ -34,6 +40,12 @@ export function loadConfig(source: Record<string, string | undefined>): AppConfi
     port: env.PORT,
     logLevel: env.LOG_LEVEL,
     databaseUrl: env.DATABASE_URL,
+    jwt: {
+      privateKeyPem: env.JWT_PRIVATE_KEY,
+      issuer: env.JWT_ISSUER,
+      audience: env.JWT_AUDIENCE,
+      accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+    },
     webAppUrl: env.WEB_APP_URL,
   };
 }

@@ -20,3 +20,5 @@ services:
         sync: false
       - key: WEB_APP_URL
         sync: false
+      - key: JWT_PRIVATE_KEY
+        sync: false

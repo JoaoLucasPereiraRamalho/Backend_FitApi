@@ -27,6 +27,7 @@ Mudanças de contrato ou de estrutura são feitas primeiro nesses documentos e d
 corepack enable
 pnpm install                    # também gera o cliente Prisma
 cp .env.example .env
+pnpm keys:generate >> .env         # chave do access token; apague a linha JWT_PRIVATE_KEY= vazia
 pnpm dev                        # http://localhost:3000/v1/health
 pnpm db:seed                    # em outro terminal, com a API no ar
 ```
@@ -139,14 +140,17 @@ Dentro do contêiner, `localhost` é o próprio contêiner: para usar o Postgres
 
 Validadas no início do processo (`src/platform/config/env.schema.ts`): valor ausente ou inválido impede a API e o worker de subir, com a lista dos problemas. Os valores locais estão em `.env.example`.
 
-| Variável       | Obrigatória | Padrão                  | Descrição                                                                     |
-| -------------- | ----------- | ----------------------- | ----------------------------------------------------------------------------- |
-| `DATABASE_URL` | sim         | —                       | URL do PostgreSQL (`postgresql://...`)                                        |
-| `PORT`         | não         | `3000`                  | Porta HTTP da API (1 a 65535)                                                 |
-| `NODE_ENV`     | não         | `development`           | `development`, `test` ou `production`                                         |
-| `LOG_LEVEL`    | não         | `info`                  | `fatal`, `error`, `warn`, `info`, `debug` ou `trace`                          |
-| `PROCESS_ROLE` | não         | `api`                   | `api` ou `worker`; cada `main` força o valor do seu processo                  |
-| `WEB_APP_URL`  | não         | `http://localhost:5173` | Painel web; base dos links de verificação de e-mail e de redefinição de senha |
+| Variável                      | Obrigatória | Padrão                              | Descrição                                                                                                 |
+| ----------------------------- | ----------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                | sim         | —                                   | URL do PostgreSQL (`postgresql://...`)                                                                    |
+| `PORT`                        | não         | `3000`                              | Porta HTTP da API (1 a 65535)                                                                             |
+| `NODE_ENV`                    | não         | `development`                       | `development`, `test` ou `production`                                                                     |
+| `LOG_LEVEL`                   | não         | `info`                              | `fatal`, `error`, `warn`, `info`, `debug` ou `trace`                                                      |
+| `PROCESS_ROLE`                | não         | `api`                               | `api` ou `worker`; cada `main` força o valor do seu processo                                              |
+| `WEB_APP_URL`                 | não         | `http://localhost:5173`             | Painel web; base dos links de verificação de e-mail e de redefinição de senha                             |
+| `JWT_PRIVATE_KEY`             | sim         | —                                   | Chave privada Ed25519 (PEM, aceita `\n` literal) que assina o access token; gere com `pnpm keys:generate` |
+| `JWT_ISSUER` / `JWT_AUDIENCE` | não         | `fittrack-api` / `fittrack-clients` | `iss` e `aud` exigidos no access token                                                                    |
+| `ACCESS_TOKEN_TTL_SECONDS`    | não         | `900`                               | Validade do access token (60 a 3600)                                                                      |
 
 Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em JSON.
 

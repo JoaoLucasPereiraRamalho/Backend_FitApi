@@ -1,4 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Public } from '../../shared-kernel/auth/index.js';
 import { ZodValidationPipe } from '../../shared-kernel/http/index.js';
 import { AccountService } from './account.service.js';
 import { AuthService, type LoginResult } from './auth.service.js';
@@ -21,6 +22,7 @@ import {
 } from './schemas/account.schema.js';
 import { loginSchema, type LoginInput } from './schemas/login.schema.js';
 
+@Public()
 @Controller('auth')
 export class AuthController {
   constructor(

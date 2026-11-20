@@ -81,7 +81,12 @@ export default tseslint.config(
   },
   {
     // Scripts e configuração de ferramentas ficam fora das regras de Clock e de process.env.
-    files: ['prisma/**/*.ts', 'prisma.config.ts', 'test/setup-env.ts'],
+    files: [
+      'prisma/**/*.ts',
+      'prisma.config.ts',
+      'test/setup-env.ts',
+      'test/setup-integration-env.ts',
+    ],
     rules: { 'no-restricted-properties': 'off', 'no-restricted-syntax': 'off' },
   },
   {

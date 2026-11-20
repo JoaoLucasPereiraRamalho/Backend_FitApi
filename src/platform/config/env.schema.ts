@@ -1,4 +1,18 @@
+import { createPrivateKey } from 'node:crypto';
 import { z } from 'zod';
+
+/** PEM em uma linha só (`\n` literal) vira PEM de verdade; só aceita chave privada Ed25519. */
+const ed25519PrivateKeyPem = z
+  .string()
+  .min(1)
+  .transform((value) => value.replace(/\\n/g, '\n').trim())
+  .refine((pem) => {
+    try {
+      return createPrivateKey(pem).asymmetricKeyType === 'ed25519';
+    } catch {
+      return false;
+    }
+  }, 'precisa ser uma chave privada Ed25519 em PEM (gere com pnpm keys:generate)');
 
 /**
  * Todas as variáveis de ambiente, validadas uma vez no início do processo.
@@ -11,6 +25,11 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  // Assinatura do access token (EdDSA); a chave pública é derivada desta.
+  JWT_PRIVATE_KEY: ed25519PrivateKeyPem,
+  JWT_ISSUER: z.string().min(1).default('fittrack-api'),
+  JWT_AUDIENCE: z.string().min(1).default('fittrack-clients'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   // Base dos links enviados por e-mail ao treinador (verificação, redefinição de senha).
   WEB_APP_URL: z
     .url({ protocol: /^https?$/ })
