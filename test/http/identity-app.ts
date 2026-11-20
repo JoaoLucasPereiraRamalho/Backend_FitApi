@@ -1,4 +1,5 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import type { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module.js';
 import { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory-identity.js';
@@ -24,9 +25,14 @@ import { MAILER } from '../../src/platform/mail/index.js';
  * Processo api com as tabelas de identity em memória e o mailer capturando as mensagens:
  * cobre rota, validação, filtro de erros e envelope sem PostgreSQL.
  */
-export async function startIdentityApi(options: { clock?: Clock } = {}) {
+export async function startIdentityApi(
+  options: { clock?: Clock; controllers?: Type<unknown>[] } = {},
+) {
   const db = new InMemoryIdentity();
-  let builder = Test.createTestingModule({ imports: [AppModule] })
+  let builder = Test.createTestingModule({
+    imports: [AppModule],
+    controllers: options.controllers ?? [],
+  })
     .overrideProvider(PrismaService)
     .useValue({ $queryRaw: vi.fn(), $connect: vi.fn(), $disconnect: vi.fn() })
     .overrideProvider(UnitOfWork)
