@@ -46,7 +46,8 @@ export function toApiError(exception: unknown): Converted {
         message: 'Dados inválidos.',
         details: exception.issues.map((issue) => ({
           field: formatPath(issue.path),
-          rule: issue.code,
+          // Regra própria (ex.: política de senha) vem em params.rule; senão, o código do Zod.
+          rule: ruleOf(issue),
           message: issue.message,
         })),
       },
@@ -64,6 +65,11 @@ export function toApiError(exception: unknown): Converted {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
     body: { code: 'INTERNAL_ERROR', message: 'Erro interno.' },
   };
+}
+
+function ruleOf(issue: ZodError['issues'][number]): string {
+  const params = 'params' in issue ? (issue.params as { rule?: unknown } | undefined) : undefined;
+  return typeof params?.rule === 'string' ? params.rule : issue.code;
 }
 
 /** `sets[0].reps` a partir de ['sets', 0, 'reps']. */

@@ -13,4 +13,7 @@ export const SYSTEM_SETTINGS_SEED = {
   sessionAutoCloseInactivityHours: 4,
   suspiciousLoadIncreasePercent: 50,
   minAppVersion: '1.0.0',
+  // Versão vigente dos textos legais; o cadastro grava o consentimento com ela (LGPD).
+  termsOfUseVersion: '2026-11-01',
+  privacyPolicyVersion: '2026-11-01',
 } as const satisfies Record<string, number | string>;

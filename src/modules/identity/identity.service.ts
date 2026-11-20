@@ -12,6 +12,9 @@ import { normalizeEmail } from './email.js';
 import { EmailAlreadyExistsError } from './identity.errors.js';
 import { PasswordHasher } from './password-hasher.js';
 import { checkPassword } from './password-policy.js';
+import { ConsentsRepository } from './consents.repository.js';
+import { SystemSettingsRepository } from './system-settings.repository.js';
+import { TrainerProfilesRepository } from './trainer-profiles.repository.js';
 import { UsersRepository } from './users.repository.js';
 
 export interface CreateUserInput {
@@ -34,6 +37,20 @@ export interface CreatedUser {
   createdAt: Date;
 }
 
+export interface RegisterTrainerCommand {
+  name: string;
+  email: string;
+  password: string;
+  timezone: string;
+  loadUnit?: LoadUnit;
+  cref: string;
+  specialties: string[];
+}
+
+export interface RegisteredTrainer extends CreatedUser {
+  trainerProfile: { cref: string; specialties: string[] };
+}
+
 const toCreatedUser = (user: User): CreatedUser => ({
   id: user.id,
   name: user.name,
@@ -50,6 +67,9 @@ export class IdentityService {
   constructor(
     private readonly uow: UnitOfWork,
     private readonly users: UsersRepository,
+    private readonly trainerProfiles: TrainerProfilesRepository,
+    private readonly consents: ConsentsRepository,
+    private readonly settings: SystemSettingsRepository,
     private readonly hasher: PasswordHasher,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
@@ -59,6 +79,47 @@ export class IdentityService {
   async createUser(input: CreateUserInput): Promise<CreatedUser> {
     const passwordHash = await this.prepare(input);
     return this.uow.run((tx) => this.insertUser(tx, input, passwordHash));
+  }
+
+  /**
+   * Cadastro do treinador: usuário, perfil com CREF e consentimento dos termos de uso e da
+   * política de privacidade nas versões vigentes, tudo na mesma transação.
+   */
+  async registerTrainer(command: RegisterTrainerCommand): Promise<RegisteredTrainer> {
+    const input: CreateUserInput = {
+      name: command.name,
+      email: command.email,
+      password: command.password,
+      role: 'TRAINER',
+      timezone: command.timezone,
+      loadUnit: command.loadUnit,
+    };
+    const passwordHash = await this.prepare(input);
+    const specialties = [...new Set(command.specialties)];
+
+    return this.uow.run(async (tx) => {
+      const user = await this.insertUser(tx, input, passwordHash);
+      await this.trainerProfiles.create(tx, { userId: user.id, cref: command.cref, specialties });
+      const termsVersion = await this.settings.getString(tx, 'termsOfUseVersion');
+      const privacyVersion = await this.settings.getString(tx, 'privacyPolicyVersion');
+      await this.consents.createMany(tx, [
+        {
+          id: this.ids.next(),
+          userId: user.id,
+          type: 'TERMS_OF_USE',
+          version: termsVersion,
+          grantedAt: user.createdAt,
+        },
+        {
+          id: this.ids.next(),
+          userId: user.id,
+          type: 'PRIVACY_POLICY',
+          version: privacyVersion,
+          grantedAt: user.createdAt,
+        },
+      ]);
+      return { ...user, trainerProfile: { cref: command.cref, specialties } };
+    });
   }
 
   /**

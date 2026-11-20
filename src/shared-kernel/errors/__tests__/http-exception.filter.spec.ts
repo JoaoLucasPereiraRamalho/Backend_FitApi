@@ -44,6 +44,19 @@ describe('toApiError', () => {
     ]);
   });
 
+  it('usa a regra própria de params.rule quando o schema define uma', () => {
+    const schema = z.object({
+      password: z.string().superRefine((_value, ctx) => {
+        ctx.addIssue({ code: 'custom', message: 'Precisa de número.', params: { rule: 'number' } });
+      }),
+    });
+    const result = schema.safeParse({ password: 'abcdefgh' });
+    if (result.success) throw new Error('deveria falhar');
+    expect(toApiError(result.error).body.details).toEqual([
+      { field: 'password', rule: 'number', message: 'Precisa de número.' },
+    ]);
+  });
+
   it('mapeia exceções HTTP do Nest para códigos do catálogo', () => {
     expect(toApiError(new NotFoundException()).body.code).toBe('NOT_FOUND');
     expect(toApiError(new BadRequestException()).body.code).toBe('MALFORMED_REQUEST');

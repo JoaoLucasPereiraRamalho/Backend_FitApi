@@ -1,0 +1,27 @@
+import { Injectable } from '@nestjs/common';
+import type { TransactionContext } from '../../platform/database/index.js';
+
+export type LegalTextSetting = 'termsOfUseVersion' | 'privacyPolicyVersion';
+
+export class MissingSystemSettingError extends Error {
+  constructor(key: string) {
+    super(`Parâmetro ${key} ausente em system_settings; rode o seed (pnpm db:seed).`);
+    this.name = 'MissingSystemSettingError';
+  }
+}
+
+/** Leitura de system_settings (a tabela é de identity, que também expõe GET /config). */
+@Injectable()
+export class SystemSettingsRepository {
+  /**
+   * Sem valor padrão no código: registrar consentimento com uma versão inventada seria pior
+   * que recusar o cadastro com 500 e o motivo no log.
+   */
+  async getString(tx: TransactionContext, key: LegalTextSetting): Promise<string> {
+    const row = await tx.systemSetting.findUnique({ where: { key } });
+    if (typeof row?.value !== 'string' || row.value === '') {
+      throw new MissingSystemSettingError(key);
+    }
+    return row.value;
+  }
+}

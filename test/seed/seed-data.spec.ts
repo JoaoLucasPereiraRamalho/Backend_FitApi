@@ -100,4 +100,9 @@ describe('dados do seed', () => {
       lateSyncWindowDays: 7,
     });
   });
+
+  it('traz as versões vigentes dos termos de uso e da política de privacidade', () => {
+    expect(SYSTEM_SETTINGS_SEED.termsOfUseVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(SYSTEM_SETTINGS_SEED.privacyPolicyVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
 });

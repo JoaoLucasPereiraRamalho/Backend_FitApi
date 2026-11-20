@@ -109,6 +109,8 @@ A API roda no Render como serviço web Docker (`render.yaml`), com a mesma image
 
 O auto-deploy do Render fica desligado para que nada seja publicado sem CI verde e migrações aplicadas.
 
+O workflow não roda o seed. Quando um parâmetro novo entra em `system_settings` (por exemplo `termsOfUseVersion` e `privacyPolicyVersion`, exigidos pelo cadastro), rode uma vez `DATABASE_URL=<URL de homologação> pnpm db:seed`: ele só cria as chaves que faltam e não altera valores já ajustados.
+
 ### Configuração inicial (uma vez)
 
 1. **Banco:** crie um PostgreSQL gerenciado e guarde a URL de conexão direta (sem pooler; o `prisma migrate` precisa dela). O Postgres gratuito do Render expira 30 dias após a criação; para homologação de longo prazo, use um plano pago ou um provedor com plano gratuito sem expiração.

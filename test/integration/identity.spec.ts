@@ -4,7 +4,10 @@ import { loadConfig } from '../../src/platform/config/index.js';
 import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
 import { EmailAlreadyExistsError } from '../../src/modules/identity/identity.errors.js';
 import { IdentityService } from '../../src/modules/identity/identity.service.js';
+import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
 import { PasswordHasher } from '../../src/modules/identity/password-hasher.js';
+import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
+import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
 import { UsersRepository } from '../../src/modules/identity/users.repository.js';
 
 const NOW = new Date('2026-11-20T12:00:00Z');
@@ -27,6 +30,9 @@ describe('identity: usuários (PostgreSQL)', () => {
     service = new IdentityService(
       new UnitOfWork(prisma),
       new UsersRepository(),
+      new TrainerProfilesRepository(),
+      new ConsentsRepository(),
+      new SystemSettingsRepository(),
       new PasswordHasher(),
       new FixedClock(NOW),
       ids,
