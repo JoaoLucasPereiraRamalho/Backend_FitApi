@@ -1,28 +1,9 @@
-import { SequentialIdGenerator, type Clock } from '../../../platform/clock-and-ids/index.js';
-import type { UnitOfWork } from '../../../platform/database/index.js';
-import { AuthService } from '../auth.service.js';
+import { SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
+import type { AuthService } from '../auth.service.js';
 import { AccountLockedError, InvalidCredentialsError } from '../identity.errors.js';
-import { IdentityService } from '../identity.service.js';
 import { OWASP_ARGON2ID, PasswordHasher } from '../password-hasher.js';
 import type { TokenIssuer } from '../token-issuer.js';
-import { InMemoryIdentity } from './in-memory-identity.js';
-
-/** Relógio que o teste avança, para simular o fim do bloqueio. */
-class SteppingClock implements Clock {
-  private current: number;
-
-  constructor(iso: string) {
-    this.current = Date.parse(iso);
-  }
-
-  now(): Date {
-    return new Date(this.current);
-  }
-
-  advanceMinutes(minutes: number): void {
-    this.current += minutes * 60_000;
-  }
-}
+import { InMemoryIdentity, SteppingClock, identityServices } from './in-memory-identity.js';
 
 const EMAIL = 'joao@exemplo.com';
 const PASSWORD = 'Senha1234';
@@ -30,23 +11,13 @@ const PASSWORD = 'Senha1234';
 async function setup() {
   const db = new InMemoryIdentity();
   const clock = new SteppingClock('2026-11-20T12:00:00Z');
-  const hasher = new PasswordHasher();
   const tokens: TokenIssuer = {
     issue: vi.fn(() =>
       Promise.resolve({ accessToken: 'access', expiresIn: 900, refreshToken: 'refresh' }),
     ),
   };
-  const uow = db.uow as unknown as UnitOfWork;
-  const identity = new IdentityService(
-    uow,
-    db.usersRepository,
-    db.trainerProfilesRepository,
-    db.consentsRepository,
-    db.settingsRepository,
-    hasher,
-    clock,
-    new SequentialIdGenerator(['user-1']),
-  );
+  const ids = new SequentialIdGenerator(['user-1']);
+  const { identity, auth, hasher } = identityServices(db, { clock, ids, tokens });
   await identity.createUser({
     name: 'João',
     email: EMAIL,
@@ -54,14 +25,6 @@ async function setup() {
     role: 'TRAINER',
     timezone: 'America/Sao_Paulo',
   });
-  const auth = new AuthService(
-    uow,
-    db.usersRepository,
-    db.settingsRepository,
-    hasher,
-    clock,
-    tokens,
-  );
   const user = () => {
     const [row] = db.users;
     if (!row) throw new Error('usuário não criado');

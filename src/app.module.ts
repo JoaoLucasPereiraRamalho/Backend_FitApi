@@ -4,6 +4,7 @@ import { ClockAndIdsModule } from './platform/clock-and-ids/index.js';
 import { ConfigModule } from './platform/config/index.js';
 import { DatabaseModule, HealthController } from './platform/database/index.js';
 import { LoggingModule } from './platform/logging/index.js';
+import { MailModule } from './platform/mail/index.js';
 import { HttpExceptionFilter } from './shared-kernel/errors/index.js';
 import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
 import { IdentityModule } from './modules/identity/index.js';
@@ -19,6 +20,7 @@ import { IdentityModule } from './modules/identity/index.js';
     ClockAndIdsModule,
     LoggingModule,
     DatabaseModule,
+    MailModule,
     IdentityModule,
   ],
   controllers: [HealthController],

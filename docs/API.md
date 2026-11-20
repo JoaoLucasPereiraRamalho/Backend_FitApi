@@ -202,13 +202,13 @@ Resposta `201`:
     "email": "joao@exemplo.com",
     "role": "TRAINER",
     "emailVerified": false,
-    "emailVerificationSent": false,
+    "emailVerificationSent": true,
     "trainerProfile": { "cref": "123456-G/SP", "specialties": ["Hipertrofia", "Força"] }
   }
 }
 ```
 
-`emailVerificationSent` fica `false` até o envio do e-mail de verificação existir; os tokens de sessão não vêm no cadastro (o cliente chama `POST /auth/login`).
+O cadastro envia o link de verificação por e-mail; `emailVerificationSent` é `false` só se o envio falhar (a conta fica criada e o usuário pede outro link em `resend-verification`). Os tokens de sessão não vêm no cadastro: o cliente chama `POST /auth/login`.
 
 ### `POST /auth/login`
 
@@ -240,6 +240,19 @@ Resposta `200` (mobile; na web o `refreshToken` não aparece no corpo e vai em c
 E-mail é comparado sem diferenciar maiúsculas. E-mail inexistente e senha errada respondem o mesmo `401 INVALID_CREDENTIALS`, com o mesmo custo de tempo. A falha que completa `loginMaxFailedAttempts` (5) seguidas já responde `423 ACCOUNT_LOCKED` com `details[0].retryAfterSeconds`; durante o bloqueio de `loginLockoutMinutes` (15) até a senha certa recebe `423`. Os dois limites vêm de `system_settings`. Login certo zera o contador, e o fim do bloqueio devolve todas as tentativas.
 
 Até a emissão de sessão existir, `accessToken` e `refreshToken` são valores provisórios que nenhuma rota aceita, e o `refreshToken` da web ainda vem no corpo.
+
+### Verificação de e-mail e redefinição de senha
+
+Os links chegam por e-mail e abrem o painel web (`<WEB_APP_URL>/verificar-email?token=...` e `<WEB_APP_URL>/redefinir-senha?token=...`); a página chama a API com o `token` da URL. Cada token é de uso único, só o hash fica guardado, e pedir um link novo anula o anterior da mesma finalidade. Token inexistente, vencido ou já usado responde sempre `410 LINK_TOKEN_INVALID`, sem dizer qual dos casos.
+
+| Rota | Corpo | Resposta |
+| --- | --- | --- |
+| `POST /auth/verify-email` | `{ "token": "..." }` | `204`; link válido por 24 horas |
+| `POST /auth/resend-verification` | `{ "email": "..." }` | sempre `204`; envia só para conta ativa ainda não verificada |
+| `POST /auth/forgot-password` | `{ "email": "..." }` | sempre `204`; link válido por 1 hora |
+| `POST /auth/reset-password` | `{ "token": "...", "password": "..." }` | `204`; a senha segue as regras do cadastro (`422` sem consumir o link) |
+
+Redefinir a senha encerra todas as sessões abertas (o refresh delas deixa de valer), anula os outros links de redefinição, tira o bloqueio de login e marca o e-mail como verificado, já que o usuário provou que o controla.
 
 ### `POST /auth/refresh`
 
@@ -1207,6 +1220,7 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 409 | `MESOCYCLE_NOT_EDITABLE` | Tentativa de editar ficha que não é `DRAFT` |
 | 410 | `INVITE_EXPIRED` | Convite passou de 7 dias |
 | 410 | `INVITE_REVOKED` | Convite revogado |
+| 410 | `LINK_TOKEN_INVALID` | Link de verificação de e-mail ou de redefinição de senha inexistente, vencido ou já usado |
 | 413 | `FILE_TOO_LARGE` | Arquivo acima de 10 MB |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Tipo de arquivo não aceito |
 | 422 | `VALIDATION_ERROR` | Campo inválido; `details` lista os campos |

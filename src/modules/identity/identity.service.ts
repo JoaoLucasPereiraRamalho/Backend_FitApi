@@ -8,6 +8,7 @@ import {
 } from '../../platform/clock-and-ids/index.js';
 import { UnitOfWork, type TransactionContext } from '../../platform/database/index.js';
 import { ValidationError } from '../../shared-kernel/errors/index.js';
+import { AccountService } from './account.service.js';
 import { normalizeEmail } from './email.js';
 import { EmailAlreadyExistsError } from './identity.errors.js';
 import { PasswordHasher } from './password-hasher.js';
@@ -49,6 +50,7 @@ export interface RegisterTrainerCommand {
 
 export interface RegisteredTrainer extends CreatedUser {
   trainerProfile: { cref: string; specialties: string[] };
+  emailVerificationSent: boolean;
 }
 
 const toCreatedUser = (user: User): CreatedUser => ({
@@ -71,6 +73,7 @@ export class IdentityService {
     private readonly consents: ConsentsRepository,
     private readonly settings: SystemSettingsRepository,
     private readonly hasher: PasswordHasher,
+    private readonly account: AccountService,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
   ) {}
@@ -82,8 +85,9 @@ export class IdentityService {
   }
 
   /**
-   * Cadastro do treinador: usuário, perfil com CREF e consentimento dos termos de uso e da
-   * política de privacidade nas versões vigentes, tudo na mesma transação.
+   * Cadastro do treinador: usuário, perfil com CREF, consentimento dos termos de uso e da
+   * política de privacidade nas versões vigentes e link de verificação, tudo na mesma
+   * transação. O e-mail sai depois do commit.
    */
   async registerTrainer(command: RegisterTrainerCommand): Promise<RegisteredTrainer> {
     const input: CreateUserInput = {
@@ -97,7 +101,7 @@ export class IdentityService {
     const passwordHash = await this.prepare(input);
     const specialties = [...new Set(command.specialties)];
 
-    return this.uow.run(async (tx) => {
+    const { trainer, verification } = await this.uow.run(async (tx) => {
       const user = await this.insertUser(tx, input, passwordHash);
       await this.trainerProfiles.create(tx, { userId: user.id, cref: command.cref, specialties });
       const termsVersion = await this.settings.getString(tx, 'termsOfUseVersion');
@@ -118,8 +122,13 @@ export class IdentityService {
           grantedAt: user.createdAt,
         },
       ]);
-      return { ...user, trainerProfile: { cref: command.cref, specialties } };
+      return {
+        trainer: { ...user, trainerProfile: { cref: command.cref, specialties } },
+        verification: await this.account.createEmailVerification(tx, user),
+      };
     });
+    const emailVerificationSent = await this.account.deliver(verification);
+    return { ...trainer, emailVerificationSent };
   }
 
   /**

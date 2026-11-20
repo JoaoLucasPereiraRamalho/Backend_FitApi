@@ -20,3 +20,10 @@ export class AccountLockedError extends DomainError {
     ]);
   }
 }
+
+/** Link de verificação ou de redefinição inexistente, vencido ou já usado: a resposta não diz qual. */
+export class LinkTokenInvalidError extends DomainError {
+  constructor() {
+    super('LINK_TOKEN_INVALID', 'Este link é inválido, expirou ou já foi usado.');
+  }
+}

@@ -52,6 +52,7 @@ model User {
   trainerProfile TrainerProfile?
   studentProfile StudentProfile?
   loginSessions  LoginSession[]
+  tokens         UserToken[]
   devices        Device[]
   consents       Consent[]
 
@@ -151,6 +152,28 @@ model RefreshToken {
 
   @@index([sessionId])
   @@map("refresh_tokens")
+}
+
+enum UserTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+// Token de uso único dos links enviados por e-mail (verificação e redefinição de senha).
+// Só o hash é guardado; o token vai apenas no link.
+model UserToken {
+  id        String           @id @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   UserTokenPurpose
+  tokenHash String           @unique @map("token_hash")
+  createdAt DateTime         @map("created_at") @db.Timestamptz
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("user_tokens")
 }
 
 enum DevicePlatform {

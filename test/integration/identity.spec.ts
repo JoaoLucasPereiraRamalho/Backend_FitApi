@@ -1,14 +1,10 @@
 import 'dotenv/config';
-import { FixedClock, UuidV7Generator } from '../../src/platform/clock-and-ids/index.js';
-import { loadConfig } from '../../src/platform/config/index.js';
-import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
+import { Test, type TestingModule } from '@nestjs/testing';
+import { AppModule } from '../../src/app.module.js';
 import { EmailAlreadyExistsError } from '../../src/modules/identity/identity.errors.js';
 import { IdentityService } from '../../src/modules/identity/identity.service.js';
-import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
-import { PasswordHasher } from '../../src/modules/identity/password-hasher.js';
-import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
-import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
-import { UsersRepository } from '../../src/modules/identity/users.repository.js';
+import { FixedClock, UuidV7Generator } from '../../src/platform/clock-and-ids/index.js';
+import { PrismaService } from '../../src/platform/database/index.js';
 
 const NOW = new Date('2026-11-20T12:00:00Z');
 
@@ -24,24 +20,18 @@ describe('identity: usuários (PostgreSQL)', () => {
     return email;
   };
 
+  let moduleRef: TestingModule;
+
   beforeAll(async () => {
-    prisma = new PrismaService(loadConfig(process.env));
-    await prisma.onModuleInit();
-    service = new IdentityService(
-      new UnitOfWork(prisma),
-      new UsersRepository(),
-      new TrainerProfilesRepository(),
-      new ConsentsRepository(),
-      new SystemSettingsRepository(),
-      new PasswordHasher(),
-      new FixedClock(NOW),
-      ids,
-    );
+    moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    await moduleRef.init();
+    prisma = moduleRef.get(PrismaService);
+    service = moduleRef.get(IdentityService);
   });
 
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { email: { in: emails } } });
-    await prisma.onModuleDestroy();
+    await moduleRef.close();
   });
 
   it('grava o usuário com e-mail em minúsculas e hash Argon2id', async () => {

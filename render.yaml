@@ -18,3 +18,5 @@ services:
         value: info
       - key: DATABASE_URL
         sync: false
+      - key: WEB_APP_URL
+        sync: false

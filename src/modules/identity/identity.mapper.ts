@@ -6,7 +6,7 @@ export interface TrainerRegistrationResponse {
   email: string;
   role: 'TRAINER';
   emailVerified: boolean;
-  /** Fica false até o envio do e-mail de verificação existir (FT-9, Parte 4). */
+  /** false quando o envio do e-mail falhou; o usuário pede outro em resend-verification. */
   emailVerificationSent: boolean;
   trainerProfile: { cref: string; specialties: string[] };
 }
@@ -20,7 +20,7 @@ export function toTrainerRegistrationResponse(
     email: trainer.email,
     role: 'TRAINER',
     emailVerified: trainer.emailVerified,
-    emailVerificationSent: false,
+    emailVerificationSent: trainer.emailVerificationSent,
     trainerProfile: trainer.trainerProfile,
   };
 }

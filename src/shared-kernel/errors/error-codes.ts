@@ -40,6 +40,7 @@ export const ERROR_CATALOG = {
   MESOCYCLE_NOT_EDITABLE: { status: 409, kind: 'CONFLICT' },
   INVITE_EXPIRED: { status: 410, kind: 'GONE' },
   INVITE_REVOKED: { status: 410, kind: 'GONE' },
+  LINK_TOKEN_INVALID: { status: 410, kind: 'GONE' },
   FILE_TOO_LARGE: { status: 413, kind: 'PAYLOAD' },
   UNSUPPORTED_MEDIA_TYPE: { status: 415, kind: 'PAYLOAD' },
   VALIDATION_ERROR: { status: 422, kind: 'VALIDATION' },

@@ -30,6 +30,17 @@ export class UsersRepository {
     return tx.user.findUnique({ where: { email } });
   }
 
+  findById(tx: TransactionContext, id: string): Promise<User | null> {
+    return tx.user.findUnique({ where: { id } });
+  }
+
+  async markEmailVerified(tx: TransactionContext, userId: string, now: Date): Promise<void> {
+    await tx.user.updateMany({
+      where: { id: userId, emailVerifiedAt: null },
+      data: { emailVerifiedAt: now, updatedAt: now },
+    });
+  }
+
   async create(tx: TransactionContext, user: NewUser): Promise<User> {
     try {
       return await tx.user.create({
@@ -90,5 +101,18 @@ export class UsersRepository {
     now: Date,
   ): Promise<void> {
     await tx.user.update({ where: { id: userId }, data: { passwordHash, updatedAt: now } });
+  }
+
+  /** Nova senha pelo link: zera o bloqueio de login, já que a posse do e-mail foi provada. */
+  async resetPassword(
+    tx: TransactionContext,
+    userId: string,
+    passwordHash: string,
+    now: Date,
+  ): Promise<void> {
+    await tx.user.update({
+      where: { id: userId },
+      data: { passwordHash, failedLoginCount: 0, lockedUntil: null, updatedAt: now },
+    });
   }
 }

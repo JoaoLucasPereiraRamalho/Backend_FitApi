@@ -1,15 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../../src/app.module.js';
-import { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory-identity.js';
-import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
-import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
-import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
-import { UsersRepository } from '../../src/modules/identity/users.repository.js';
-import { SystemClock, UuidV7Generator } from '../../src/platform/clock-and-ids/index.js';
-import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
-import { createFastifyAdapter } from '../../src/platform/logging/index.js';
+import { startIdentityApi } from './identity-app.js';
 
 // Processo api com os repositórios de identity em memória. O desbloqueio por tempo está nos
 // testes do AuthService (relógio controlado); aqui fica o contrato HTTP.
@@ -25,33 +16,12 @@ const account = {
 
 describe('POST /v1/auth/login (HTTP)', () => {
   let app: NestFastifyApplication;
-  let db: InMemoryIdentity;
   const http = () => request(app.getHttpServer());
   const login = (email: string, password: string) =>
     http().post('/v1/auth/login').send({ email, password });
 
   beforeEach(async () => {
-    db = new InMemoryIdentity();
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService)
-      .useValue({ $queryRaw: vi.fn(), $connect: vi.fn(), $disconnect: vi.fn() })
-      .overrideProvider(UnitOfWork)
-      .useValue(db.uow)
-      .overrideProvider(UsersRepository)
-      .useValue(db.usersRepository)
-      .overrideProvider(TrainerProfilesRepository)
-      .useValue(db.trainerProfilesRepository)
-      .overrideProvider(ConsentsRepository)
-      .useValue(db.consentsRepository)
-      .overrideProvider(SystemSettingsRepository)
-      .useValue(db.settingsRepository)
-      .compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(new UuidV7Generator(new SystemClock())),
-    );
-    app.setGlobalPrefix('v1');
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
+    ({ app } = await startIdentityApi());
     await http().post('/v1/auth/register/trainer').send(account).expect(201);
   });
 

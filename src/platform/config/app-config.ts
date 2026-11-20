@@ -7,6 +7,8 @@ export interface AppConfig {
   port: number;
   logLevel: Env['LOG_LEVEL'];
   databaseUrl: string;
+  /** Painel web, sem barra final. */
+  webAppUrl: string;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -32,5 +34,6 @@ export function loadConfig(source: Record<string, string | undefined>): AppConfi
     port: env.PORT,
     logLevel: env.LOG_LEVEL,
     databaseUrl: env.DATABASE_URL,
+    webAppUrl: env.WEB_APP_URL,
   };
 }

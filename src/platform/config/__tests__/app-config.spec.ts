@@ -12,7 +12,15 @@ describe('loadConfig', () => {
       port: 3000,
       logLevel: 'info',
       databaseUrl: validEnv.DATABASE_URL,
+      webAppUrl: 'http://localhost:5173',
     });
+  });
+
+  it('tira a barra final da URL do painel e recusa URL que não seja http(s)', () => {
+    expect(loadConfig({ ...validEnv, WEB_APP_URL: 'https://painel.fittrack.app/' }).webAppUrl).toBe(
+      'https://painel.fittrack.app',
+    );
+    expect(() => loadConfig({ ...validEnv, WEB_APP_URL: 'ftp://x' })).toThrow(/WEB_APP_URL/);
   });
 
   it('converte a porta vinda como texto', () => {

@@ -1,0 +1,63 @@
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { Test } from '@nestjs/testing';
+import { AppModule } from '../../src/app.module.js';
+import { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory-identity.js';
+import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
+import { LoginSessionsRepository } from '../../src/modules/identity/login-sessions.repository.js';
+import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
+import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
+import { UserTokensRepository } from '../../src/modules/identity/user-tokens.repository.js';
+import { UsersRepository } from '../../src/modules/identity/users.repository.js';
+import {
+  CLOCK,
+  SystemClock,
+  UuidV7Generator,
+  type Clock,
+} from '../../src/platform/clock-and-ids/index.js';
+import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
+import { createFastifyAdapter } from '../../src/platform/logging/index.js';
+import { MAILER } from '../../src/platform/mail/index.js';
+
+/**
+ * Processo api com as tabelas de identity em memória e o mailer capturando as mensagens:
+ * cobre rota, validação, filtro de erros e envelope sem PostgreSQL.
+ */
+export async function startIdentityApi(options: { clock?: Clock } = {}) {
+  const db = new InMemoryIdentity();
+  let builder = Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(PrismaService)
+    .useValue({ $queryRaw: vi.fn(), $connect: vi.fn(), $disconnect: vi.fn() })
+    .overrideProvider(UnitOfWork)
+    .useValue(db.uow)
+    .overrideProvider(UsersRepository)
+    .useValue(db.usersRepository)
+    .overrideProvider(TrainerProfilesRepository)
+    .useValue(db.trainerProfilesRepository)
+    .overrideProvider(ConsentsRepository)
+    .useValue(db.consentsRepository)
+    .overrideProvider(SystemSettingsRepository)
+    .useValue(db.settingsRepository)
+    .overrideProvider(UserTokensRepository)
+    .useValue(db.userTokensRepository)
+    .overrideProvider(LoginSessionsRepository)
+    .useValue(db.loginSessionsRepository)
+    .overrideProvider(MAILER)
+    .useValue(db.mailer);
+  if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
+  const moduleRef = await builder.compile();
+  const app = moduleRef.createNestApplication<NestFastifyApplication>(
+    createFastifyAdapter(new UuidV7Generator(new SystemClock())),
+  );
+  app.setGlobalPrefix('v1');
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  return { app, db };
+}
+
+/** Token do último link enviado com esse modelo. */
+export function lastLinkToken(db: InMemoryIdentity, template: string): string {
+  const message = [...db.sentMail].reverse().find((mail) => mail.template === template);
+  const token = message ? new URL(message.actionUrl).searchParams.get('token') : null;
+  if (!token) throw new Error(`nenhum e-mail ${template} enviado`);
+  return token;
+}

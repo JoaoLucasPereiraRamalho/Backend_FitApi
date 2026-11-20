@@ -1,31 +1,16 @@
 import { FixedClock, SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
-import type { UnitOfWork } from '../../../platform/database/index.js';
 import { DomainError } from '../../../shared-kernel/errors/index.js';
 import { EmailAlreadyExistsError } from '../identity.errors.js';
-import {
-  IdentityService,
-  type CreateUserInput,
-  type RegisterTrainerCommand,
-} from '../identity.service.js';
-import { PasswordHasher } from '../password-hasher.js';
+import type { CreateUserInput, RegisterTrainerCommand } from '../identity.service.js';
 import { MissingSystemSettingError } from '../system-settings.repository.js';
-import { InMemoryIdentity } from './in-memory-identity.js';
+import { InMemoryIdentity, identityServices } from './in-memory-identity.js';
 
 const NOW = '2026-11-20T12:00:00Z';
 
 function setup() {
   const db = new InMemoryIdentity();
-  const hasher = new PasswordHasher();
-  const service = new IdentityService(
-    db.uow as unknown as UnitOfWork,
-    db.usersRepository,
-    db.trainerProfilesRepository,
-    db.consentsRepository,
-    db.settingsRepository,
-    hasher,
-    new FixedClock(NOW),
-    new SequentialIdGenerator(['id-1', 'id-2', 'id-3', 'id-4', 'id-5', 'id-6']),
-  );
+  const ids = new SequentialIdGenerator(Array.from({ length: 20 }, (_, i) => `id-${i + 1}`));
+  const { identity: service, hasher } = identityServices(db, { clock: new FixedClock(NOW), ids });
   return { service, db, hasher };
 }
 

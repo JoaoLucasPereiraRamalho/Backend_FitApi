@@ -1,15 +1,7 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../../src/app.module.js';
-import { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory-identity.js';
-import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
-import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
-import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
-import { UsersRepository } from '../../src/modules/identity/users.repository.js';
-import { SystemClock, UuidV7Generator } from '../../src/platform/clock-and-ids/index.js';
-import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
-import { createFastifyAdapter } from '../../src/platform/logging/index.js';
+import type { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory-identity.js';
+import { startIdentityApi } from './identity-app.js';
 
 // Sobe o processo api com os repositórios de identity em memória: cobre rota, validação,
 // filtro de erros e envelope. O mesmo fluxo contra o PostgreSQL fica em test/integration.
@@ -31,34 +23,14 @@ describe('POST /v1/auth/register/trainer (HTTP)', () => {
   const http = () => request(app.getHttpServer());
 
   beforeEach(async () => {
-    db = new InMemoryIdentity();
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService)
-      .useValue({ $queryRaw: vi.fn(), $connect: vi.fn(), $disconnect: vi.fn() })
-      .overrideProvider(UnitOfWork)
-      .useValue(db.uow)
-      .overrideProvider(UsersRepository)
-      .useValue(db.usersRepository)
-      .overrideProvider(TrainerProfilesRepository)
-      .useValue(db.trainerProfilesRepository)
-      .overrideProvider(ConsentsRepository)
-      .useValue(db.consentsRepository)
-      .overrideProvider(SystemSettingsRepository)
-      .useValue(db.settingsRepository)
-      .compile();
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(new UuidV7Generator(new SystemClock())),
-    );
-    app.setGlobalPrefix('v1');
-    await app.init();
-    await app.getHttpAdapter().getInstance().ready();
+    ({ app, db } = await startIdentityApi());
   });
 
   afterEach(async () => {
     await app?.close();
   });
 
-  it('responde 201 com o usuário criado, e-mail normalizado e emailVerified=false', async () => {
+  it('responde 201 com o usuário criado, emailVerified=false e o e-mail de verificação enviado', async () => {
     const res = await http().post('/v1/auth/register/trainer').send(validBody).expect(201);
 
     expect(res.body).toEqual({
@@ -68,11 +40,18 @@ describe('POST /v1/auth/register/trainer (HTTP)', () => {
         email: 'joao@exemplo.com',
         role: 'TRAINER',
         emailVerified: false,
-        emailVerificationSent: false,
+        emailVerificationSent: true,
         trainerProfile: { cref: '123456-G/SP', specialties: ['Hipertrofia', 'Força'] },
       },
     });
     expect(JSON.stringify(res.body)).not.toMatch(/Senha1234|argon2/);
+    expect(db.sentMail).toEqual([
+      expect.objectContaining({
+        template: 'email-verification',
+        to: 'joao@exemplo.com',
+        actionUrl: expect.stringMatching(/^http:\/\/painel\.teste\/verificar-email\?token=/),
+      }),
+    ]);
     expect(db.consentRows.map((consent) => consent.type)).toEqual([
       'TERMS_OF_USE',
       'PRIVACY_POLICY',
