@@ -201,13 +201,14 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
   "birthDate": "1998-04-02",
   "timezone": "America/Sao_Paulo",
   "loadUnit": "KG",
-  "acceptedTerms": true
+  "acceptedTerms": true,
+  "inviteToken": "opcional: token do link do convite"
 }
 ```
 
-`acceptedTerms` precisa ser `true`: o servidor registra o consentimento dos termos de uso e da política de privacidade (LGPD) nas versões vigentes, lidas de `system_settings` (`termsOfUseVersion`, `privacyPolicyVersion`). `loadUnit` é `KG` ou `LBS` (padrão `KG`).
+`birthDate` (`AAAA-MM-DD`, no passado) é opcional. Com `inviteToken`, a conta já nasce vinculada ao treinador do convite, na mesma transação; convite inexistente, vencido, revogado ou usado recusa o cadastro inteiro com o erro do convite (`404`, `410 INVITE_EXPIRED`, `410 INVITE_REVOKED`, `409 INVITE_USED`) e nenhuma conta é criada. Sem convite, o aluno é autônomo e pode aceitar um convite depois. `acceptedTerms` precisa ser `true`: o servidor registra o consentimento dos termos de uso e da política de privacidade (LGPD) nas versões vigentes, lidas de `system_settings` (`termsOfUseVersion`, `privacyPolicyVersion`). `loadUnit` é `KG` ou `LBS` (padrão `KG`).
 
-Resposta `201`: `{ "data": { "userId": "0193...", "emailVerificationSent": true } }`. O uso completo exige e-mail confirmado (`403 EMAIL_NOT_VERIFIED` antes disso).
+Resposta `201`: `{ "data": { "userId": "0193...", "name": "Carlos Eduardo", "email": "carlos@exemplo.com", "role": "STUDENT", "emailVerified": false, "emailVerificationSent": true, "link": null } }`. Com convite, `link` traz `id`, `status: "ACTIVE"`, `startedAt` e `trainer` (`id`, `name`, `cref`, `specialties`). O uso completo exige e-mail confirmado (`403 EMAIL_NOT_VERIFIED` antes disso).
 
 ### `POST /auth/register/trainer`
 

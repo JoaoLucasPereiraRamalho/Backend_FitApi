@@ -17,3 +17,18 @@ export class InviteRevokedError extends DomainError {
     super('INVITE_REVOKED', 'Este convite foi cancelado pelo treinador.');
   }
 }
+
+export class AlreadyLinkedError extends DomainError {
+  constructor() {
+    super(
+      'ALREADY_LINKED',
+      'Você já tem um treinador; encerre o vínculo atual antes de aceitar outro.',
+    );
+  }
+}
+
+export class LinkNotActiveError extends DomainError {
+  constructor() {
+    super('LINK_NOT_ACTIVE', 'Não há vínculo ativo com um treinador.');
+  }
+}

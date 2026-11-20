@@ -63,6 +63,7 @@ export function openSession(
 
 interface Tables {
   users: User[];
+  studentProfiles: { userId: string; birthDate: Date | null }[];
   trainerProfiles: TrainerProfile[];
   consentRows: NewConsent[];
   tokens: StoredToken[];
@@ -76,6 +77,7 @@ interface Tables {
  */
 export class InMemoryIdentity implements Tables {
   users: User[] = [];
+  studentProfiles: { userId: string; birthDate: Date | null }[] = [];
   trainerProfiles: TrainerProfile[] = [];
   consentRows: NewConsent[] = [];
   tokens: StoredToken[] = [];
@@ -105,6 +107,7 @@ export class InMemoryIdentity implements Tables {
     run: vi.fn(async <T>(work: (t: TransactionContext) => Promise<T>): Promise<T> => {
       const snapshot: Tables = structuredClone({
         users: this.users,
+        studentProfiles: this.studentProfiles,
         trainerProfiles: this.trainerProfiles,
         consentRows: this.consentRows,
         tokens: this.tokens,
@@ -214,6 +217,16 @@ export class InMemoryIdentity implements Tables {
       const row: TrainerProfile = { ...profile, plan: 'PRO' };
       this.trainerProfiles.push(row);
       return Promise.resolve(row);
+    },
+  };
+
+  readonly studentProfilesRepository = {
+    create: (
+      _tx: TransactionContext,
+      profile: { userId: string; birthDate: Date | null },
+    ): Promise<void> => {
+      this.studentProfiles.push(profile);
+      return Promise.resolve();
     },
   };
 
@@ -434,6 +447,7 @@ export function identityServices(
     uow,
     db.usersRepository,
     db.trainerProfilesRepository,
+    db.studentProfilesRepository,
     db.consentsRepository,
     db.settingsRepository,
     hasher,

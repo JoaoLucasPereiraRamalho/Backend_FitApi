@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, type LoadUnit, type Role, type User } from '../../generated/prisma/client.js';
-import type { TransactionContext } from '../../platform/database/index.js';
+import type { LoadUnit, Role, User } from '../../generated/prisma/client.js';
+import { isUniqueViolation, type TransactionContext } from '../../platform/database/index.js';
 import { EmailAlreadyExistsError } from './identity.errors.js';
 
 /** O que outros módulos sabem de um treinador: só dados profissionais públicos. */
@@ -21,15 +21,6 @@ export interface NewUser {
   timezone: string;
   loadUnit: LoadUnit;
   now: Date;
-}
-
-const UNIQUE_VIOLATION = 'P2002';
-
-function isEmailUniqueViolation(error: unknown): boolean {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
-  if (error.code !== UNIQUE_VIOLATION) return false;
-  const target = (error.meta as { target?: unknown } | undefined)?.target;
-  return Array.isArray(target) ? target.includes('email') : String(target).includes('email');
 }
 
 @Injectable()
@@ -86,7 +77,7 @@ export class UsersRepository {
     } catch (error) {
       // Dois cadastros simultâneos com o mesmo e-mail passam pela consulta prévia; o índice único
       // do banco decide, e o perdedor recebe o mesmo erro de negócio.
-      if (isEmailUniqueViolation(error)) throw new EmailAlreadyExistsError();
+      if (isUniqueViolation(error, 'email')) throw new EmailAlreadyExistsError();
       throw error;
     }
   }

@@ -48,6 +48,21 @@ export class InMemoryInvites {
       ),
     findByTokenHash: (_tx: TransactionContext, tokenHash: string): Promise<Invite | null> =>
       Promise.resolve(this.rows.find((row) => row.tokenHash === tokenHash) ?? null),
+    findById: (_tx: TransactionContext, id: string): Promise<Invite | null> =>
+      Promise.resolve(this.rows.find((row) => row.id === id) ?? null),
+    claim: (
+      _tx: TransactionContext,
+      id: string,
+      studentId: string,
+      now: Date,
+    ): Promise<boolean> => {
+      const row = this.rows.find(
+        (invite) => invite.id === id && invite.status === 'PENDING' && invite.expiresAt > now,
+      );
+      if (!row) return Promise.resolve(false);
+      Object.assign(row, { status: 'USED', usedAt: now, usedById: studentId });
+      return Promise.resolve(true);
+    },
     findByCode: (_tx: TransactionContext, code: string): Promise<Invite | null> =>
       Promise.resolve(this.rows.find((row) => row.code === code) ?? null),
     revoke: (_tx: TransactionContext, id: string, now: Date): Promise<boolean> => {

@@ -88,4 +88,20 @@ export class InvitesRepository {
     });
     return count === 1;
   }
+
+  findById(tx: TransactionContext, id: string): Promise<Invite | null> {
+    return tx.invite.findUnique({ where: { id } });
+  }
+
+  /**
+   * Marca como usado se ainda estiver pendente e no prazo. Condicional e atômico: de dois aceites
+   * simultâneos do mesmo convite, só um passa.
+   */
+  async claim(tx: TransactionContext, id: string, studentId: string, now: Date): Promise<boolean> {
+    const { count } = await tx.invite.updateMany({
+      where: { id, status: 'PENDING', expiresAt: { gt: now } },
+      data: { status: 'USED', usedAt: now, usedById: studentId },
+    });
+    return count === 1;
+  }
 }

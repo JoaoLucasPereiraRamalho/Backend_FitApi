@@ -5,6 +5,9 @@ import { AppModule } from '../../src/app.module.js';
 import { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory-identity.js';
 import { InMemoryInvites } from '../../src/modules/linking/__tests__/in-memory-invites.js';
 import { InvitesRepository } from '../../src/modules/linking/invites.repository.js';
+import { InMemoryLinks } from '../../src/modules/linking/__tests__/in-memory-links.js';
+import { LinksRepository } from '../../src/modules/linking/links.repository.js';
+import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
 import { LoginSessionsRepository } from '../../src/modules/identity/login-sessions.repository.js';
 import { RefreshTokensRepository } from '../../src/modules/identity/refresh-tokens.repository.js';
@@ -32,6 +35,7 @@ export async function startIdentityApi(
 ) {
   const db = new InMemoryIdentity();
   const invites = new InMemoryInvites();
+  const links = new InMemoryLinks();
   let builder = Test.createTestingModule({
     imports: [AppModule],
     controllers: options.controllers ?? [],
@@ -56,6 +60,10 @@ export async function startIdentityApi(
     .useValue(db.refreshTokensRepository)
     .overrideProvider(InvitesRepository)
     .useValue(invites.repository)
+    .overrideProvider(LinksRepository)
+    .useValue(links.repository)
+    .overrideProvider(StudentProfilesRepository)
+    .useValue(db.studentProfilesRepository)
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
@@ -69,7 +77,7 @@ export async function startIdentityApi(
   app.enableCors(corsOptions(app.get<AppConfig>(APP_CONFIG)));
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
-  return { app, db, invites };
+  return { app, db, invites, links };
 }
 
 /** Token do último link enviado com esse modelo. */
