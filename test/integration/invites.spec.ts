@@ -102,4 +102,23 @@ describe('convites (PostgreSQL)', () => {
     expect(row.status).toBe('REVOKED');
     expect(row.revokedAt).not.toBeNull();
   });
+
+  it('a consulta pública acha o convite pelo token e pelo código, e recusa o vencido', async () => {
+    const created = await http()
+      .post('/v1/invites')
+      .set('Authorization', `Bearer ${token}`)
+      .send({})
+      .expect(201);
+    const linkToken = (created.body.data.url as string).split('/convite/')[1] ?? '';
+
+    const byToken = await http().get(`/v1/invites/resolve?token=${linkToken}`).expect(200);
+    await http()
+      .get(`/v1/invites/resolve?code=${created.body.data.code as string}`)
+      .expect(200);
+    expect(byToken.body.data.trainer.name).toBe('Treinador Teste');
+
+    offsetMs = 7 * 86_400_000;
+    const expired = await http().get(`/v1/invites/resolve?token=${linkToken}`).expect(410);
+    expect(expired.body.error.code).toBe('INVITE_EXPIRED');
+  });
 });

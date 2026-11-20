@@ -13,16 +13,22 @@ import type { AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import { NotFoundError } from '../../shared-kernel/errors/index.js';
 import { buildPage, decodeCursor, type PageEnvelope } from '../../shared-kernel/http/index.js';
 import { IdentityQueries } from '../identity/index.js';
-import { generateInviteCode, generateInviteToken } from './invite-secrets.js';
+import {
+  generateInviteCode,
+  generateInviteToken,
+  hashInviteToken,
+  normalizeInviteCode,
+} from './invite-secrets.js';
 import {
   inviteStatus,
   toInviteResponse,
   type CreatedInviteResponse,
   type InviteResponse,
+  type ResolvedInviteResponse,
 } from './invite.mapper.js';
 import { InvitesRepository } from './invites.repository.js';
-import { InviteExpiredError, InviteUsedError } from './linking.errors.js';
-import type { ListInvitesQuery } from './schemas/invites.schema.js';
+import { InviteExpiredError, InviteRevokedError, InviteUsedError } from './linking.errors.js';
+import type { ListInvitesQuery, ResolveInviteQuery } from './schemas/invites.schema.js';
 
 const DAY_MS = 86_400_000;
 const CODE_ATTEMPTS = 5;
@@ -111,6 +117,32 @@ export class InvitesService {
       if (status === 'EXPIRED') throw new InviteExpiredError();
       if (!(await this.invites.revoke(tx, invite.id, now))) throw new InviteUsedError();
     });
+  }
+
+  /**
+   * Consulta pública antes do aceite. Mesmo formato de erro para todos os casos; só o código
+   * diz por que o convite não vale. Treinador excluído conta como convite inexistente.
+   */
+  async resolve(query: ResolveInviteQuery): Promise<ResolvedInviteResponse> {
+    const now = this.clock.now();
+    const invite = await this.uow.run((tx) =>
+      query.token
+        ? this.invites.findByTokenHash(tx, hashInviteToken(query.token))
+        : this.invites.findByCode(tx, normalizeInviteCode(query.code ?? '')),
+    );
+    if (!invite) throw new NotFoundError('Convite não encontrado.');
+
+    const status = inviteStatus(invite, now);
+    if (status === 'REVOKED') throw new InviteRevokedError();
+    if (status === 'USED') throw new InviteUsedError();
+    if (status === 'EXPIRED') throw new InviteExpiredError();
+
+    const trainer = await this.identity.getTrainerCard(invite.trainerId);
+    if (!trainer) throw new NotFoundError('Convite não encontrado.');
+    return {
+      inviteId: invite.id,
+      trainer: { name: trainer.name, cref: trainer.cref, specialties: trainer.specialties },
+    };
   }
 
   private async send(message: MailMessage): Promise<void> {

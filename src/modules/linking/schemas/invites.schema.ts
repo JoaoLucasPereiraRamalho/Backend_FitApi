@@ -14,3 +14,16 @@ export const inviteIdSchema = z.uuid();
 
 export type CreateInviteInput = z.infer<typeof createInviteSchema>;
 export type ListInvitesQuery = z.infer<typeof listInvitesQuerySchema>;
+
+/** GET /invites/resolve: exatamente um entre o token do link e o código digitado. */
+export const resolveInviteQuerySchema = z
+  .object({
+    token: z.string().min(1).max(128).optional(),
+    code: z.string().min(1).max(32).optional(),
+  })
+  .refine((query) => (query.token === undefined) !== (query.code === undefined), {
+    message: 'Informe token ou code (um dos dois).',
+    path: ['token'],
+  });
+
+export type ResolveInviteQuery = z.infer<typeof resolveInviteQuerySchema>;

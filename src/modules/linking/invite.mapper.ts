@@ -31,3 +31,9 @@ export function toInviteResponse(invite: Invite, now: Date): InviteResponse {
     createdAt: invite.createdAt,
   };
 }
+
+/** GET /invites/resolve: só o que o aluno precisa ver antes de aceitar. */
+export interface ResolvedInviteResponse {
+  inviteId: string;
+  trainer: { name: string; cref: string; specialties: string[] };
+}
