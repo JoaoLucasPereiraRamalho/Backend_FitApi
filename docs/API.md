@@ -167,6 +167,7 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | DELETE | `/me` | Logado | Exclui a conta e anonimiza os dados (LGPD) |
 | GET | `/config` | Público | Configuração: meta semanal, limiares, versão mínima |
 | GET | `/health` | Público | Saúde do serviço (para monitoramento) |
+| GET | `/health/error` | Público | Lança um erro de propósito para testar o rastreamento de erros; `404` a menos que `ERROR_TRACKING_TEST_ROUTE=true` |
 
 **Regras de validação:** senha com no mínimo 8 caracteres, com letra e número; e-mail único; `timezone` precisa ser um nome IANA válido (`America/Sao_Paulo`). Credencial inválida devolve sempre `401 INVALID_CREDENTIALS`, sem revelar se o e-mail existe. `forgot-password` responde `204` mesmo para e-mail inexistente.
 

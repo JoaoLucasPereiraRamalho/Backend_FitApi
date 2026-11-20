@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException, type ArgumentsHost } from '@nes
 import type { HttpAdapterHost } from '@nestjs/core';
 import { z } from 'zod';
 import { DomainError, NotFoundError } from '../domain-error.js';
+import type { ErrorReporter } from '../error-reporter.js';
 import { HttpExceptionFilter, toApiError } from '../http-exception.filter.js';
 
 class ActiveSessionExists extends DomainError {
@@ -60,15 +61,58 @@ describe('toApiError', () => {
 describe('HttpExceptionFilter', () => {
   const response = { kind: 'resposta' };
 
-  function run(exception: unknown, request: object) {
+  function run(exception: unknown, request: object, reporter?: ErrorReporter) {
     const reply = vi.fn();
     const adapterHost = { httpAdapter: { reply } } as unknown as HttpAdapterHost;
     const host = {
       switchToHttp: () => ({ getRequest: () => request, getResponse: () => response }),
     } as unknown as ArgumentsHost;
-    new HttpExceptionFilter(adapterHost).catch(exception, host);
+    new HttpExceptionFilter(adapterHost, reporter).catch(exception, host);
     return reply;
   }
+
+  it('reporta falha inesperada com requestId, método e padrão da rota', () => {
+    const reporter = { report: vi.fn() };
+    const failure = new Error('banco caiu');
+    run(
+      failure,
+      {
+        id: 'req-12345678',
+        method: 'POST',
+        url: '/v1/invites/segredo/accept',
+        routeOptions: { url: '/v1/invites/:token/accept' },
+        user: { id: 'u-1' },
+      },
+      reporter,
+    );
+    expect(reporter.report).toHaveBeenCalledWith(failure, {
+      requestId: 'req-12345678',
+      method: 'POST',
+      route: '/v1/invites/:token/accept',
+      userId: 'u-1',
+    });
+  });
+
+  it('não reporta erro esperado (4xx)', () => {
+    const reporter = { report: vi.fn() };
+    run(new NotFoundError(), { id: 'req-12345678' }, reporter);
+    run(new BadRequestException(), { id: 'req-12345678' }, reporter);
+    expect(reporter.report).not.toHaveBeenCalled();
+  });
+
+  it('mantém a resposta 500 mesmo se o serviço de erros falhar', () => {
+    const reporter = {
+      report: vi.fn(() => {
+        throw new Error('sentry fora');
+      }),
+    };
+    const reply = run(new Error('x'), { id: 'req-12345678' }, reporter);
+    expect(reply).toHaveBeenCalledWith(
+      response,
+      { error: { code: 'INTERNAL_ERROR', message: 'Erro interno.', traceId: 'req-12345678' } },
+      500,
+    );
+  });
 
   it('responde no formato de erro da API com traceId e sem details vazio', () => {
     const reply = run(new NotFoundError(), { id: 'req-12345678' });

@@ -3,7 +3,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ClockAndIdsModule } from './platform/clock-and-ids/index.js';
 import { ConfigModule } from './platform/config/index.js';
 import { DatabaseModule, HealthController } from './platform/database/index.js';
-import { LoggingModule } from './platform/logging/index.js';
+import { ErrorTrackingModule, LoggingModule } from './platform/logging/index.js';
 import { HttpExceptionFilter } from './shared-kernel/errors/index.js';
 import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
 
@@ -13,7 +13,13 @@ import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
  * (ex.: SessionFinishedHook de execution → implementação de gamification).
  */
 @Module({
-  imports: [ConfigModule.forRoot('api'), ClockAndIdsModule, LoggingModule, DatabaseModule],
+  imports: [
+    ConfigModule.forRoot('api'),
+    ClockAndIdsModule,
+    LoggingModule,
+    ErrorTrackingModule,
+    DatabaseModule,
+  ],
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

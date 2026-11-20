@@ -36,7 +36,7 @@ fittrack-api/
 │  │  ├─ push/                    # adaptador de push (Expo)
 │  │  ├─ mail/                    # adaptador de e-mail
 │  │  ├─ realtime/                # gateway WebSocket e registro de conexões
-│  │  ├─ logging/                 # pino, correlation id, redação de campos sensíveis
+│  │  ├─ logging/                 # pino, correlation id, redação de campos sensíveis, rastreamento de erros (Sentry)
 │  │  └─ clock-and-ids/           # portas Clock e IdGenerator (UUID v7) + implementações
 │  │
 │  ├─ shared-kernel/              # pequeno, estável, sem dependência de módulos

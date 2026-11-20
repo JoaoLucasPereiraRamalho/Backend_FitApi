@@ -7,6 +7,12 @@ export interface AppConfig {
   port: number;
   logLevel: Env['LOG_LEVEL'];
   databaseUrl: string;
+  errorTracking: {
+    dsn: string | undefined;
+    /** Ambiente mostrado no serviço de erros; homologação e produção rodam com NODE_ENV=production. */
+    environment: string;
+    testRouteEnabled: boolean;
+  };
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -32,5 +38,10 @@ export function loadConfig(source: Record<string, string | undefined>): AppConfi
     port: env.PORT,
     logLevel: env.LOG_LEVEL,
     databaseUrl: env.DATABASE_URL,
+    errorTracking: {
+      dsn: env.SENTRY_DSN,
+      environment: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV,
+      testRouteEnabled: env.ERROR_TRACKING_TEST_ROUTE,
+    },
   };
 }

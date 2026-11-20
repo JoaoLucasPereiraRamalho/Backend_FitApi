@@ -12,7 +12,32 @@ describe('loadConfig', () => {
       port: 3000,
       logLevel: 'info',
       databaseUrl: validEnv.DATABASE_URL,
+      errorTracking: { dsn: undefined, environment: 'development', testRouteEnabled: false },
     });
+  });
+
+  it('lê o rastreamento de erros e trata DSN vazio como ausente', () => {
+    const config = loadConfig({
+      ...validEnv,
+      NODE_ENV: 'production',
+      SENTRY_DSN: 'https://public@o1.ingest.sentry.io/2',
+      SENTRY_ENVIRONMENT: 'staging',
+      ERROR_TRACKING_TEST_ROUTE: 'true',
+    });
+    expect(config.errorTracking).toEqual({
+      dsn: 'https://public@o1.ingest.sentry.io/2',
+      environment: 'staging',
+      testRouteEnabled: true,
+    });
+    expect(loadConfig({ ...validEnv, SENTRY_DSN: '' }).errorTracking.dsn).toBeUndefined();
+    expect(loadConfig({ ...validEnv, NODE_ENV: 'test' }).errorTracking.environment).toBe('test');
+  });
+
+  it('recusa DSN que não seja URL http(s) e flag que não seja booleana', () => {
+    expect(() => loadConfig({ ...validEnv, SENTRY_DSN: 'não é url' })).toThrow(/SENTRY_DSN/);
+    expect(() => loadConfig({ ...validEnv, ERROR_TRACKING_TEST_ROUTE: 'talvez' })).toThrow(
+      /ERROR_TRACKING_TEST_ROUTE/,
+    );
   });
 
   it('converte a porta vinda como texto', () => {

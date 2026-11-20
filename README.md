@@ -137,15 +137,22 @@ Dentro do contêiner, `localhost` é o próprio contêiner: para usar o Postgres
 
 Validadas no início do processo (`src/platform/config/env.schema.ts`): valor ausente ou inválido impede a API e o worker de subir, com a lista dos problemas. Os valores locais estão em `.env.example`.
 
-| Variável       | Obrigatória | Padrão        | Descrição                                                    |
-| -------------- | ----------- | ------------- | ------------------------------------------------------------ |
-| `DATABASE_URL` | sim         | —             | URL do PostgreSQL (`postgresql://...`)                       |
-| `PORT`         | não         | `3000`        | Porta HTTP da API (1 a 65535)                                |
-| `NODE_ENV`     | não         | `development` | `development`, `test` ou `production`                        |
-| `LOG_LEVEL`    | não         | `info`        | `fatal`, `error`, `warn`, `info`, `debug` ou `trace`         |
-| `PROCESS_ROLE` | não         | `api`         | `api` ou `worker`; cada `main` força o valor do seu processo |
+| Variável                    | Obrigatória | Padrão        | Descrição                                                              |
+| --------------------------- | ----------- | ------------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL`              | sim         | —             | URL do PostgreSQL (`postgresql://...`)                                 |
+| `PORT`                      | não         | `3000`        | Porta HTTP da API (1 a 65535)                                          |
+| `NODE_ENV`                  | não         | `development` | `development`, `test` ou `production`                                  |
+| `LOG_LEVEL`                 | não         | `info`        | `fatal`, `error`, `warn`, `info`, `debug` ou `trace`                   |
+| `PROCESS_ROLE`              | não         | `api`         | `api` ou `worker`; cada `main` força o valor do seu processo           |
+| `SENTRY_DSN`                | não         | —             | DSN do projeto no Sentry; sem ele (ou vazio), nenhum erro é enviado    |
+| `SENTRY_ENVIRONMENT`        | não         | `NODE_ENV`    | Nome do ambiente no Sentry (ex.: `staging`)                            |
+| `ERROR_TRACKING_TEST_ROUTE` | não         | `false`       | `true` habilita `GET /v1/health/error`, que lança um erro de propósito |
 
 Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em JSON.
+
+### Rastreamento de erros
+
+Falhas inesperadas (respostas `5xx`) vão para o Sentry com a tag `requestId`, a mesma do `X-Request-Id` e do `traceId` da resposta. Antes do envio saem corpo, cookies, query, cabeçalhos fora de uma lista curta, IP, e-mail e os campos de `src/platform/logging/redaction.ts`; do usuário vai só o id. Para conferir num ambiente: defina `SENTRY_DSN` e `ERROR_TRACKING_TEST_ROUTE=true`, chame `GET /v1/health/error` com um `X-Request-Id` e procure o valor na tag `requestId` do Sentry. Depois volte a flag para `false`.
 
 ## Scripts
 

@@ -18,3 +18,9 @@ services:
         value: info
       - key: DATABASE_URL
         sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: staging
+      - key: ERROR_TRACKING_TEST_ROUTE
+        value: 'false'
