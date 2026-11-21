@@ -1,8 +1,12 @@
 import 'dotenv/config';
+import type { HealthDataConsents, IdentityQueries } from '../../src/modules/identity/index.js';
 import { AnamnesisRepository } from '../../src/modules/students/anamnesis.repository.js';
+import { AnamnesisService } from '../../src/modules/students/anamnesis.service.js';
+import { anamnesisContentSchema } from '../../src/modules/students/schemas/anamnesis.schema.js';
+import { AesGcmFieldCipher } from '../../src/platform/crypto/index.js';
 import { FixedClock, UuidV7Generator } from '../../src/platform/clock-and-ids/index.js';
 import { loadConfig } from '../../src/platform/config/index.js';
-import { PrismaService } from '../../src/platform/database/index.js';
+import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
 const ids = new UuidV7Generator(new FixedClock(NOW));
@@ -55,5 +59,35 @@ describe('anamnese versionada (PostgreSQL)', () => {
     expect(current).toMatchObject({ number: 2, content: { objective: { goal: 'Força' } } });
     expect(await prisma.anamnesisVersion.count({ where: { anamnesis: { studentId } } })).toBe(2);
     expect(await prisma.anamnesis.count({ where: { studentId } })).toBe(1);
+  });
+
+  it('a coluna guarda os dados de saúde cifrados e o serviço devolve o original', async () => {
+    const config = loadConfig(process.env);
+    const service = new AnamnesisService(
+      new UnitOfWork(prisma),
+      repository,
+      { hasActive: () => Promise.resolve(true) } as unknown as HealthDataConsents,
+      { getUserSummaries: () => Promise.resolve(new Map()) } as unknown as IdentityQueries,
+      new FixedClock(NOW),
+      ids,
+      new AesGcmFieldCipher(config.fieldEncryption.keys, config.fieldEncryption.activeKeyId),
+    );
+    const content = anamnesisContentSchema.parse({
+      health: { conditions: ['Hipertensão leve'], medications: ['Losartana'] },
+    });
+
+    await service.save({ id: studentId, role: 'STUDENT', sessionId: ids.next() }, content);
+    const [row] = await prisma.$queryRaw<{ content: string }[]>`
+      SELECT v.content::text AS content
+      FROM anamnesis_versions v JOIN anamneses a ON a.id = v.anamnesis_id
+      WHERE a.student_id = ${studentId}::uuid
+      ORDER BY v.number DESC LIMIT 1`;
+
+    expect(row?.content).not.toContain('Hipertensão');
+    expect(row?.content).not.toContain('Losartana');
+    expect(row?.content).toContain('fc1.');
+    await expect(service.current(studentId)).resolves.toMatchObject({
+      health: { conditions: ['Hipertensão leve'], medications: ['Losartana'] },
+    });
   });
 });

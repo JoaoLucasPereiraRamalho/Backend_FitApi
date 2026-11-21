@@ -35,6 +35,7 @@ fittrack-api/
 │  │  ├─ openapi/                # contrato OpenAPI derivado do código (pnpm openapi:generate, /docs)
 │  │  ├─ queue/                   # pg-boss: publicação e registro de jobs
 │  │  ├─ storage/                 # armazenamento S3-compatível: URLs pré-assinadas
+│  │  ├─ crypto/                  # cifragem de campos sensíveis (FieldCipher, AES-256-GCM)
 │  │  ├─ push/                    # adaptador de push (Expo)
 │  │  ├─ mail/                    # adaptador de e-mail
 │  │  ├─ realtime/                # gateway WebSocket e registro de conexões

@@ -34,3 +34,7 @@ services:
         sync: false
       - key: STORAGE_SECRET_ACCESS_KEY
         sync: false
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
+      - key: FIELD_ENCRYPTION_ACTIVE_KEY
+        sync: false

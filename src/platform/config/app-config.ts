@@ -16,6 +16,11 @@ export interface AppConfig {
   };
   /** Painel web, sem barra final. */
   webAppUrl: string;
+  /** Cifragem de campos sensíveis (dados de saúde). */
+  fieldEncryption: {
+    activeKeyId: string;
+    keys: ReadonlyMap<string, Buffer>;
+  };
   storage: {
     endpoint: string | undefined;
     region: string;
@@ -57,6 +62,10 @@ export function loadConfig(source: Record<string, string | undefined>): AppConfi
       accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
     },
     webAppUrl: env.WEB_APP_URL,
+    fieldEncryption: {
+      activeKeyId: env.FIELD_ENCRYPTION_ACTIVE_KEY,
+      keys: env.FIELD_ENCRYPTION_KEYS,
+    },
     storage: {
       endpoint: env.STORAGE_ENDPOINT,
       region: env.STORAGE_REGION,

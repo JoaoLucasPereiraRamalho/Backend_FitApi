@@ -1,4 +1,5 @@
 import { FixedClock, SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
+import { AesGcmFieldCipher } from '../../../platform/crypto/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import type { HealthDataConsents, IdentityQueries } from '../../identity/index.js';
@@ -12,6 +13,8 @@ const student: AuthenticatedUser = {
   role: 'STUDENT',
   sessionId: 's1',
 };
+
+const cipher = new AesGcmFieldCipher(new Map([['k1', Buffer.alloc(32, 9)]]), 'k1');
 
 function setup() {
   const db = new InMemoryStudents();
@@ -42,6 +45,7 @@ function setup() {
         (_, i) => `00000000-0000-7000-8000-${String(i).padStart(12, '0')}`,
       ),
     ),
+    cipher,
   );
   return { db, service, consents, consented };
 }
@@ -93,6 +97,48 @@ describe('AnamnesisService', () => {
       painAlerts: ['Ombro direito: Dor leve ao supino'],
       health: { medications: ['Losartana'], injuries: [] },
     });
+  });
+});
+
+describe('cifragem dos dados de saúde', () => {
+  it('o banco guarda saúde, estilo de vida e histórico cifrados; a leitura devolve o original', async () => {
+    const { service, db } = setup();
+    await service.save(
+      student,
+      input({ acceptedHealthDataTerms: true, previousTraining: 'Academia até 2025' }),
+    );
+
+    const stored = db.anamneses[0]?.versions[0]?.content;
+    const raw = JSON.stringify(stored);
+    expect(stored).toMatchObject({
+      objective: { goal: 'Hipertrofia' },
+      protected: expect.stringMatching(/^fc1\.k1\./) as string,
+    });
+    expect(raw).not.toContain('Hipertensão');
+    expect(raw).not.toContain('Losartana');
+    expect(raw).not.toContain('Academia até 2025');
+    await expect(service.current(student.id)).resolves.toMatchObject({
+      health: { conditions: ['Hipertensão leve'], medications: ['Losartana'] },
+      previousTraining: 'Academia até 2025',
+    });
+  });
+
+  it('com a chave errada a leitura falha em vez de devolver lixo', async () => {
+    const { service, db } = setup();
+    await service.save(student, input({ acceptedHealthDataTerms: true }));
+    const other = new AnamnesisService(
+      {
+        run: (work: (tx: TransactionContext) => Promise<unknown>) => work({} as TransactionContext),
+      } as unknown as UnitOfWork,
+      db.anamnesisRepository,
+      {} as HealthDataConsents,
+      { getUserSummaries: () => Promise.resolve(new Map()) } as unknown as IdentityQueries,
+      new FixedClock(NOW),
+      new SequentialIdGenerator([]),
+      new AesGcmFieldCipher(new Map([['k1', Buffer.alloc(32, 1)]]), 'k1'),
+    );
+
+    await expect(other.current(student.id)).rejects.toThrow('Não foi possível decifrar');
   });
 });
 

@@ -421,6 +421,8 @@ export const TEST_CONFIG: AppConfig = loadConfig({
   STORAGE_BUCKET: 'fittrack-teste',
   STORAGE_ACCESS_KEY_ID: 'teste',
   STORAGE_SECRET_ACCESS_KEY: 'teste-segredo',
+  FIELD_ENCRYPTION_KEYS: 'k1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+  FIELD_ENCRYPTION_ACTIVE_KEY: 'k1',
   WEB_APP_URL: TEST_WEB_APP_URL,
   JWT_PRIVATE_KEY: generateKeyPairSync('ed25519')
     .privateKey.export({ type: 'pkcs8', format: 'pem' })

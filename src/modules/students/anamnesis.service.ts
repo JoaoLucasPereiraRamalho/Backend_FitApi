@@ -5,17 +5,15 @@ import {
   type Clock,
   type IdGenerator,
 } from '../../platform/clock-and-ids/index.js';
+import { FIELD_CIPHER, type FieldCipher } from '../../platform/crypto/index.js';
 import { UnitOfWork } from '../../platform/database/index.js';
 import type { AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import { ValidationError } from '../../shared-kernel/errors/index.js';
 import { HealthDataConsents, IdentityQueries } from '../identity/index.js';
 import { toAnamnesisResponse, type AnamnesisResponse } from './anamnesis.mapper.js';
 import { AnamnesisRepository, type StoredAnamnesisVersion } from './anamnesis.repository.js';
-import {
-  anamnesisContentSchema,
-  type AnamnesisContent,
-  type SaveAnamnesisInput,
-} from './schemas/anamnesis.schema.js';
+import { protectContent, revealContent } from './anamnesis-storage.js';
+import type { SaveAnamnesisInput } from './schemas/anamnesis.schema.js';
 
 /** Anamnese do aluno (dado de saúde, LGPD): versionada; nenhuma versão é alterada depois. */
 @Injectable()
@@ -27,12 +25,13 @@ export class AnamnesisService {
     private readonly identity: IdentityQueries,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
+    @Inject(FIELD_CIPHER) private readonly cipher: FieldCipher,
   ) {}
 
   /** Versão atual, ou `null` se o aluno ainda não preencheu. */
   async current(studentId: string): Promise<AnamnesisResponse | null> {
     const version = await this.uow.run((tx) => this.anamneses.findCurrent(tx, studentId));
-    return version ? this.respond(version) : null;
+    return version ? this.respond(version, studentId) : null;
   }
 
   /**
@@ -60,28 +59,24 @@ export class AnamnesisService {
         versionId: this.ids.next(),
         studentId: student.id,
         authorId: student.id,
-        content: this.store(content),
+        content: protectContent(content, this.cipher, student.id),
         now,
       });
     });
-    return this.respond(version);
+    return this.respond(version, student.id);
   }
 
-  private store(content: AnamnesisContent): AnamnesisContent {
-    return content;
-  }
-
-  private read(stored: StoredAnamnesisVersion['content']): AnamnesisContent {
-    return anamnesisContentSchema.parse(stored);
-  }
-
-  private async respond(version: StoredAnamnesisVersion): Promise<AnamnesisResponse> {
+  private async respond(
+    version: StoredAnamnesisVersion,
+    studentId: string,
+  ): Promise<AnamnesisResponse> {
     const authors = await this.identity.getUserSummaries([version.authorId]);
     const author = authors.get(version.authorId) ?? {
       id: version.authorId,
       name: 'Usuário removido',
       role: 'STUDENT' as const,
     };
-    return toAnamnesisResponse(this.read(version.content), version, author);
+    const content = revealContent(version.content, this.cipher, studentId);
+    return toAnamnesisResponse(content, version, author);
   }
 }

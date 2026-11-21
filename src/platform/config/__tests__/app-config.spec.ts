@@ -11,6 +11,8 @@ const validEnv = {
   STORAGE_BUCKET: 'fittrack',
   STORAGE_ACCESS_KEY_ID: 'chave',
   STORAGE_SECRET_ACCESS_KEY: 'segredo',
+  FIELD_ENCRYPTION_KEYS: 'k1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+  FIELD_ENCRYPTION_ACTIVE_KEY: 'k1',
 };
 
 describe('loadConfig', () => {
@@ -29,6 +31,10 @@ describe('loadConfig', () => {
         accessTokenTtlSeconds: 900,
       },
       webAppUrl: 'http://localhost:5173',
+      fieldEncryption: {
+        activeKeyId: 'k1',
+        keys: new Map([['k1', Buffer.from(validEnv.FIELD_ENCRYPTION_KEYS.slice(3), 'base64')]]),
+      },
       storage: {
         endpoint: undefined,
         region: 'us-east-1',
@@ -38,6 +44,21 @@ describe('loadConfig', () => {
         forcePathStyle: true,
       },
     });
+  });
+
+  it('valida as chaves de cifragem: 32 bytes, ids únicos e a ativa entre elas', () => {
+    expect(() => loadConfig({ ...validEnv, FIELD_ENCRYPTION_KEYS: 'k1:curta' })).toThrow(
+      /FIELD_ENCRYPTION_KEYS/,
+    );
+    expect(() => loadConfig({ ...validEnv, FIELD_ENCRYPTION_ACTIVE_KEY: 'k2' })).toThrow(
+      /FIELD_ENCRYPTION_ACTIVE_KEY/,
+    );
+    const rotated = loadConfig({
+      ...validEnv,
+      FIELD_ENCRYPTION_KEYS: `${validEnv.FIELD_ENCRYPTION_KEYS},k2:${Buffer.alloc(32, 7).toString('base64')}`,
+      FIELD_ENCRYPTION_ACTIVE_KEY: 'k2',
+    });
+    expect([...rotated.fieldEncryption.keys.keys()]).toEqual(['k1', 'k2']);
   });
 
   it('exige o bucket e as credenciais do armazenamento', () => {

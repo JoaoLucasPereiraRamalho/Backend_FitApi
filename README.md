@@ -28,6 +28,7 @@ corepack enable
 pnpm install                    # também gera o cliente Prisma
 cp .env.example .env
 pnpm keys:generate >> .env         # chave do access token; apague a linha JWT_PRIVATE_KEY= vazia
+pnpm keys:field >> .env            # chave dos dados de saúde; apague as duas linhas FIELD_ENCRYPTION_ vazias
 pnpm dev                        # http://localhost:3000/v1/health
 pnpm db:seed                    # em outro terminal, com a API no ar
 ```
@@ -56,6 +57,10 @@ Os dados ficam nos volumes `postgres-data` e `storage-data`. `pnpm env:down` par
 ### Arquivos
 
 Os bytes nunca passam pela API. O cliente pede `POST /v1/files/uploads` (finalidade, nome, tipo e tamanho), envia com `PUT` na URL assinada (válida por 15 minutos e presa ao tipo e ao tamanho declarados) e confirma com `POST /v1/files/{id}/complete`; a API confere no armazenamento o tamanho e o tipo real, pelos primeiros bytes, e só então o arquivo fica `READY`. Conteúdo recusado é apagado na hora. As variáveis `STORAGE_*` estão no `.env.example`; o `STORAGE_ENDPOINT` precisa ser alcançável pelos clientes, porque é ele que aparece nas URLs assinadas.
+
+### Dados de saúde cifrados
+
+Anamnese (saúde, estilo de vida e histórico de treino) é cifrada antes de gravar, com AES-256-GCM (`src/platform/crypto`), e decifrada na leitura; o id do aluno entra como dado autenticado, então o texto cifrado de um aluno não abre no registro de outro. Cada valor carrega o id da chave que o cifrou. Para trocar a chave: acrescente a nova em `FIELD_ENCRYPTION_KEYS`, aponte `FIELD_ENCRYPTION_ACTIVE_KEY` para ela e mantenha a antiga enquanto houver dado cifrado com ela. Conteúdo desses campos nunca vai para log.
 
 ### Worker e jobs
 
@@ -191,6 +196,8 @@ Validadas no início do processo (`src/platform/config/env.schema.ts`): valor au
 | `STORAGE_ACCESS_KEY_ID`       | sim         | —                                   | Credencial do armazenamento                                                                               |
 | `STORAGE_SECRET_ACCESS_KEY`   | sim         | —                                   | Segredo da credencial do armazenamento                                                                    |
 | `STORAGE_FORCE_PATH_STYLE`    | não         | `true`                              | Bucket no caminho da URL (exigido pelo MinIO)                                                             |
+| `FIELD_ENCRYPTION_KEYS`       | sim         | —                                   | Chaves AES-256 dos dados de saúde (`id:base64`, vírgula entre elas); gere com `pnpm keys:field`           |
+| `FIELD_ENCRYPTION_ACTIVE_KEY` | sim         | —                                   | Id da chave que cifra os dados novos                                                                      |
 
 Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em JSON.
 
