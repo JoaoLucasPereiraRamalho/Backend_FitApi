@@ -1,5 +1,12 @@
-import { Injectable, SetMetadata, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import {
+  applyDecorators,
+  Injectable,
+  SetMetadata,
+  type CanActivate,
+  type ExecutionContext,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ApiExtension } from '@nestjs/swagger';
 import { DomainError } from '../errors/index.js';
 import type { Role } from '../types/index.js';
 import type { AuthenticatedUser } from './authenticated-user.js';
@@ -9,7 +16,11 @@ import { IS_PUBLIC } from './decorators.js';
 export const REQUIRED_ROLES = Symbol('REQUIRED_ROLES');
 
 /** Só os papéis listados acessam a rota (ex.: @Roles('TRAINER')). Sem o decorador, qualquer logado. */
-export const Roles = (...roles: [Role, ...Role[]]) => SetMetadata(REQUIRED_ROLES, roles);
+export const Roles = (...roles: [Role, ...Role[]]) =>
+  applyDecorators(SetMetadata(REQUIRED_ROLES, roles), ApiExtension(OPENAPI_ROLES, roles));
+
+/** Papéis exigidos, no OpenAPI; o gerador acrescenta o 403 dessas rotas. */
+export const OPENAPI_ROLES = 'x-fittrack-roles';
 
 export class ForbiddenRoleError extends DomainError {
   constructor() {

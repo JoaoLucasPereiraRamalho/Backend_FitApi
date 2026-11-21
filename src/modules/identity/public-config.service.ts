@@ -12,7 +12,7 @@ const positiveInt = z.number().int().positive();
  * O que GET /config expõe (docs/API.md, seção 3). Só parâmetros que os clientes usam para
  * exibir textos e checar a versão; limites de login e versões dos termos ficam de fora.
  */
-const publicConfigSchema = z.object({
+export const publicConfigSchema = z.object({
   weeklyGoalDays: positiveInt.max(7),
   validDayMinCompletedSetsPercent: positiveInt.max(100),
   validDayMinDurationMinutes: positiveInt,

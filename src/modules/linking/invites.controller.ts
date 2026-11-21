@@ -1,3 +1,14 @@
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiData,
+  ApiErrors,
+  ApiNoContent,
+  ApiPage,
+  ApiZodBody,
+  ApiZodParam,
+  ApiZodQuery,
+} from '../../shared-kernel/http/index.js';
+import { createdInviteResponse, inviteResponse } from './schemas/responses.schema.js';
 import {
   Body,
   Controller,
@@ -22,12 +33,16 @@ import {
   type ListInvitesQuery,
 } from './schemas/invites.schema.js';
 
+@ApiTags('invites')
 @Roles('TRAINER')
 @Controller('invites')
 export class InvitesController {
   constructor(private readonly invites: InvitesService) {}
 
   /** POST /v1/invites — link, código e QR; com `email`, o convite também vai por e-mail. */
+  @ApiOperation({ summary: 'Cria convite (link, código e QR); com email, envia por e-mail' })
+  @ApiZodBody(createInviteSchema)
+  @ApiData(201, 'Convite pendente, válido por inviteExpiresInDays', createdInviteResponse)
   @InviteCreationRateLimit()
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -39,6 +54,9 @@ export class InvitesController {
   }
 
   /** GET /v1/invites?status= — convites do treinador, mais novos primeiro, por cursor. */
+  @ApiOperation({ summary: 'Convites do treinador, mais novos primeiro' })
+  @ApiZodQuery(listInvitesQuerySchema)
+  @ApiPage('Página de convites (sem url)', inviteResponse)
   @Get()
   list(
     @CurrentUser() trainer: AuthenticatedUser,
@@ -48,6 +66,10 @@ export class InvitesController {
   }
 
   /** DELETE /v1/invites/:inviteId — revoga convite pendente. */
+  @ApiOperation({ summary: 'Revoga convite pendente (repetir também responde 204)' })
+  @ApiZodParam('inviteId', inviteIdSchema)
+  @ApiNoContent('Convite revogado')
+  @ApiErrors('NOT_FOUND', 'INVITE_USED', 'INVITE_EXPIRED')
   @Delete(':inviteId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async revoke(

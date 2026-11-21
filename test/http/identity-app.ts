@@ -25,6 +25,7 @@ import { APP_CONFIG, corsOptions, type AppConfig } from '../../src/platform/conf
 import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
 import { createFastifyAdapter } from '../../src/platform/logging/index.js';
 import { MAILER } from '../../src/platform/mail/index.js';
+import { setupDocs } from '../../src/platform/openapi/index.js';
 
 /**
  * Processo api com as tabelas de identity em memória e o mailer capturando as mensagens:
@@ -36,6 +37,7 @@ export async function startIdentityApi(
     controllers?: Type<unknown>[];
     imports?: Type<unknown>[];
     trustProxyHops?: number;
+    docs?: boolean;
   } = {},
 ) {
   const db = new InMemoryIdentity();
@@ -80,6 +82,7 @@ export async function startIdentityApi(
   );
   app.setGlobalPrefix('v1');
   app.enableCors(corsOptions(app.get<AppConfig>(APP_CONFIG)));
+  if (options.docs) setupDocs(app);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   return { app, db, invites, links };

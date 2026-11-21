@@ -1,0 +1,135 @@
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import type { OpenAPIObject } from '@nestjs/swagger';
+import request from 'supertest';
+import { DOCS_CONTENT_SECURITY_POLICY } from '../../src/platform/logging/index.js';
+import { buildOpenApiDocument } from '../../src/platform/openapi/index.js';
+import { startIdentityApi } from './identity-app.js';
+
+type Operation = {
+  summary?: string;
+  security?: unknown[];
+  requestBody?: unknown;
+  parameters?: unknown[];
+  responses: Record<string, { content?: unknown }>;
+};
+
+function operations(document: OpenAPIObject): [string, Operation][] {
+  return Object.entries(document.paths).flatMap(([path, item]) =>
+    Object.entries(item as Record<string, Operation>).map(
+      ([method, operation]) =>
+        [`${method.toUpperCase()} ${path}`, operation] as [string, Operation],
+    ),
+  );
+}
+
+const PUBLIC_ROUTES = [
+  'GET /v1/config',
+  'GET /v1/health',
+  'GET /v1/invites/resolve',
+  'POST /v1/auth/forgot-password',
+  'POST /v1/auth/login',
+  'POST /v1/auth/refresh',
+  'POST /v1/auth/register/student',
+  'POST /v1/auth/register/trainer',
+  'POST /v1/auth/resend-verification',
+  'POST /v1/auth/reset-password',
+  'POST /v1/auth/verify-email',
+];
+
+describe('contrato OpenAPI', () => {
+  let app: NestFastifyApplication;
+  let document: OpenAPIObject;
+
+  beforeAll(async () => {
+    ({ app } = await startIdentityApi({ docs: true }));
+    document = buildOpenApiDocument(app, '0.0.0-test');
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('é OpenAPI 3.1 com todos os endpoints da API', () => {
+    expect(document.openapi).toBe('3.1.0');
+    expect(
+      operations(document)
+        .map(([name]) => name)
+        .sort(),
+    ).toEqual(
+      [
+        ...PUBLIC_ROUTES,
+        'DELETE /v1/auth/sessions/{sessionId}',
+        'DELETE /v1/invites/{inviteId}',
+        'DELETE /v1/me/link',
+        'DELETE /v1/students/{studentId}/link',
+        'GET /v1/auth/sessions',
+        'GET /v1/invites',
+        'POST /v1/auth/logout',
+        'POST /v1/auth/logout-all',
+        'POST /v1/invites',
+        'POST /v1/invites/accept',
+      ].sort(),
+    );
+  });
+
+  it('toda operação tem resumo, resposta de sucesso com schema no envelope e erro 500', () => {
+    for (const [name, operation] of operations(document)) {
+      expect(operation.summary, name).toBeTruthy();
+      const success = Object.entries(operation.responses).filter(([status]) =>
+        status.startsWith('2'),
+      );
+      expect(success.length, name).toBeGreaterThan(0);
+      for (const [status, response] of success) {
+        if (status !== '204') expect(response.content, `${name} ${status}`).toBeDefined();
+      }
+      expect(operation.responses['500'], name).toBeDefined();
+    }
+  });
+
+  it('rota pública não exige token; as outras exigem Bearer e documentam o 401', () => {
+    for (const [name, operation] of operations(document)) {
+      if (PUBLIC_ROUTES.includes(name)) {
+        expect(operation.security, name).toEqual([]);
+      } else {
+        expect(operation.security, name).toEqual([{ bearer: [] }]);
+        expect(operation.responses['401'], name).toBeDefined();
+      }
+    }
+  });
+
+  it('entrada validada documenta o 422, e rota com papel documenta o 403', () => {
+    for (const [name, operation] of operations(document)) {
+      if (operation.requestBody || (operation.parameters?.length ?? 0) > 0) {
+        expect(operation.responses['422'], name).toBeDefined();
+      }
+    }
+    const [, createInvite] =
+      operations(document).find(([name]) => name === 'POST /v1/invites') ?? [];
+    expect(createInvite?.responses['403']).toBeDefined();
+  });
+
+  it('os erros de negócio aparecem com o código no formato de erro da API', () => {
+    const [, accept] =
+      operations(document).find(([name]) => name === 'POST /v1/invites/accept') ?? [];
+    const conflict = accept?.responses['409'] as
+      | {
+          content: {
+            'application/json': {
+              schema: { properties: { error: { properties: { code: { enum: string[] } } } } };
+            };
+          };
+        }
+      | undefined;
+    expect(
+      conflict?.content['application/json'].schema.properties.error.properties.code.enum,
+    ).toEqual(['INVITE_USED', 'ALREADY_LINKED']);
+  });
+
+  it('fora de produção, /docs e /docs-json respondem, com CSP própria da tela', async () => {
+    const json = await request(app.getHttpServer()).get('/docs-json').expect(200);
+    expect(json.body.openapi).toBe('3.1.0');
+
+    const page = await request(app.getHttpServer()).get('/docs').redirects(1).expect(200);
+    expect(page.headers['content-security-policy']).toBe(DOCS_CONTENT_SECURITY_POLICY);
+  });
+});

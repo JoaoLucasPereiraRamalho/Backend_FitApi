@@ -32,6 +32,7 @@ fittrack-api/
 │  │  ├─ config/                  # leitura e validação (Zod) das variáveis de ambiente
 │  │  ├─ database/                # PrismaService, UnitOfWork (transação), health
 │  │  ├─ rate-limit/             # limite de taxa por IP e por rota (@nestjs/throttler)
+│  │  ├─ openapi/                # contrato OpenAPI derivado do código (pnpm openapi:generate, /docs)
 │  │  ├─ queue/                   # pg-boss: publicação e registro de jobs
 │  │  ├─ storage/                 # armazenamento S3-compatível: URLs pré-assinadas
 │  │  ├─ push/                    # adaptador de push (Expo)

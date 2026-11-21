@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import type { IdGenerator } from '../clock-and-ids/index.js';
 import { REQUEST_ID_HEADER, resolveRequestId } from './request-id.js';
-import { SECURITY_HEADERS } from './security-headers.js';
+import { DOCS_CONTENT_SECURITY_POLICY, SECURITY_HEADERS } from './security-headers.js';
 
 /** Corpo JSON maior que isso responde 413 PAYLOAD_TOO_LARGE; arquivos vão direto ao storage. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -33,6 +33,9 @@ export function createFastifyAdapter(
     (request.raw as { id?: string }).id = request.id;
     void reply.header('X-Request-Id', request.id);
     void reply.headers(SECURITY_HEADERS);
+    if (request.url.startsWith('/docs')) {
+      void reply.header('Content-Security-Policy', DOCS_CONTENT_SECURITY_POLICY);
+    }
     done();
   });
   return adapter;

@@ -32,6 +32,8 @@ pnpm dev                        # http://localhost:3000/v1/health
 pnpm db:seed                    # em outro terminal, com a API no ar
 ```
 
+Fora de produção, a documentação interativa fica em `http://localhost:3000/docs` (Swagger UI) e o contrato em `/docs-json`.
+
 `pnpm dev` sobe o PostgreSQL e o MinIO do `docker-compose.yml` (esperando o banco ficar saudável), aplica as migrações pendentes com `prisma migrate deploy` e inicia a API com recarga automática. Nas próximas vezes, basta `pnpm dev`.
 
 `GET /v1/health` responde `200` com `{ "data": { "status": "ok", ... } }`, ou `503` com `"status": "down"` se o banco não responder.
@@ -157,17 +159,18 @@ Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em
 
 ## Scripts
 
-| Script                                     | O que faz                                                               |
-| ------------------------------------------ | ----------------------------------------------------------------------- |
-| `pnpm dev`                                 | Sobe o ambiente, aplica migrações e inicia a API com recarga automática |
-| `pnpm dev:api` / `pnpm dev:worker`         | Só a API ou o worker com recarga automática (ambiente já no ar)         |
-| `pnpm env:up` / `pnpm env:down`            | Sobe ou para o PostgreSQL e o MinIO do `docker-compose.yml`             |
-| `pnpm build`                               | Compila para `dist/`                                                    |
-| `pnpm start:api` / `pnpm start:worker`     | Roda a versão compilada                                                 |
-| `pnpm test` / `test:watch` / `test:cov`    | Testes (Vitest), sem banco                                              |
-| `pnpm test:integration`                    | Testes de integração contra o PostgreSQL de `DATABASE_URL`              |
-| `pnpm lint` / `pnpm typecheck`             | ESLint e TypeScript                                                     |
-| `pnpm db:migrate` / `db:seed` / `db:reset` | Migrações, dados iniciais e recriação da base local                     |
+| Script                                     | O que faz                                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                 | Sobe o ambiente, aplica migrações e inicia a API com recarga automática                       |
+| `pnpm dev:api` / `pnpm dev:worker`         | Só a API ou o worker com recarga automática (ambiente já no ar)                               |
+| `pnpm env:up` / `pnpm env:down`            | Sobe ou para o PostgreSQL e o MinIO do `docker-compose.yml`                                   |
+| `pnpm build`                               | Compila para `dist/`                                                                          |
+| `pnpm openapi:generate`                    | Gera o `openapi.json` (OpenAPI 3.1) a partir do código, sem subir a API nem conectar no banco |
+| `pnpm start:api` / `pnpm start:worker`     | Roda a versão compilada                                                                       |
+| `pnpm test` / `test:watch` / `test:cov`    | Testes (Vitest), sem banco                                                                    |
+| `pnpm test:integration`                    | Testes de integração contra o PostgreSQL de `DATABASE_URL`                                    |
+| `pnpm lint` / `pnpm typecheck`             | ESLint e TypeScript                                                                           |
+| `pnpm db:migrate` / `db:seed` / `db:reset` | Migrações, dados iniciais e recriação da base local                                           |
 
 ## Estrutura
 

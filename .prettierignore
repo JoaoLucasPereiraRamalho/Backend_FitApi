@@ -5,3 +5,6 @@ src/generated
 prisma/migrations
 docs
 pnpm-lock.yaml
+
+# Saída de pnpm openapi:generate; comparada byte a byte no CI.
+openapi.json

@@ -7,6 +7,7 @@ import { AppModule } from './app.module.js';
 import { SystemClock, UuidV7Generator } from './platform/clock-and-ids/index.js';
 import { corsOptions, processConfig } from './platform/config/index.js';
 import { createFastifyAdapter } from './platform/logging/index.js';
+import { setupDocs } from './platform/openapi/index.js';
 
 async function bootstrap(): Promise<void> {
   // O adaptador nasce antes do contêiner de DI, então recebe o gerador de ids e a configuração.
@@ -22,6 +23,8 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   app.enableCors(corsOptions(config));
+  // /docs só fora de produção: em produção o contrato sai do openapi.json da release.
+  if (config.nodeEnv !== 'production') setupDocs(app);
   // Fastify escuta só em localhost por padrão; 0.0.0.0 é necessário dentro de contêiner.
   await app.listen(config.port, '0.0.0.0');
 }

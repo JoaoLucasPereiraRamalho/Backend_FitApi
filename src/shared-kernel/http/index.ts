@@ -16,3 +16,15 @@ export {
 } from './envelope.js';
 export { EnvelopeInterceptor } from './envelope.interceptor.js';
 export { ZodValidationPipe } from './zod-validation.pipe.js';
+export {
+  ApiData,
+  ApiErrors,
+  ApiNoContent,
+  ApiPage,
+  ApiZodBody,
+  ApiZodParam,
+  ApiZodQuery,
+  errorSchema,
+  jsonSchema,
+  PAGE_INFO_SCHEMA,
+} from './openapi.js';

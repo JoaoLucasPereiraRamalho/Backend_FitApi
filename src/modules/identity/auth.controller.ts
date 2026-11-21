@@ -13,7 +13,22 @@ import {
 } from '@nestjs/common';
 import { CurrentUser, Public, type AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import { DomainError } from '../../shared-kernel/errors/index.js';
-import { ZodValidationPipe } from '../../shared-kernel/http/index.js';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+import {
+  ApiData,
+  ApiErrors,
+  ApiNoContent,
+  ApiZodBody,
+  ApiZodParam,
+  ZodValidationPipe,
+} from '../../shared-kernel/http/index.js';
+import {
+  activeSessionResponse,
+  loginResponse,
+  tokensResponse,
+  trainerRegistrationResponse,
+} from './schemas/responses.schema.js';
 import { APP_CONFIG, type AppConfig } from '../../platform/config/index.js';
 import {
   EmailSendingRateLimit,
@@ -47,6 +62,7 @@ import { sessionIdSchema } from './schemas/session-id.schema.js';
 import { SESSION_IDLE_TTL_MS, SessionsService, type ActiveSession } from './sessions.service.js';
 import type { IssuedTokens, SessionContext } from './token-issuer.js';
 
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -60,6 +76,10 @@ export class AuthController {
   /** POST /v1/auth/register/trainer — público. Tokens de sessão chegam no FT-10. */
   @Public()
   @EmailSendingRateLimit()
+  @ApiOperation({ summary: 'Cadastro de treinador (com CREF)' })
+  @ApiZodBody(registerTrainerSchema)
+  @ApiData(201, 'Usuário criado; o link de verificação vai por e-mail', trainerRegistrationResponse)
+  @ApiErrors('EMAIL_ALREADY_EXISTS')
   @Post('register/trainer')
   @HttpCode(HttpStatus.CREATED)
   async registerTrainer(
@@ -75,6 +95,11 @@ export class AuthController {
    */
   @Public()
   @LoginRateLimit()
+  @ApiOperation({ summary: 'Login com e-mail e senha; abre uma sessão' })
+  @ApiHeader({ name: 'X-Client', required: false, schema: { enum: ['web', 'mobile'] } })
+  @ApiZodBody(loginSchema)
+  @ApiData(200, 'Tokens e usuário; na web o refresh vai no cookie ft_refresh', loginResponse)
+  @ApiErrors('INVALID_CREDENTIALS', 'ACCOUNT_LOCKED')
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -94,6 +119,10 @@ export class AuthController {
   /** POST /v1/auth/verify-email — 204; link inválido, vencido ou usado: 410 LINK_TOKEN_INVALID. */
   @Public()
   @LinkUseRateLimit()
+  @ApiOperation({ summary: 'Confirma o e-mail com o token do link' })
+  @ApiZodBody(verifyEmailSchema)
+  @ApiNoContent('E-mail confirmado')
+  @ApiErrors('LINK_TOKEN_INVALID')
   @Post('verify-email')
   @HttpCode(HttpStatus.NO_CONTENT)
   async verifyEmail(@Body(new ZodValidationPipe(verifyEmailSchema)) body: VerifyEmailInput) {
@@ -103,6 +132,9 @@ export class AuthController {
   /** POST /v1/auth/resend-verification — sempre 204, para não revelar se a conta existe. */
   @Public()
   @EmailSendingRateLimit()
+  @ApiOperation({ summary: 'Reenvia o link de verificação (sempre 204)' })
+  @ApiZodBody(emailOnlySchema)
+  @ApiNoContent('Responde igual exista ou não a conta')
   @Post('resend-verification')
   @HttpCode(HttpStatus.NO_CONTENT)
   async resendVerification(@Body(new ZodValidationPipe(emailOnlySchema)) body: EmailOnlyInput) {
@@ -112,6 +144,9 @@ export class AuthController {
   /** POST /v1/auth/forgot-password — sempre 204, para não revelar se a conta existe. */
   @Public()
   @EmailSendingRateLimit()
+  @ApiOperation({ summary: 'Envia link de redefinição de senha (sempre 204)' })
+  @ApiZodBody(emailOnlySchema)
+  @ApiNoContent('Responde igual exista ou não a conta')
   @Post('forgot-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async forgotPassword(@Body(new ZodValidationPipe(emailOnlySchema)) body: EmailOnlyInput) {
@@ -121,6 +156,10 @@ export class AuthController {
   /** POST /v1/auth/reset-password — 204 e todas as sessões encerradas. */
   @Public()
   @LinkUseRateLimit()
+  @ApiOperation({ summary: 'Redefine a senha com o token do link; encerra todas as sessões' })
+  @ApiZodBody(resetPasswordSchema)
+  @ApiNoContent('Senha trocada')
+  @ApiErrors('LINK_TOKEN_INVALID')
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async resetPassword(@Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput) {
@@ -129,6 +168,16 @@ export class AuthController {
 
   /** POST /v1/auth/refresh — troca o refresh por um par novo (rotação). */
   @Public()
+  @ApiOperation({
+    summary: 'Troca o refresh por um par novo (rotação)',
+    description:
+      'Mobile: refreshToken no corpo. Web: corpo vazio, cookie ft_refresh e cabeçalho ' +
+      'X-CSRF-Protection: 1 (403 sem ele ou com outra origem).',
+  })
+  @ApiHeader({ name: 'X-CSRF-Protection', required: false, description: '1, na web' })
+  @ApiZodBody(refreshSchema)
+  @ApiData(200, 'Par novo; na web o refresh vai no cookie', tokensResponse)
+  @ApiErrors('UNAUTHENTICATED', 'REFRESH_REUSED', 'FORBIDDEN')
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -153,6 +202,8 @@ export class AuthController {
   }
 
   /** POST /v1/auth/logout — encerra a sessão do access token usado. */
+  @ApiOperation({ summary: 'Encerra a sessão atual' })
+  @ApiNoContent('Sessão encerrada; na web o cookie é apagado')
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
@@ -164,6 +215,8 @@ export class AuthController {
   }
 
   /** POST /v1/auth/logout-all — encerra todas as sessões do usuário, inclusive a atual. */
+  @ApiOperation({ summary: 'Encerra todas as sessões do usuário' })
+  @ApiNoContent('Sessões encerradas')
   @Post('logout-all')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logoutAll(
@@ -175,12 +228,18 @@ export class AuthController {
   }
 
   /** GET /v1/auth/sessions — sessões abertas do usuário, marcando a atual. */
+  @ApiOperation({ summary: 'Sessões de login abertas, com a atual marcada' })
+  @ApiData(200, 'Sessões, a usada mais recentemente primeiro', z.array(activeSessionResponse))
   @Get('sessions')
   listSessions(@CurrentUser() user: AuthenticatedUser): Promise<ActiveSession[]> {
     return this.sessions.listActive(user);
   }
 
   /** DELETE /v1/auth/sessions/:sessionId — encerra uma sessão do próprio usuário. */
+  @ApiOperation({ summary: 'Encerra uma sessão do próprio usuário' })
+  @ApiZodParam('sessionId', sessionIdSchema)
+  @ApiNoContent('Sessão encerrada')
+  @ApiErrors('NOT_FOUND')
   @Delete('sessions/:sessionId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async revokeSession(
