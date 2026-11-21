@@ -29,6 +29,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Conferir que o openapi.json versionado está atualizado
+        run: |
+          if ! pnpm openapi:check; then
+            echo "::error::openapi.json desatualizado: rode pnpm openapi:generate e versione o arquivo."
+            exit 1
+          fi
 
   integration:
     runs-on: ubuntu-latest

@@ -9,6 +9,7 @@
   "scripts": {
     "build": "nest build",
     "openapi:generate": "nest build && node dist/platform/openapi/generate.js",
+    "openapi:check": "pnpm openapi:generate && git diff --exit-code -- openapi.json",
     "start:api": "node dist/main.api.js",
     "start:worker": "node dist/main.worker.js",
     "dev": "pnpm env:up && prisma migrate deploy && pnpm dev:api",

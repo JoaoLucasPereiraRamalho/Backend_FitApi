@@ -1,0 +1,53 @@
+name: Release
+
+# Uma tag v* (ex.: v0.2.0) publica a release com o contrato daquela versão. Os fronts baixam o
+# openapi.json da última release para gerar o cliente e rodar o teste de contrato.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  openapi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Conferir que a tag é a versão do package.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$version" ]; then
+            echo "::error::A tag $TAG não bate com a versão do package.json ($version)."
+            exit 1
+          fi
+      - name: Gerar o contrato
+        run: |
+          pnpm openapi:generate
+          git diff --exit-code -- openapi.json || {
+            echo "::error::O openapi.json versionado na tag está desatualizado."
+            exit 1
+          }
+      - name: Anexar o openapi.json à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" openapi.json --clobber
+          else
+            gh release create "$TAG" openapi.json --title "$TAG" --generate-notes
+          fi

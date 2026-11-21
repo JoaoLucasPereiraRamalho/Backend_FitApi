@@ -114,6 +114,16 @@ O auto-deploy do Render fica desligado para que nada seja publicado sem CI verde
 
 O workflow não roda o seed. Quando um parâmetro novo entra em `system_settings` (por exemplo `termsOfUseVersion` e `privacyPolicyVersion`, exigidos pelo cadastro, e `loginMaxFailedAttempts` e `loginLockoutMinutes`, exigidos pelo login), rode uma vez `DATABASE_URL=<URL de homologação> pnpm db:seed`: ele só cria as chaves que faltam e não altera valores já ajustados.
 
+### Release e contrato OpenAPI
+
+O `openapi.json` é gerado do código (`pnpm openapi:generate`) e versionado; o CI falha se ele estiver desatualizado (`pnpm openapi:check`). Para publicar uma versão:
+
+1. Atualize `version` no `package.json`, rode `pnpm openapi:generate` e faça o commit.
+2. Crie e envie a tag com a mesma versão: `git tag v0.2.0 && git push origin v0.2.0`.
+3. O workflow `Release` confere se a tag bate com o `package.json`, gera o contrato e anexa o `openapi.json` à release do GitHub (cria a release se ainda não existir).
+
+Os fronts baixam o `openapi.json` da última release para gerar o cliente tipado.
+
 ### Configuração inicial (uma vez)
 
 1. **Banco:** crie um PostgreSQL gerenciado e guarde a URL de conexão direta (sem pooler; o `prisma migrate` precisa dela). O Postgres gratuito do Render expira 30 dias após a criação; para homologação de longo prazo, use um plano pago ou um provedor com plano gratuito sem expiração.
@@ -166,6 +176,7 @@ Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em
 | `pnpm env:up` / `pnpm env:down`            | Sobe ou para o PostgreSQL e o MinIO do `docker-compose.yml`                                   |
 | `pnpm build`                               | Compila para `dist/`                                                                          |
 | `pnpm openapi:generate`                    | Gera o `openapi.json` (OpenAPI 3.1) a partir do código, sem subir a API nem conectar no banco |
+| `pnpm openapi:check`                       | Regenera o contrato e falha se o `openapi.json` versionado estiver diferente                  |
 | `pnpm start:api` / `pnpm start:worker`     | Roda a versão compilada                                                                       |
 | `pnpm test` / `test:watch` / `test:cov`    | Testes (Vitest), sem banco                                                                    |
 | `pnpm test:integration`                    | Testes de integração contra o PostgreSQL de `DATABASE_URL`                                    |
