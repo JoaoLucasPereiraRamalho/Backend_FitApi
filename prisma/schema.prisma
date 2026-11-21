@@ -326,8 +326,8 @@ model Equipment {
 
 // Dono nulo = exercício base (somente leitura). Personalizados são do treinador ou do aluno
 // autônomo que os criou. Excluir é lógico (deletedAt), porque fichas antigas continuam apontando
-// para o exercício (RN05). Nome único por dono entre os não excluídos e badgeKey só em base:
-// regras em SQL na migração.
+// para o exercício (RN05). Nome único por dono entre os não excluídos, badgeKey e seedKey só em
+// base: regras em SQL na migração.
 model Exercise {
   id             String    @id @db.Uuid
   ownerId        String?   @map("owner_id") @db.Uuid
@@ -338,6 +338,7 @@ model Exercise {
   videoUrl       String?   @map("video_url")
   mediaFileId    String?   @map("media_file_id") @db.Uuid // imagem ou vídeo enviado (files)
   badgeKey       String?   @unique @map("badge_key") // RN10: liga o exercício base aos badges de força
+  seedKey        String?   @unique @map("seed_key") // chave estável do exercício base no seed (prisma/seed-data)
   createdAt      DateTime  @map("created_at") @db.Timestamptz
   updatedAt      DateTime  @map("updated_at") @db.Timestamptz
   deletedAt      DateTime? @map("deleted_at") @db.Timestamptz

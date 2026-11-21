@@ -42,6 +42,7 @@ export function exercise(
     videoUrl: null,
     mediaFileId: null,
     badgeKey: null,
+    seedKey: null,
     createdAt: NOW,
     updatedAt: NOW,
     deletedAt: null,

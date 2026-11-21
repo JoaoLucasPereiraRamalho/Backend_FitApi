@@ -13,7 +13,8 @@ async function main(): Promise<void> {
     const summary = await runSeed(prisma, now);
     console.log(
       `Seed: ${summary.muscleGroups} grupamentos, ${summary.equipment} equipamentos, ` +
-        `${summary.badges} badges, ${summary.systemSettings} parâmetros de sistema.`,
+        `${summary.badges} badges, ${summary.systemSettings} parâmetros de sistema, ` +
+        `${summary.exercises} exercícios base.`,
     );
   } finally {
     await prisma.$disconnect();

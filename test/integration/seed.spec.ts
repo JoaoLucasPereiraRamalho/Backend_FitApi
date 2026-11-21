@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { BADGES } from '../../prisma/seed/badges.js';
 import { EQUIPMENT, MUSCLE_GROUPS } from '../../prisma/seed/catalogs.js';
+import { loadExerciseSeed } from '../../prisma/seed/exercises.js';
 import { runSeed } from '../../prisma/seed/run.js';
 import { SYSTEM_SETTINGS_SEED } from '../../prisma/seed/system-settings.js';
 import { loadConfig } from '../../src/platform/config/index.js';
@@ -22,6 +23,9 @@ describe('seed (PostgreSQL)', () => {
     badges: await prisma.badge.count({ where: { key: { in: BADGES.map((b) => b.key) } } }),
     systemSettings: await prisma.systemSetting.count({
       where: { key: { in: Object.keys(SYSTEM_SETTINGS_SEED) } },
+    }),
+    exercises: await prisma.exercise.count({
+      where: { ownerId: null, seedKey: { in: loadExerciseSeed().map((item) => item.key) } },
     }),
   });
 
@@ -86,5 +90,68 @@ describe('seed (PostgreSQL)', () => {
       where: { key: 'weeklyGoalDays' },
       data: { value: SYSTEM_SETTINGS_SEED.weeklyGoalDays },
     });
+  });
+
+  it('mantém 80 exercícios base ao rodar duas vezes, com os badges de força e as alternativas', async () => {
+    await runSeed(prisma, FIRST_RUN);
+    const bench = await prisma.exercise.findUniqueOrThrow({
+      where: { seedKey: 'BENCH_PRESS_BARBELL' },
+    });
+    await runSeed(prisma, SECOND_RUN);
+
+    expect((await counts()).exercises).toBe(80);
+    expect(
+      await prisma.exercise.findUniqueOrThrow({ where: { seedKey: 'BENCH_PRESS_BARBELL' } }),
+    ).toMatchObject({ id: bench.id, badgeKey: 'BENCH_PRESS', ownerId: null });
+    const alternatives = await prisma.exerciseAlternative.findMany({
+      where: { exerciseId: bench.id, approvedById: null },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      include: { alternative: true },
+    });
+    expect(alternatives.map((row) => row.alternative.seedKey)).toEqual([
+      'BENCH_PRESS_DUMBBELL',
+      'CHEST_PRESS_MACHINE',
+      'PUSH_UP',
+    ]);
+  });
+
+  it('não apaga nem altera exercícios criados por treinadores', async () => {
+    const trainerId = '00000000-0000-7000-8000-0000005eed01';
+    const customId = '00000000-0000-7000-8000-0000005eed02';
+    await prisma.user.create({
+      data: {
+        id: trainerId,
+        name: 'Treinador do seed',
+        email: `${trainerId}@teste.local`,
+        role: 'TRAINER',
+        timezone: 'America/Sao_Paulo',
+        createdAt: FIRST_RUN,
+        updatedAt: FIRST_RUN,
+      },
+    });
+    await prisma.exercise.create({
+      data: {
+        id: customId,
+        ownerId: trainerId,
+        name: 'Supino reto com barra',
+        muscleGroupKey: 'CHEST',
+        equipmentKey: 'BARBELL',
+        instructions: ['Meu jeito.'],
+        createdAt: FIRST_RUN,
+        updatedAt: FIRST_RUN,
+      },
+    });
+    try {
+      await runSeed(prisma, SECOND_RUN);
+
+      expect(await prisma.exercise.findUniqueOrThrow({ where: { id: customId } })).toMatchObject({
+        instructions: ['Meu jeito.'],
+        seedKey: null,
+        deletedAt: null,
+      });
+    } finally {
+      await prisma.exercise.delete({ where: { id: customId } });
+      await prisma.user.delete({ where: { id: trainerId } });
+    }
   });
 });

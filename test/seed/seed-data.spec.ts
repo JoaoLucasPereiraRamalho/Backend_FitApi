@@ -121,6 +121,17 @@ describe('dados do seed', () => {
       expect([...groups].sort()).toEqual(MUSCLE_GROUPS.map((group) => group.key).sort());
     });
 
+    it('cada badgeKey do seed existe no catálogo de badges (critério EXERCISE_LOAD)', () => {
+      const catalog = new Set(
+        BADGES.flatMap((badge) =>
+          badge.criterion.type === 'EXERCISE_LOAD' ? [badge.criterion.exerciseBadgeKey] : [],
+        ),
+      );
+      for (const exercise of exercises.filter((item) => item.badgeKey)) {
+        expect(catalog.has(exercise.badgeKey!), exercise.key).toBe(true);
+      }
+    });
+
     it('cada badge de força tem exatamente um exercício base com o badgeKey', () => {
       const badgeKeys = exercises.flatMap((exercise) => exercise.badgeKey ?? []);
       expect(badgeKeys.sort()).toEqual([...STRENGTH_EXERCISE_KEYS].sort());

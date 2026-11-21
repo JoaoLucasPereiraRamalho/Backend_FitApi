@@ -33,6 +33,11 @@ jobs:
         run: pnpm prisma migrate deploy
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      # Idempotente: atualiza catálogos, badges e exercícios base sem apagar o que os treinadores criaram.
+      - name: Rodar o seed
+        run: pnpm db:seed
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
       - name: Publicar o commit no Render
         env:
           DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
