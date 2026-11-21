@@ -57,6 +57,21 @@ Os dados ficam nos volumes `postgres-data` e `storage-data`. `pnpm env:down` par
 
 Os bytes nunca passam pela API. O cliente pede `POST /v1/files/uploads` (finalidade, nome, tipo e tamanho), envia com `PUT` na URL assinada (válida por 15 minutos e presa ao tipo e ao tamanho declarados) e confirma com `POST /v1/files/{id}/complete`; a API confere no armazenamento o tamanho e o tipo real, pelos primeiros bytes, e só então o arquivo fica `READY`. Conteúdo recusado é apagado na hora. As variáveis `STORAGE_*` estão no `.env.example`; o `STORAGE_ENDPOINT` precisa ser alcançável pelos clientes, porque é ele que aparece nas URLs assinadas.
 
+### Worker e jobs
+
+O worker (`pnpm dev:worker`) sobe o pg-boss, que guarda as filas no schema `pgboss` do mesmo PostgreSQL e o cria na primeira subida. Cada job periódico agenda pelo cron (UTC) e precisa ser idempotente, porque a entrega é pelo menos uma vez.
+
+| Job             | Quando      | O que faz                                                              |
+| --------------- | ----------- | ---------------------------------------------------------------------- |
+| `files-cleanup` | A cada hora | Remove do armazenamento e do banco os envios não confirmados após 24 h |
+
+Para adicionar um job:
+
+1. No módulo dono da regra, crie `<nome>.job.ts` com uma classe `@Injectable()` que implementa `RecurringJob` (`src/platform/queue`): `name` (nome da fila, em kebab-case), `cron` e `run()`, que chama o service ou caso de uso. Use o `Clock` injetado e leia o estado do banco ao rodar.
+2. Registre a classe nos `providers` e nos `exports` do módulo e exporte-a no `index.ts`.
+3. Acrescente o módulo e a classe em `QueueModule.forWorker({ imports, jobs })`, no `src/worker.module.ts`.
+4. Teste o `run()` com repositórios em memória; `test/http/worker.spec.ts` confere a lista de jobs do worker.
+
 ### Banco de dados
 
 | Script                          | O que faz                                                                        |
@@ -142,7 +157,7 @@ Os fronts baixam o `openapi.json` da última release para gerar o cliente tipado
    | Secret   | `RENDER_DEPLOY_HOOK_URL` | URL do deploy hook do serviço no Render                                       |
    | Variable | `STAGING_API_URL`        | URL pública da API com `/v1`, por exemplo `https://<serviço>.onrender.com/v1` |
 
-O plano gratuito do Render hiberna o serviço após 15 minutos sem tráfego; a primeira requisição depois disso leva cerca de um minuto. O worker não está no `render.yaml` porque o Render não oferece workers no plano gratuito e ainda não há jobs; ele entra quando os primeiros jobs forem implementados.
+O plano gratuito do Render hiberna o serviço após 15 minutos sem tráfego; a primeira requisição depois disso leva cerca de um minuto. O worker não está no `render.yaml` porque o Render não oferece workers no plano gratuito; o primeiro job (`files-cleanup`) já existe, então a homologação precisa de um plano pago ou de outro serviço que rode `PROCESS_ROLE=worker`.
 
 ### Rodar a imagem localmente
 
@@ -170,6 +185,12 @@ Validadas no início do processo (`src/platform/config/env.schema.ts`): valor au
 | `JWT_PRIVATE_KEY`             | sim         | —                                   | Chave privada Ed25519 (PEM, aceita `\n` literal) que assina o access token; gere com `pnpm keys:generate` |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | não         | `fittrack-api` / `fittrack-clients` | `iss` e `aud` exigidos no access token                                                                    |
 | `ACCESS_TOKEN_TTL_SECONDS`    | não         | `900`                               | Validade do access token (60 a 3600)                                                                      |
+| `STORAGE_ENDPOINT`            | não         | — (S3 da AWS)                       | Endpoint S3-compatível (MinIO local: `http://localhost:9000`); aparece nas URLs assinadas                 |
+| `STORAGE_REGION`              | não         | `us-east-1`                         | Região do bucket                                                                                          |
+| `STORAGE_BUCKET`              | sim         | —                                   | Bucket dos arquivos enviados                                                                              |
+| `STORAGE_ACCESS_KEY_ID`       | sim         | —                                   | Credencial do armazenamento                                                                               |
+| `STORAGE_SECRET_ACCESS_KEY`   | sim         | —                                   | Segredo da credencial do armazenamento                                                                    |
+| `STORAGE_FORCE_PATH_STYLE`    | não         | `true`                              | Bucket no caminho da URL (exigido pelo MinIO)                                                             |
 
 Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em JSON.
 
