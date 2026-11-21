@@ -3,6 +3,7 @@ import { FilesModule } from '../files/index.js';
 import { CatalogController } from './catalog.controller.js';
 import { CatalogRepository } from './catalog.repository.js';
 import { CatalogService } from './catalog.service.js';
+import { ExerciseAuthoringService } from './exercise-authoring.service.js';
 import { ExercisesController } from './exercises.controller.js';
 import { ExercisesRepository } from './exercises.repository.js';
 import { ExercisesService } from './exercises.service.js';
@@ -11,6 +12,12 @@ import { ExercisesService } from './exercises.service.js';
 @Module({
   imports: [FilesModule],
   controllers: [CatalogController, ExercisesController],
-  providers: [CatalogRepository, CatalogService, ExercisesRepository, ExercisesService],
+  providers: [
+    CatalogRepository,
+    CatalogService,
+    ExercisesRepository,
+    ExercisesService,
+    ExerciseAuthoringService,
+  ],
 })
 export class LibraryModule {}

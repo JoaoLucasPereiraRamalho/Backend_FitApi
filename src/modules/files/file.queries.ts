@@ -46,4 +46,10 @@ export class FileQueries {
     );
     return new Map(entries);
   }
+
+  /** Arquivo de mídia de exercício já confirmado e do próprio usuário (pronto para anexar). */
+  async isUsableExerciseMedia(fileId: string, ownerId: string): Promise<boolean> {
+    const file = await this.uow.run((tx) => this.files.findOwned(tx, fileId, ownerId));
+    return file?.status === 'READY' && file.purpose === 'EXERCISE_MEDIA';
+  }
 }

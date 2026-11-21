@@ -4,7 +4,13 @@ import type {
   MuscleGroup,
 } from '../../../generated/prisma/client.js';
 import type { TransactionContext } from '../../../platform/database/index.js';
-import type { ExerciseFilters, ExerciseRow } from '../exercises.repository.js';
+import type {
+  ExerciseChanges,
+  ExerciseFilters,
+  ExerciseRow,
+  NewExercise,
+} from '../exercises.repository.js';
+import { ExerciseNameTakenError } from '../library.errors.js';
 
 export const MUSCLE_GROUPS: MuscleGroup[] = [
   { key: 'CHEST', label: 'Peito', sortOrder: 0 },
@@ -55,6 +61,10 @@ export class InMemoryLibrary {
   readonly catalogRepository = {
     muscleGroups: (_tx: TransactionContext) => Promise.resolve([...MUSCLE_GROUPS]),
     equipment: (_tx: TransactionContext) => Promise.resolve([...EQUIPMENT]),
+    muscleGroupExists: (_tx: TransactionContext, key: string) =>
+      Promise.resolve(MUSCLE_GROUPS.some((group) => group.key === key)),
+    equipmentExists: (_tx: TransactionContext, key: string) =>
+      Promise.resolve(EQUIPMENT.some((item) => item.key === key)),
   };
 
   readonly exercisesRepository = {
@@ -96,7 +106,48 @@ export class InMemoryLibrary {
           .map((link) => this.exercises.find((row) => row.id === link.alternativeId))
           .filter((row): row is ExerciseRow => row !== undefined && row.deletedAt === null),
       ),
+    create: (_tx: TransactionContext, input: NewExercise): Promise<ExerciseRow> => {
+      this.assertNameFree(input.ownerId, input.name);
+      const row = exercise(input.name, { ...input, updatedAt: input.createdAt });
+      this.exercises.push(row);
+      return Promise.resolve(row);
+    },
+    update: (
+      _tx: TransactionContext,
+      id: string,
+      changes: ExerciseChanges,
+      now: Date,
+    ): Promise<ExerciseRow> => {
+      const index = this.exercises.findIndex((row) => row.id === id);
+      const current = this.exercises[index]!;
+      if (changes.name) this.assertNameFree(current.ownerId, changes.name, id);
+      const { muscleGroup: _group, equipment: _equipment, ...fields } = current;
+      const next = exercise(changes.name ?? current.name, {
+        ...fields,
+        ...changes,
+        updatedAt: now,
+      });
+      this.exercises[index] = next;
+      return Promise.resolve(next);
+    },
+    archive: (_tx: TransactionContext, id: string, now: Date): Promise<void> => {
+      const row = this.exercises.find((item) => item.id === id && item.deletedAt === null);
+      if (row) row.deletedAt = now;
+      return Promise.resolve();
+    },
   };
+
+  /** Imita o índice exercises_custom_name_per_owner (nome sem maiúsculas, por dono). */
+  private assertNameFree(ownerId: string | null, name: string, exceptId?: string) {
+    const taken = this.exercises.some(
+      (row) =>
+        row.ownerId === ownerId &&
+        row.deletedAt === null &&
+        row.id !== exceptId &&
+        row.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (taken) throw new ExerciseNameTakenError();
+  }
 
   addAlternative(exerciseId: string, alternativeId: string, approvedById: string | null = null) {
     this.alternatives.push({

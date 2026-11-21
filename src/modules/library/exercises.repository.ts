@@ -1,11 +1,31 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
-import type { TransactionContext } from '../../platform/database/index.js';
+import { isUniqueViolation, type TransactionContext } from '../../platform/database/index.js';
+import { ExerciseNameTakenError } from './library.errors.js';
 
 const withCatalogs = { muscleGroup: true, equipment: true } as const;
 
 /** Exercício com os rótulos do grupamento e do equipamento. */
 export type ExerciseRow = Prisma.ExerciseGetPayload<{ include: typeof withCatalogs }>;
+
+export interface NewExercise {
+  id: string;
+  ownerId: string;
+  name: string;
+  muscleGroupKey: string;
+  equipmentKey: string;
+  instructions: string[];
+  videoUrl: string | null;
+  mediaFileId: string | null;
+  createdAt: Date;
+}
+
+export type ExerciseChanges = Partial<
+  Pick<
+    NewExercise,
+    'name' | 'muscleGroupKey' | 'equipmentKey' | 'instructions' | 'videoUrl' | 'mediaFileId'
+  >
+>;
 
 export interface ExerciseFilters {
   /** Quem consulta: vê os exercícios base e os próprios. */
@@ -88,5 +108,45 @@ export class ExercisesRepository {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map((row) => row.alternative);
+  }
+
+  /** Nome repetido do mesmo dono (índice exercises_custom_name_per_owner) vira 409. */
+  async create(tx: TransactionContext, exercise: NewExercise): Promise<ExerciseRow> {
+    try {
+      return await tx.exercise.create({
+        data: { ...exercise, updatedAt: exercise.createdAt },
+        include: withCatalogs,
+      });
+    } catch (error) {
+      if (isUniqueViolation(error, 'exercises_custom_name_per_owner')) {
+        throw new ExerciseNameTakenError();
+      }
+      throw error;
+    }
+  }
+
+  async update(
+    tx: TransactionContext,
+    id: string,
+    changes: ExerciseChanges,
+    now: Date,
+  ): Promise<ExerciseRow> {
+    try {
+      return await tx.exercise.update({
+        where: { id },
+        data: { ...changes, updatedAt: now },
+        include: withCatalogs,
+      });
+    } catch (error) {
+      if (isUniqueViolation(error, 'exercises_custom_name_per_owner')) {
+        throw new ExerciseNameTakenError();
+      }
+      throw error;
+    }
+  }
+
+  /** Exclusão lógica: fichas antigas continuam apontando para o exercício (RN05). */
+  async archive(tx: TransactionContext, id: string, now: Date): Promise<void> {
+    await tx.exercise.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: now } });
   }
 }

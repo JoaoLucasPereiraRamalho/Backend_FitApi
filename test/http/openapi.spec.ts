@@ -59,6 +59,9 @@ describe('contrato OpenAPI', () => {
       [
         ...PUBLIC_ROUTES,
         'DELETE /v1/auth/sessions/{sessionId}',
+        'DELETE /v1/exercises/{exerciseId}',
+        'PATCH /v1/exercises/{exerciseId}',
+        'POST /v1/exercises',
         'DELETE /v1/invites/{inviteId}',
         'DELETE /v1/me/link',
         'DELETE /v1/students/{studentId}/link',

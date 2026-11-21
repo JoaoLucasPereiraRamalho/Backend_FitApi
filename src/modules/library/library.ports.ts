@@ -9,3 +9,16 @@ export interface StudentTrainerLookup {
 }
 
 export const STUDENT_TRAINER_LOOKUP = Symbol('STUDENT_TRAINER_LOOKUP');
+
+/** Ficha ativa que usa o exercício (só a prescrição sabe; RN05 impede excluir nesse caso). */
+export interface ActiveExerciseUsage {
+  mesocycleId: string;
+  mesocycleName: string;
+  studentName: string;
+}
+
+export interface ExerciseUsage {
+  activeUsages(exerciseId: string): Promise<ActiveExerciseUsage[]>;
+}
+
+export const EXERCISE_USAGE = Symbol('EXERCISE_USAGE');

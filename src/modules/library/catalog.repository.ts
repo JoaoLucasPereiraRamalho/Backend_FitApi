@@ -11,4 +11,12 @@ export class CatalogRepository {
   equipment(tx: TransactionContext): Promise<Equipment[]> {
     return tx.equipment.findMany({ orderBy: { sortOrder: 'asc' } });
   }
+
+  async muscleGroupExists(tx: TransactionContext, key: string): Promise<boolean> {
+    return (await tx.muscleGroup.count({ where: { key } })) > 0;
+  }
+
+  async equipmentExists(tx: TransactionContext, key: string): Promise<boolean> {
+    return (await tx.equipment.count({ where: { key } })) > 0;
+  }
 }

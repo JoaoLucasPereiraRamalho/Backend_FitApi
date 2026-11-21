@@ -101,4 +101,34 @@ describe('listagem de exercícios (PostgreSQL)', () => {
 
     expect(after.map((row) => row.id)).toEqual(all.slice(1).map((row) => row.id));
   });
+
+  it('nome repetido do mesmo dono vira 409 EXERCISE_NAME_TAKEN, sem diferenciar maiúsculas', async () => {
+    const create = (name: string) =>
+      prisma.$transaction((tx) => {
+        const id = ids.next();
+        exercises.push(id);
+        return repository.create(tx, {
+          id,
+          ownerId: trainerB,
+          name: `${tag} ${name}`,
+          muscleGroupKey: 'BACK',
+          equipmentKey: 'CABLE',
+          instructions: [],
+          videoUrl: null,
+          mediaFileId: null,
+          createdAt: NOW,
+        });
+      });
+
+    await create('Remada no TRX');
+    await expect(create('REMADA NO TRX')).rejects.toMatchObject({ code: 'EXERCISE_NAME_TAKEN' });
+  });
+
+  it('arquivar mantém a linha e tira o exercício da listagem', async () => {
+    const id = await createExercise('Para arquivar', { ownerId: trainerA });
+    await prisma.$transaction((tx) => repository.archive(tx, id, NOW));
+
+    expect(await prisma.exercise.findUnique({ where: { id } })).toMatchObject({ deletedAt: NOW });
+    expect((await list(trainerA)).map((row) => row.id)).not.toContain(id);
+  });
 });

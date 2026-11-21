@@ -81,4 +81,61 @@ describe('biblioteca (HTTP)', () => {
     const keys = (equipment.body.data as { key: string }[]).map((item) => item.key);
     expect(keys).toContain('BARBELL');
   });
+
+  it('cria personalizado; badgeKey no corpo é recusado (422) e nome repetido é 409', async () => {
+    const body = { name: 'Remada no TRX', muscleGroupKey: 'BACK', equipmentKey: 'MACHINE' };
+
+    const created = await http().post('/v1/exercises').set(bearer()).send(body).expect(201);
+    expect(created.body.data).toMatchObject({
+      name: 'Remada no TRX',
+      scope: 'CUSTOM',
+      badgeKey: null,
+    });
+
+    const withBadge = await http()
+      .post('/v1/exercises')
+      .set(bearer())
+      .send({ ...body, name: 'Outro', badgeKey: 'BENCH_PRESS' })
+      .expect(422);
+    expect(withBadge.body.error.code).toBe('VALIDATION_ERROR');
+    await http().post('/v1/exercises').set(bearer()).send(body).expect(409);
+  });
+
+  it('vídeo externo só do YouTube ou do Vimeo', async () => {
+    const body = { name: 'Remada', muscleGroupKey: 'BACK', equipmentKey: 'MACHINE' };
+    await http()
+      .post('/v1/exercises')
+      .set(bearer())
+      .send({ ...body, videoUrl: 'https://exemplo.com/video.mp4' })
+      .expect(422);
+    await http()
+      .post('/v1/exercises')
+      .set(bearer())
+      .send({ ...body, videoUrl: 'https://www.youtube.com/watch?v=abc' })
+      .expect(201);
+  });
+
+  it('edita e arquiva o próprio; base responde 403', async () => {
+    const base = exercise('Supino reto');
+    library.exercises = [base];
+    const created = await http()
+      .post('/v1/exercises')
+      .set(bearer())
+      .send({ name: 'Meu supino', muscleGroupKey: 'CHEST', equipmentKey: 'BARBELL' })
+      .expect(201);
+    const id = created.body.data.id as string;
+
+    await http()
+      .patch(`/v1/exercises/${id}`)
+      .set(bearer())
+      .send({ name: 'Supino do João' })
+      .expect(200);
+    await http()
+      .patch(`/v1/exercises/${base.id}`)
+      .set(bearer())
+      .send({ name: 'Outro nome' })
+      .expect(403);
+    await http().delete(`/v1/exercises/${id}`).set(bearer()).expect(204);
+    await http().get(`/v1/exercises/${id}`).set(bearer()).expect(404);
+  });
 });

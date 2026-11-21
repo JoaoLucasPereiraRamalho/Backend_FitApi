@@ -506,6 +506,8 @@ A busca (`search`) compara o nome sem diferenciar maiúsculas (`ILIKE`). Com ~80
 
 **`POST /exercises`:** `name` (obrigatório, único por dono; duplicado devolve `409 EXERCISE_NAME_TAKEN`), `muscleGroupKey`, `equipmentKey`, `instructions` (lista de textos), `videoUrl` (YouTube ou Vimeo) e `mediaFileId` (opcional; veja o envio de arquivos na seção 9). Imagem ou vídeo: JPG, PNG ou MP4, até 10 MB.
 
+O corpo é estrito: campo desconhecido, como `badgeKey` (só exercício base tem, RN10), responde `422`. `mediaFileId` precisa ser um arquivo `EXERCISE_MEDIA` do próprio usuário já confirmado (`POST /files/{id}/complete`); senão, `422` no campo. Grupamento ou equipamento fora do catálogo também é `422` no campo. Aluno com treinador recebe `403` (ele usa os exercícios que o treinador prescreve); aluno autônomo cria os seus. `PATCH` aceita só os campos que mudam (`null` remove `videoUrl` ou `mediaFileId`); em exercício base responde `403 FORBIDDEN` (somente leitura) e em personalizado de outro dono, `404`. `DELETE` arquiva (exclusão lógica): o exercício some da biblioteca, mas as fichas antigas continuam apontando para ele.
+
 **Exclusão bloqueada:**
 
 ```json
