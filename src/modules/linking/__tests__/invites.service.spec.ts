@@ -46,6 +46,9 @@ function setup() {
   } as unknown as UnitOfWork;
   const config = loadConfig({
     DATABASE_URL: 'postgresql://localhost/x',
+    STORAGE_BUCKET: 'fittrack-teste',
+    STORAGE_ACCESS_KEY_ID: 'teste',
+    STORAGE_SECRET_ACCESS_KEY: 'teste-segredo',
     WEB_APP_URL: 'https://painel.fittrack.app',
     JWT_PRIVATE_KEY: generateKeyPairSync('ed25519')
       .privateKey.export({ type: 'pkcs8', format: 'pem' })

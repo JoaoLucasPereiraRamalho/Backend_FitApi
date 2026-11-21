@@ -7,6 +7,9 @@ import { SteppingClock } from './in-memory-identity.js';
 
 const config: AppConfig = loadConfig({
   DATABASE_URL: 'postgresql://localhost/fittrack_test',
+  STORAGE_BUCKET: 'fittrack-teste',
+  STORAGE_ACCESS_KEY_ID: 'teste',
+  STORAGE_SECRET_ACCESS_KEY: 'teste-segredo',
   JWT_PRIVATE_KEY: generateKeyPairSync('ed25519')
     .privateKey.export({ type: 'pkcs8', format: 'pem' })
     .toString(),

@@ -38,6 +38,18 @@ export const envSchema = z.object({
     .url({ protocol: /^https?$/ })
     .default('http://localhost:5173')
     .transform((value) => value.replace(/\/+$/, '')),
+  // Armazenamento S3-compatível (MinIO local, bucket em homologação). Os bytes nunca passam pela
+  // API: o cliente envia e baixa por URL assinada, então o endpoint precisa ser alcançável por ele.
+  STORAGE_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  STORAGE_REGION: z.string().min(1).default('us-east-1'),
+  STORAGE_BUCKET: z.string().min(3).max(63),
+  STORAGE_ACCESS_KEY_ID: z.string().min(1),
+  STORAGE_SECRET_ACCESS_KEY: z.string().min(1),
+  // MinIO exige o bucket no caminho (http://host/bucket/chave); no S3 da AWS pode ser false.
+  STORAGE_FORCE_PATH_STYLE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
 });
 
 export type Env = z.infer<typeof envSchema>;

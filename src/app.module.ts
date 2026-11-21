@@ -6,11 +6,13 @@ import { DatabaseModule, HealthController } from './platform/database/index.js';
 import { LoggingModule } from './platform/logging/index.js';
 import { MailModule } from './platform/mail/index.js';
 import { RateLimitGuard, RateLimitModule } from './platform/rate-limit/index.js';
+import { StorageModule } from './platform/storage/index.js';
 import { JwtAuthGuard, RolesGuard } from './shared-kernel/auth/index.js';
 import { HttpExceptionFilter } from './shared-kernel/errors/index.js';
 import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import { LinkingModule } from './modules/linking/index.js';
+import { FilesModule } from './modules/files/index.js';
 
 /**
  * Composição do processo api (HTTP + WebSocket). Os módulos de negócio entram aqui
@@ -25,8 +27,10 @@ import { LinkingModule } from './modules/linking/index.js';
     DatabaseModule,
     MailModule,
     RateLimitModule,
+    StorageModule,
     IdentityModule,
     LinkingModule,
+    FilesModule,
   ],
   controllers: [HealthController],
   providers: [

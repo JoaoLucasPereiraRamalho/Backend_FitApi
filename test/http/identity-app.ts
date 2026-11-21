@@ -6,6 +6,11 @@ import { InMemoryIdentity } from '../../src/modules/identity/__tests__/in-memory
 import { InMemoryInvites } from '../../src/modules/linking/__tests__/in-memory-invites.js';
 import { InvitesRepository } from '../../src/modules/linking/invites.repository.js';
 import { InMemoryLinks } from '../../src/modules/linking/__tests__/in-memory-links.js';
+import {
+  FakeObjectStorage,
+  InMemoryFiles,
+} from '../../src/modules/files/__tests__/in-memory-files.js';
+import { FilesRepository } from '../../src/modules/files/files.repository.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -25,10 +30,11 @@ import { APP_CONFIG, corsOptions, type AppConfig } from '../../src/platform/conf
 import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
 import { createFastifyAdapter } from '../../src/platform/logging/index.js';
 import { MAILER } from '../../src/platform/mail/index.js';
+import { OBJECT_STORAGE } from '../../src/platform/storage/index.js';
 import { setupDocs } from '../../src/platform/openapi/index.js';
 
 /**
- * Processo api com as tabelas de identity em memória e o mailer capturando as mensagens:
+ * Processo api com as tabelas em memória, o armazenamento falso e o mailer capturando as mensagens:
  * cobre rota, validação, filtro de erros e envelope sem PostgreSQL.
  */
 export async function startIdentityApi(
@@ -43,6 +49,8 @@ export async function startIdentityApi(
   const db = new InMemoryIdentity();
   const invites = new InMemoryInvites();
   const links = new InMemoryLinks();
+  const files = new InMemoryFiles();
+  const storage = new FakeObjectStorage();
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
     controllers: options.controllers ?? [],
@@ -71,6 +79,10 @@ export async function startIdentityApi(
     .useValue(links.repository)
     .overrideProvider(StudentProfilesRepository)
     .useValue(db.studentProfilesRepository)
+    .overrideProvider(FilesRepository)
+    .useValue(files.repository)
+    .overrideProvider(OBJECT_STORAGE)
+    .useValue(storage)
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
@@ -85,7 +97,7 @@ export async function startIdentityApi(
   if (options.docs) setupDocs(app);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
-  return { app, db, invites, links };
+  return { app, db, invites, links, files, storage };
 }
 
 /** Token do último link enviado com esse modelo. */

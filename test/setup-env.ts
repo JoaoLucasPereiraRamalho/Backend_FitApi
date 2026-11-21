@@ -10,5 +10,9 @@ Object.assign(process.env, {
   LOG_LEVEL: 'fatal',
   DATABASE_URL: 'postgresql://fittrack:fittrack@localhost:5432/fittrack_test',
   WEB_APP_URL: 'http://painel.teste',
+  STORAGE_ENDPOINT: 'http://armazenamento.teste',
+  STORAGE_BUCKET: 'fittrack-teste',
+  STORAGE_ACCESS_KEY_ID: 'teste',
+  STORAGE_SECRET_ACCESS_KEY: 'teste-segredo',
   JWT_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
 });

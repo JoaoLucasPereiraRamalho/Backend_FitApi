@@ -66,6 +66,8 @@ describe('contrato OpenAPI', () => {
         'GET /v1/invites',
         'POST /v1/auth/logout',
         'POST /v1/auth/logout-all',
+        'POST /v1/files/uploads',
+        'POST /v1/files/{fileId}/complete',
         'POST /v1/invites',
         'POST /v1/invites/accept',
       ].sort(),

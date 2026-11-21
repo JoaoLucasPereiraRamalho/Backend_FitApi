@@ -49,7 +49,13 @@ No Windows com WSL 2, ative a integração com a sua distribuição em Docker De
 | MinIO (S3)       | `http://localhost:9000` | `fittrack` / `fittrack-secret` |
 | Console do MinIO | `http://localhost:9001` | `fittrack` / `fittrack-secret` |
 
+Na primeira subida, o serviço `storage-init` cria os buckets `fittrack` (desenvolvimento) e `fittrack-test` (testes de integração).
+
 Os dados ficam nos volumes `postgres-data` e `storage-data`. `pnpm env:down` para os contêineres e mantém os dados; `docker compose down -v` apaga os volumes para recomeçar do zero.
+
+### Arquivos
+
+Os bytes nunca passam pela API. O cliente pede `POST /v1/files/uploads` (finalidade, nome, tipo e tamanho), envia com `PUT` na URL assinada (válida por 15 minutos e presa ao tipo e ao tamanho declarados) e confirma com `POST /v1/files/{id}/complete`; a API confere no armazenamento o tamanho e o tipo real, pelos primeiros bytes, e só então o arquivo fica `READY`. Conteúdo recusado é apagado na hora. As variáveis `STORAGE_*` estão no `.env.example`; o `STORAGE_ENDPOINT` precisa ser alcançável pelos clientes, porque é ele que aparece nas URLs assinadas.
 
 ### Banco de dados
 

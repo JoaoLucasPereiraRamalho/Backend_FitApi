@@ -10,4 +10,7 @@ export function fillToolingEnv(): void {
   process.env.JWT_PRIVATE_KEY ??= generateKeyPairSync('ed25519')
     .privateKey.export({ type: 'pkcs8', format: 'pem' })
     .toString();
+  process.env.STORAGE_BUCKET ??= 'openapi';
+  process.env.STORAGE_ACCESS_KEY_ID ??= 'openapi';
+  process.env.STORAGE_SECRET_ACCESS_KEY ??= 'openapi';
 }

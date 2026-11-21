@@ -22,6 +22,9 @@ export const REDACTED_PATHS: string[] = [
   '*.armCm',
   '*.thighCm',
   '*.text',
+  // URL assinada funciona como credencial temporária do objeto.
+  '*.uploadUrl',
+  '*.downloadUrl',
 ];
 
 export const REDACTION_CENSOR = '[REDACTED]';

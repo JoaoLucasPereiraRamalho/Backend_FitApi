@@ -406,6 +406,9 @@ export const TEST_WEB_APP_URL = 'http://painel.teste';
 /** Configuração dos testes de unidade, com chave de assinatura descartável. */
 export const TEST_CONFIG: AppConfig = loadConfig({
   DATABASE_URL: 'postgresql://localhost/fittrack_test',
+  STORAGE_BUCKET: 'fittrack-teste',
+  STORAGE_ACCESS_KEY_ID: 'teste',
+  STORAGE_SECRET_ACCESS_KEY: 'teste-segredo',
   WEB_APP_URL: TEST_WEB_APP_URL,
   JWT_PRIVATE_KEY: generateKeyPairSync('ed25519')
     .privateKey.export({ type: 'pkcs8', format: 'pem' })

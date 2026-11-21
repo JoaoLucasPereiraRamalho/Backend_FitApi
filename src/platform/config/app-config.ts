@@ -16,6 +16,14 @@ export interface AppConfig {
   };
   /** Painel web, sem barra final. */
   webAppUrl: string;
+  storage: {
+    endpoint: string | undefined;
+    region: string;
+    bucket: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    forcePathStyle: boolean;
+  };
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -49,5 +57,13 @@ export function loadConfig(source: Record<string, string | undefined>): AppConfi
       accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
     },
     webAppUrl: env.WEB_APP_URL,
+    storage: {
+      endpoint: env.STORAGE_ENDPOINT,
+      region: env.STORAGE_REGION,
+      bucket: env.STORAGE_BUCKET,
+      accessKeyId: env.STORAGE_ACCESS_KEY_ID,
+      secretAccessKey: env.STORAGE_SECRET_ACCESS_KEY,
+      forcePathStyle: env.STORAGE_FORCE_PATH_STYLE,
+    },
   };
 }

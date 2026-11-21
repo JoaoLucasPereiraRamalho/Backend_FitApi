@@ -8,6 +8,9 @@ const ed25519Pem = generateKeyPairSync('ed25519')
 const validEnv = {
   DATABASE_URL: 'postgresql://fittrack:fittrack@localhost:5432/fittrack',
   JWT_PRIVATE_KEY: ed25519Pem,
+  STORAGE_BUCKET: 'fittrack',
+  STORAGE_ACCESS_KEY_ID: 'chave',
+  STORAGE_SECRET_ACCESS_KEY: 'segredo',
 };
 
 describe('loadConfig', () => {
@@ -26,7 +29,23 @@ describe('loadConfig', () => {
         accessTokenTtlSeconds: 900,
       },
       webAppUrl: 'http://localhost:5173',
+      storage: {
+        endpoint: undefined,
+        region: 'us-east-1',
+        bucket: 'fittrack',
+        accessKeyId: 'chave',
+        secretAccessKey: 'segredo',
+        forcePathStyle: true,
+      },
     });
+  });
+
+  it('exige o bucket e as credenciais do armazenamento', () => {
+    const { STORAGE_BUCKET: _bucket, ...withoutBucket } = validEnv;
+    expect(() => loadConfig(withoutBucket)).toThrow(/STORAGE_BUCKET/);
+    expect(
+      loadConfig({ ...validEnv, STORAGE_FORCE_PATH_STYLE: 'false' }).storage.forcePathStyle,
+    ).toBe(false);
   });
 
   it('aceita a chave em uma linha só, com \\n literal', () => {
