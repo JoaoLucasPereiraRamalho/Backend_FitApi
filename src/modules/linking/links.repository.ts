@@ -41,4 +41,9 @@ export class LinksRepository {
     });
     return count === 1;
   }
+
+  /** Vínculos ativos do treinador (a carteira); usa o índice (trainer_id, status). */
+  listActiveByTrainer(tx: TransactionContext, trainerId: string): Promise<Link[]> {
+    return tx.link.findMany({ where: { trainerId, status: 'ACTIVE' } });
+  }
 }

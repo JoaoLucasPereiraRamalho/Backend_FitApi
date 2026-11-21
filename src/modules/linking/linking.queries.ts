@@ -21,6 +21,12 @@ export class LinkingQueries {
     return link?.startedAt ?? null;
   }
 
+  /** Alunos com vínculo ativo com o treinador e desde quando. */
+  async activeStudentsOf(trainerId: string): Promise<{ studentId: string; since: Date }[]> {
+    const links = await this.uow.run((tx) => this.links.listActiveByTrainer(tx, trainerId));
+    return links.map((link) => ({ studentId: link.studentId, since: link.startedAt }));
+  }
+
   /** Treinador com vínculo ativo com o aluno, ou `null` para aluno autônomo. */
   async activeTrainerOf(studentId: string): Promise<string | null> {
     const link = await this.uow.run((tx) => this.links.findActiveByStudent(tx, studentId));

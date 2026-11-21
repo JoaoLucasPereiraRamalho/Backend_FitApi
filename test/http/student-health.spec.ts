@@ -192,4 +192,28 @@ describe('dados de saúde do aluno (HTTP)', () => {
     await http().get(`/v1/students/${studentId}/notes`).set(bearer(studentToken)).expect(403);
     await http().get(`/v1/students/${studentId}`).set(bearer(studentToken)).expect(403);
   });
+
+  it('carteira: o treinador vê o aluno vinculado; outro treinador não; aluno não acessa', async () => {
+    const list = await http().get('/v1/students?sort=name').set(bearer(trainerToken)).expect(200);
+    expect(list.body.data).toEqual([
+      expect.objectContaining({ id: studentId, name: 'Ana Souza', status: 'ACTIVE' }),
+    ]);
+    expect(list.body.page).toMatchObject({ hasMore: false, nextCursor: null });
+
+    await http()
+      .post('/v1/auth/register/trainer')
+      .send({
+        name: 'Outro',
+        email: 'outro2@exemplo.com',
+        password: 'Senha1234',
+        timezone: 'America/Sao_Paulo',
+        cref: '111111-G/SP',
+        acceptedTerms: true,
+      })
+      .expect(201);
+    const other = await login('outro2@exemplo.com');
+    expect((await http().get('/v1/students').set(bearer(other)).expect(200)).body.data).toEqual([]);
+    await http().get('/v1/students').set(bearer(studentToken)).expect(403);
+    await http().get('/v1/students?sort=idade').set(bearer(trainerToken)).expect(422);
+  });
 });

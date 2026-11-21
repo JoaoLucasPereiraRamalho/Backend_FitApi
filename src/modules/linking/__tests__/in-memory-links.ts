@@ -31,6 +31,10 @@ export class InMemoryLinks {
             row.trainerId === trainerId && row.studentId === studentId && row.status === 'ACTIVE',
         ) ?? null,
       ),
+    listActiveByTrainer: (_tx: TransactionContext, trainerId: string): Promise<Link[]> =>
+      Promise.resolve(
+        this.rows.filter((row) => row.trainerId === trainerId && row.status === 'ACTIVE'),
+      ),
     end: (
       _tx: TransactionContext,
       id: string,

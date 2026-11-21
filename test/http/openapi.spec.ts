@@ -81,6 +81,7 @@ describe('contrato OpenAPI', () => {
         'GET /v1/students/{studentId}/body-measurements',
         'GET /v1/me/privacy/access-log',
         'GET /v1/students/{studentId}/anamnesis',
+        'GET /v1/students',
         'GET /v1/students/{studentId}',
         'GET /v1/students/{studentId}/notes',
         'POST /v1/students/{studentId}/notes',

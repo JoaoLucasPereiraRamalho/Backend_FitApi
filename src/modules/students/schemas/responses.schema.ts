@@ -61,3 +61,13 @@ export const studentOverviewResponse = z.object({
   activeMesocycle: z.null().meta({ description: 'Sprint 4 (prescrição)' }),
   lastSession: z.null().meta({ description: 'Sprint 5 (execução)' }),
 });
+
+export const studentListItemResponse = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  avatarUrl: z.url().nullable(),
+  goal: z.string().nullable(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).meta({ description: 'Provisório até a Sprint 6' }),
+  lastAccessAt: timestamp.nullable(),
+  linkedSince: timestamp,
+});

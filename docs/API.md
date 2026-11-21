@@ -401,6 +401,8 @@ Item de `GET /students` (lista paginada por cursor):
 }
 ```
 
+**Sprint 3 (provisório):** até a execução de treinos existir, o item de `GET /students` é `{ id, name, avatarUrl, goal, status, lastAccessAt, linkedSince }`; `status` é só `ACTIVE` ou `INACTIVE` (derivado do vínculo e do último acesso) e `sort` aceita `name` (padrão) e `lastAccessAt` (mais recente primeiro; quem nunca entrou fica no fim). A busca ignora maiúsculas e acentos. A lista junta vínculos e perfis pelas APIs públicas de `linking` e `identity` e pagina em memória, o que basta para carteiras de algumas centenas de alunos.
+
 `status` segue a ERS: `ACTIVE` treinou nos últimos 3 dias; `ALERT` de 4 a 6 dias sem treinar ou RPE 9 ou 10 recente (`statusReason`: `"HIGH_RPE"` ou `"NO_WORKOUT_4_6_DAYS"`); `INACTIVE` com 7 dias ou mais. O servidor calcula o status; o cliente só mostra cor e texto.
 
 `GET /students/{id}` (aba Visão Geral):

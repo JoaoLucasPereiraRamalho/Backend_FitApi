@@ -13,6 +13,8 @@ import { PrivacyController } from './privacy.controller.js';
 import { PrivacyService } from './privacy.service.js';
 import { StudentOverviewService } from './student-overview.service.js';
 import { StudentProfileController } from './student-profile.controller.js';
+import { StudentsListController } from './students-list.controller.js';
+import { StudentsListService } from './students-list.service.js';
 import { TrainerHealthController } from './trainer-health.controller.js';
 import { TrainerNotesRepository } from './trainer-notes.repository.js';
 import { TrainerNotesService } from './trainer-notes.service.js';
@@ -25,6 +27,7 @@ import { TrainerNotesService } from './trainer-notes.service.js';
     PrivacyController,
     BodyMeasurementsController,
     StudentProfileController,
+    StudentsListController,
   ],
   providers: [
     AnamnesisRepository,
@@ -37,6 +40,7 @@ import { TrainerNotesService } from './trainer-notes.service.js';
     StudentOverviewService,
     TrainerNotesRepository,
     TrainerNotesService,
+    StudentsListService,
   ],
 })
 export class StudentsModule {}
