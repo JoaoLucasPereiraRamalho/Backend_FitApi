@@ -313,7 +313,7 @@ Para aluno autônomo, `link` é `null`. Para treinador, `studentProfile` é `nul
 { "measuredAt": "2026-11-12T08:00:00Z", "weightKg": 82.4, "bodyFatPercent": 14.5, "waistCm": 84, "armCm": 38, "thighCm": 60 }
 ```
 
-Somente `measuredAt` e `weightKg` são obrigatórios. Resposta `201` com o registro criado (`id` mais os mesmos campos). Faixas válidas: peso 20 a 400 kg; gordura 2 a 70%.
+Somente `measuredAt` e `weightKg` são obrigatórios. Resposta `201` com o registro criado (`id` mais os mesmos campos). Faixas válidas: peso 20 a 400 kg; gordura 2 a 70%. `measuredAt` não pode estar no futuro (tolerância de 5 minutos para o relógio do aparelho). `GET /me/body-measurements` lista as do aluno, mais recentes primeiro, por cursor, com período opcional (`from`, `to`); `DELETE /me/body-measurements/{id}` apaga uma (de outro aluno é `404`). `GET /students/{id}/body-measurements` é a mesma lista para o treinador vinculado, e cada leitura entra no registro de acessos do aluno (`resource: "BODY_MEASUREMENTS"`).
 
 ### `GET /config`
 

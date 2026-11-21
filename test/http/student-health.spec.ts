@@ -129,4 +129,39 @@ describe('dados de saúde do aluno (HTTP)', () => {
 
     await http().get(`/v1/students/${studentId}/anamnesis`).set(bearer(other)).expect(404);
   });
+
+  it('medidas: registra, lista e o treinador vinculado lê', async () => {
+    const created = await http()
+      .post('/v1/me/body-measurements')
+      .set(bearer(studentToken))
+      .send({ measuredAt: '2026-11-01T08:00:00Z', weightKg: 82.4, bodyFatPercent: 14.5 })
+      .expect(201);
+    expect(created.body.data).toMatchObject({ weightKg: 82.4, bodyFatPercent: 14.5 });
+
+    const mine = await http().get('/v1/me/body-measurements').set(bearer(studentToken)).expect(200);
+    expect(mine.body.data).toHaveLength(1);
+    const forTrainer = await http()
+      .get(`/v1/students/${studentId}/body-measurements`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    expect(forTrainer.body.data[0].weightKg).toBe(82.4);
+    await http()
+      .delete(`/v1/me/body-measurements/${created.body.data.id as string}`)
+      .set(bearer(studentToken))
+      .expect(204);
+  });
+
+  it('medidas: faixas válidas (peso 20 a 400 kg) e só o aluno registra', async () => {
+    const invalid = await http()
+      .post('/v1/me/body-measurements')
+      .set(bearer(studentToken))
+      .send({ measuredAt: '2026-11-01T08:00:00Z', weightKg: 500 })
+      .expect(422);
+    expect(invalid.body.error.details[0].field).toBe('weightKg');
+    await http()
+      .post('/v1/me/body-measurements')
+      .set(bearer(trainerToken))
+      .send({ measuredAt: '2026-11-01T08:00:00Z', weightKg: 80 })
+      .expect(403);
+  });
 });

@@ -24,3 +24,13 @@ export const accessLogItemResponse = z.object({
   resource: z.enum(['ANAMNESIS', 'BODY_MEASUREMENTS', 'STUDENT_ATTACHMENT']),
   readAt: timestamp,
 });
+
+export const bodyMeasurementResponse = z.object({
+  id: z.uuid(),
+  measuredAt: timestamp,
+  weightKg: z.number(),
+  bodyFatPercent: z.number().nullable(),
+  waistCm: z.number().nullable(),
+  armCm: z.number().nullable(),
+  thighCm: z.number().nullable(),
+});

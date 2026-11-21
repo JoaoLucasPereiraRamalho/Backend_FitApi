@@ -1,6 +1,11 @@
-import type { HealthDataAccess, Prisma } from '../../../generated/prisma/client.js';
+import {
+  Prisma,
+  type BodyMeasurement,
+  type HealthDataAccess,
+} from '../../../generated/prisma/client.js';
 import type { TransactionContext } from '../../../platform/database/index.js';
 import type { StoredAnamnesisVersion } from '../anamnesis.repository.js';
+import type { NewBodyMeasurement } from '../body-measurements.repository.js';
 import type { NewHealthDataAccess } from '../health-data-access.repository.js';
 
 interface AnamnesisRow {
@@ -13,6 +18,56 @@ interface AnamnesisRow {
 export class InMemoryStudents {
   anamneses: AnamnesisRow[] = [];
   accesses: HealthDataAccess[] = [];
+  measurements: BodyMeasurement[] = [];
+
+  readonly bodyMeasurementsRepository = {
+    create: (_tx: TransactionContext, input: NewBodyMeasurement): Promise<BodyMeasurement> => {
+      const decimal = (value: number | null) => (value === null ? null : new Prisma.Decimal(value));
+      const row: BodyMeasurement = {
+        ...input,
+        weightKg: new Prisma.Decimal(input.weightKg),
+        bodyFatPercent: decimal(input.bodyFatPercent),
+        waistCm: decimal(input.waistCm),
+        armCm: decimal(input.armCm),
+        thighCm: decimal(input.thighCm),
+      };
+      this.measurements.push(row);
+      return Promise.resolve(row);
+    },
+    list: (
+      _tx: TransactionContext,
+      studentId: string,
+      options: { from?: Date; to?: Date; after?: { measuredAt: Date; id: string }; limit: number },
+    ): Promise<BodyMeasurement[]> =>
+      Promise.resolve(
+        this.measurements
+          .filter((row) => row.studentId === studentId)
+          .filter((row) => !options.from || row.measuredAt >= options.from)
+          .filter((row) => !options.to || row.measuredAt <= options.to)
+          .sort((a, b) => b.measuredAt.getTime() - a.measuredAt.getTime() || (a.id < b.id ? 1 : -1))
+          .filter(
+            (row) =>
+              !options.after ||
+              row.measuredAt < options.after.measuredAt ||
+              (row.measuredAt.getTime() === options.after.measuredAt.getTime() &&
+                row.id < options.after.id),
+          )
+          .slice(0, options.limit + 1),
+      ),
+    findLatest: (_tx: TransactionContext, studentId: string) =>
+      Promise.resolve(
+        this.measurements
+          .filter((row) => row.studentId === studentId)
+          .sort((a, b) => b.measuredAt.getTime() - a.measuredAt.getTime())[0] ?? null,
+      ),
+    deleteOwned: (_tx: TransactionContext, id: string, studentId: string): Promise<boolean> => {
+      const before = this.measurements.length;
+      this.measurements = this.measurements.filter(
+        (row) => !(row.id === id && row.studentId === studentId),
+      );
+      return Promise.resolve(this.measurements.length < before);
+    },
+  };
 
   readonly healthDataAccessRepository = {
     record: (_tx: TransactionContext, entry: NewHealthDataAccess): Promise<void> => {
