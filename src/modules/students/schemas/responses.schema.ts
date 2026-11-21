@@ -1,0 +1,19 @@
+import { z } from 'zod';
+import { anamnesisContentSchema } from './anamnesis.schema.js';
+
+// Formato das respostas de students, para o OpenAPI. A forma real sai dos mappers.
+
+const timestamp = z.iso.datetime();
+
+export const userSummaryResponse = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  role: z.enum(['TRAINER', 'STUDENT']),
+});
+
+export const anamnesisResponse = anamnesisContentSchema.extend({
+  version: z.number().int().meta({ description: 'Cada salvamento cria uma versão nova' }),
+  updatedAt: timestamp,
+  updatedBy: userSummaryResponse,
+  painAlerts: z.array(z.string()).meta({ description: 'Dores atuais, para o destaque' }),
+});

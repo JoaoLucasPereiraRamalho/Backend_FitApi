@@ -135,6 +135,12 @@ export class InMemoryIdentity implements Tables {
       Promise.resolve(this.users.find((row) => row.email === email) ?? null),
     findById: (_tx: TransactionContext, id: string): Promise<User | null> =>
       Promise.resolve(this.users.find((row) => row.id === id) ?? null),
+    findSummaries: (_tx: TransactionContext, ids: string[]) =>
+      Promise.resolve(
+        this.users
+          .filter((row) => ids.includes(row.id))
+          .map(({ id, name, role, deletedAt }) => ({ id, name, role, deletedAt })),
+      ),
     findTrainerCard: (_tx: TransactionContext, id: string): Promise<TrainerCard | null> => {
       const user = this.users.find(
         (row) => row.id === id && row.role === 'TRAINER' && !row.deletedAt,
@@ -234,6 +240,12 @@ export class InMemoryIdentity implements Tables {
     createMany: (_tx: TransactionContext, consents: NewConsent[]): Promise<void> => {
       this.consentRows.push(...consents);
       return Promise.resolve();
+    },
+    findActive: (_tx: TransactionContext, userId: string, type: NewConsent['type']) => {
+      const row = [...this.consentRows]
+        .reverse()
+        .find((consent) => consent.userId === userId && consent.type === type);
+      return Promise.resolve(row ? { ...row, revokedAt: null } : null);
     },
   };
 

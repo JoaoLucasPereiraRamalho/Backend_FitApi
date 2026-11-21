@@ -464,6 +464,10 @@ Dados de saúde sensíveis: acesso apenas ao aluno e ao treinador vinculado (RNF
 
 `currentPains` alimenta o destaque no topo da aba e no construtor de fichas (campo `painAlerts` na visão geral e em `GET /students/{id}/anamnesis`).
 
+Além dos campos acima, `health` traz `injuries` (lesões), `medications` (medicamentos) e `restrictions` (restrições), pedidos pela ERS; `currentPains[].severity` vai de 0 a 10. Tudo é opcional por dentro, para o aluno salvar aos poucos (listas vazias e `null` quando faltam). A resposta inclui `version` (cada `PUT` cria a seguinte; nenhuma versão é alterada) e `painAlerts`. Antes de preencher, `GET /me/anamnesis` responde `{ "data": null }`.
+
+**Consentimento de dados de saúde (LGPD, art. 11):** o primeiro `PUT /me/anamnesis` exige `"acceptedHealthDataTerms": true`, que registra o consentimento `HEALTH_DATA` na versão vigente da política de privacidade (`privacyPolicyVersion`) na mesma transação da anamnese. Sem consentimento ativo e sem o aceite, a resposta é `422` no campo `acceptedHealthDataTerms`.
+
 ## 5. Biblioteca de exercícios e prescrição de treinos
 
 Módulos **Biblioteca** e **Prescrição**. Requisitos: RF-W04 a RF-W09, RF-M04, RF-M09, RF-M10, RF-M13, RN04, RN05, RN10.

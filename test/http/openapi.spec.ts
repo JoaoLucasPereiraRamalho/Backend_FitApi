@@ -74,6 +74,8 @@ describe('contrato OpenAPI', () => {
         'PUT /v1/exercises/{exerciseId}/alternatives',
         'GET /v1/files/{fileId}/download-url',
         'GET /v1/invites',
+        'GET /v1/me/anamnesis',
+        'PUT /v1/me/anamnesis',
         'POST /v1/auth/logout',
         'POST /v1/auth/logout-all',
         'POST /v1/files/uploads',

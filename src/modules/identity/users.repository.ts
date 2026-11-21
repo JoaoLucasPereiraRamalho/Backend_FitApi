@@ -29,6 +29,17 @@ export class UsersRepository {
     return tx.user.findUnique({ where: { email } });
   }
 
+  /** Nome e papel para exibição (quem leu, quem editou); excluídos aparecem como removidos. */
+  findSummaries(
+    tx: TransactionContext,
+    ids: string[],
+  ): Promise<Pick<User, 'id' | 'name' | 'role' | 'deletedAt'>[]> {
+    return tx.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true, role: true, deletedAt: true },
+    });
+  }
+
   findById(tx: TransactionContext, id: string): Promise<User | null> {
     return tx.user.findUnique({ where: { id } });
   }
