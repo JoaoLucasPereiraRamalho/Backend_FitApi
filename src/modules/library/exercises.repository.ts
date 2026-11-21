@@ -149,4 +149,44 @@ export class ExercisesRepository {
   async archive(tx: TransactionContext, id: string, now: Date): Promise<void> {
     await tx.exercise.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: now } });
   }
+
+  /** Exercícios visíveis a quem consulta (base ou do próprio dono), dentre os ids informados. */
+  findVisibleByIds(
+    tx: TransactionContext,
+    ids: string[],
+    viewerId: string,
+  ): Promise<ExerciseRow[]> {
+    return tx.exercise.findMany({
+      where: { id: { in: ids }, deletedAt: null, OR: [{ ownerId: null }, { ownerId: viewerId }] },
+      include: withCatalogs,
+    });
+  }
+
+  /**
+   * Troca a lista de alternativas aprovadas por esse treinador (as da base ficam). A ordem é a
+   * da lista: as linhas recebem ids em sequência (UUID v7) e o mesmo instante.
+   */
+  async replaceAlternatives(
+    tx: TransactionContext,
+    input: {
+      exerciseId: string;
+      approvedById: string;
+      alternatives: { id: string; alternativeId: string }[];
+      now: Date;
+    },
+  ): Promise<void> {
+    await tx.exerciseAlternative.deleteMany({
+      where: { exerciseId: input.exerciseId, approvedById: input.approvedById },
+    });
+    if (input.alternatives.length === 0) return;
+    await tx.exerciseAlternative.createMany({
+      data: input.alternatives.map(({ id, alternativeId }) => ({
+        id,
+        exerciseId: input.exerciseId,
+        alternativeId,
+        approvedById: input.approvedById,
+        createdAt: input.now,
+      })),
+    });
+  }
 }

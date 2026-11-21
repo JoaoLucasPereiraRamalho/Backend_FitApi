@@ -508,6 +508,8 @@ A busca (`search`) compara o nome sem diferenciar maiúsculas (`ILIKE`). Com ~80
 
 O corpo é estrito: campo desconhecido, como `badgeKey` (só exercício base tem, RN10), responde `422`. `mediaFileId` precisa ser um arquivo `EXERCISE_MEDIA` do próprio usuário já confirmado (`POST /files/{id}/complete`); senão, `422` no campo. Grupamento ou equipamento fora do catálogo também é `422` no campo. Aluno com treinador recebe `403` (ele usa os exercícios que o treinador prescreve); aluno autônomo cria os seus. `PATCH` aceita só os campos que mudam (`null` remove `videoUrl` ou `mediaFileId`); em exercício base responde `403 FORBIDDEN` (somente leitura) e em personalizado de outro dono, `404`. `DELETE` arquiva (exclusão lógica): o exercício some da biblioteca, mas as fichas antigas continuam apontando para ele.
 
+**`PUT /exercises/{id}/alternatives`:** `{ "exerciseIds": [...] }`, lista ordenada (até 10, sem repetição) que substitui as alternativas aprovadas por esse treinador; as da base continuam. O exercício e cada alternativa precisam ser visíveis ao treinador (base ou dele): alvo invisível é `404`; alternativa invisível ou o próprio exercício na lista é `422` no item (`exerciseIds[1]`). Responde as alternativas do treinador na ordem enviada.
+
 **Exclusão bloqueada:**
 
 ```json

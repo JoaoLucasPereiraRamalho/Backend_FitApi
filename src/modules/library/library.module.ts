@@ -3,6 +3,7 @@ import { FilesModule } from '../files/index.js';
 import { CatalogController } from './catalog.controller.js';
 import { CatalogRepository } from './catalog.repository.js';
 import { CatalogService } from './catalog.service.js';
+import { ExerciseAlternativesService } from './exercise-alternatives.service.js';
 import { ExerciseAuthoringService } from './exercise-authoring.service.js';
 import { ExercisesController } from './exercises.controller.js';
 import { ExercisesRepository } from './exercises.repository.js';
@@ -18,6 +19,7 @@ import { ExercisesService } from './exercises.service.js';
     ExercisesRepository,
     ExercisesService,
     ExerciseAuthoringService,
+    ExerciseAlternativesService,
   ],
 })
 export class LibraryModule {}

@@ -28,3 +28,5 @@ export const exerciseResponse = exerciseSummaryResponse.extend({
 export const exerciseDetailResponse = exerciseResponse.extend({
   alternatives: z.array(exerciseSummaryResponse),
 });
+
+export const alternativesResponse = z.array(exerciseSummaryResponse);

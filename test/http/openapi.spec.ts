@@ -70,6 +70,8 @@ describe('contrato OpenAPI', () => {
         'GET /v1/catalog/muscle-groups',
         'GET /v1/exercises',
         'GET /v1/exercises/{exerciseId}',
+        'GET /v1/exercises/{exerciseId}/alternatives',
+        'PUT /v1/exercises/{exerciseId}/alternatives',
         'GET /v1/files/{fileId}/download-url',
         'GET /v1/invites',
         'POST /v1/auth/logout',

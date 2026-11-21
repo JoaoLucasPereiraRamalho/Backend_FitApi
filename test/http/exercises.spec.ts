@@ -138,4 +138,27 @@ describe('biblioteca (HTTP)', () => {
     await http().delete(`/v1/exercises/${id}`).set(bearer()).expect(204);
     await http().get(`/v1/exercises/${id}`).set(bearer()).expect(404);
   });
+
+  it('define e lê as alternativas; repetir id na lista é 422', async () => {
+    const bench = exercise('Supino reto');
+    const dumbbell = exercise('Supino com halteres');
+    library.exercises = [bench, dumbbell];
+
+    const put = await http()
+      .put(`/v1/exercises/${bench.id}/alternatives`)
+      .set(bearer())
+      .send({ exerciseIds: [dumbbell.id] })
+      .expect(200);
+    expect(put.body.data).toEqual([expect.objectContaining({ id: dumbbell.id })]);
+    const get = await http()
+      .get(`/v1/exercises/${bench.id}/alternatives`)
+      .set(bearer())
+      .expect(200);
+    expect(get.body.data).toHaveLength(1);
+    await http()
+      .put(`/v1/exercises/${bench.id}/alternatives`)
+      .set(bearer())
+      .send({ exerciseIds: [dumbbell.id, dumbbell.id] })
+      .expect(422);
+  });
 });

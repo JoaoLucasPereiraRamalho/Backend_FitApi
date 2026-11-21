@@ -8,10 +8,11 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, type AuthenticatedUser } from '../../shared-kernel/auth/index.js';
+import { CurrentUser, Roles, type AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import {
   ApiData,
   ApiErrors,
@@ -23,19 +24,30 @@ import {
   ZodValidationPipe,
   type PageEnvelope,
 } from '../../shared-kernel/http/index.js';
-import type { ExerciseDetailResponse, ExerciseResponse } from './exercise.mapper.js';
+import type {
+  ExerciseDetailResponse,
+  ExerciseResponse,
+  ExerciseSummary,
+} from './exercise.mapper.js';
+import { ExerciseAlternativesService } from './exercise-alternatives.service.js';
 import { ExerciseAuthoringService } from './exercise-authoring.service.js';
 import { ExercisesService } from './exercises.service.js';
 import {
   createExerciseSchema,
   exerciseIdSchema,
   listExercisesQuerySchema,
+  setAlternativesSchema,
   updateExerciseSchema,
   type CreateExerciseInput,
   type ListExercisesQuery,
+  type SetAlternativesInput,
   type UpdateExerciseInput,
 } from './schemas/exercises.schema.js';
-import { exerciseDetailResponse, exerciseResponse } from './schemas/responses.schema.js';
+import {
+  alternativesResponse,
+  exerciseDetailResponse,
+  exerciseResponse,
+} from './schemas/responses.schema.js';
 
 @ApiTags('library')
 @Controller('exercises')
@@ -43,6 +55,7 @@ export class ExercisesController {
   constructor(
     private readonly exercises: ExercisesService,
     private readonly authoring: ExerciseAuthoringService,
+    private readonly alternatives: ExerciseAlternativesService,
   ) {}
 
   /** GET /v1/exercises — base e próprios, por nome, com busca e filtros. */
@@ -111,5 +124,34 @@ export class ExercisesController {
     @Param('exerciseId', new ZodValidationPipe(exerciseIdSchema)) exerciseId: string,
   ): Promise<void> {
     await this.authoring.archive(user, exerciseId);
+  }
+
+  /** GET /v1/exercises/:exerciseId/alternatives — da base e as aprovadas pelo treinador. */
+  @ApiOperation({ summary: 'Alternativas pré-aprovadas do exercício' })
+  @ApiZodParam('exerciseId', exerciseIdSchema)
+  @ApiData(200, 'Alternativas, na ordem definida', alternativesResponse)
+  @ApiErrors('NOT_FOUND')
+  @Get(':exerciseId/alternatives')
+  listAlternatives(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('exerciseId', new ZodValidationPipe(exerciseIdSchema)) exerciseId: string,
+  ): Promise<ExerciseSummary[]> {
+    return this.alternatives.list(user, exerciseId);
+  }
+
+  /** PUT /v1/exercises/:exerciseId/alternatives — troca as alternativas aprovadas pelo treinador. */
+  @ApiOperation({ summary: 'Define as alternativas aprovadas pelo treinador (lista ordenada)' })
+  @ApiZodParam('exerciseId', exerciseIdSchema)
+  @ApiZodBody(setAlternativesSchema)
+  @ApiData(200, 'Alternativas do treinador, na ordem enviada', alternativesResponse)
+  @ApiErrors('NOT_FOUND')
+  @Roles('TRAINER')
+  @Put(':exerciseId/alternatives')
+  replaceAlternatives(
+    @CurrentUser() trainer: AuthenticatedUser,
+    @Param('exerciseId', new ZodValidationPipe(exerciseIdSchema)) exerciseId: string,
+    @Body(new ZodValidationPipe(setAlternativesSchema)) body: SetAlternativesInput,
+  ): Promise<ExerciseSummary[]> {
+    return this.alternatives.replace(trainer, exerciseId, body.exerciseIds);
   }
 }

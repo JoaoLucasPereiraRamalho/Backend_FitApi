@@ -130,6 +130,39 @@ export class InMemoryLibrary {
       this.exercises[index] = next;
       return Promise.resolve(next);
     },
+    findVisibleByIds: (_tx: TransactionContext, ids: string[], viewerId: string) =>
+      Promise.resolve(
+        this.exercises.filter(
+          (row) =>
+            ids.includes(row.id) &&
+            row.deletedAt === null &&
+            (row.ownerId === null || row.ownerId === viewerId),
+        ),
+      ),
+    replaceAlternatives: (
+      _tx: TransactionContext,
+      input: {
+        exerciseId: string;
+        approvedById: string;
+        alternatives: { id: string; alternativeId: string }[];
+        now: Date;
+      },
+    ): Promise<void> => {
+      this.alternatives = this.alternatives.filter(
+        (link) =>
+          !(link.exerciseId === input.exerciseId && link.approvedById === input.approvedById),
+      );
+      for (const { id, alternativeId } of input.alternatives) {
+        this.alternatives.push({
+          id,
+          exerciseId: input.exerciseId,
+          alternativeId,
+          approvedById: input.approvedById,
+          createdAt: input.now,
+        });
+      }
+      return Promise.resolve();
+    },
     archive: (_tx: TransactionContext, id: string, now: Date): Promise<void> => {
       const row = this.exercises.find((item) => item.id === id && item.deletedAt === null);
       if (row) row.deletedAt = now;

@@ -131,4 +131,38 @@ describe('listagem de exercícios (PostgreSQL)', () => {
     expect(await prisma.exercise.findUnique({ where: { id } })).toMatchObject({ deletedAt: NOW });
     expect((await list(trainerA)).map((row) => row.id)).not.toContain(id);
   });
+
+  it('troca as alternativas do treinador na ordem enviada, sem mexer nas da base', async () => {
+    const [target, first, second, baseAlt] = await Promise.all([
+      createExercise('Alvo'),
+      createExercise('Primeira'),
+      createExercise('Segunda'),
+      createExercise('Da base'),
+    ]);
+    await prisma.exerciseAlternative.create({
+      data: { id: ids.next(), exerciseId: target, alternativeId: baseAlt, createdAt: NOW },
+    });
+    const replace = (alternatives: string[]) =>
+      prisma.$transaction((tx) =>
+        repository.replaceAlternatives(tx, {
+          exerciseId: target,
+          approvedById: trainerA,
+          alternatives: alternatives.map((alternativeId) => ({ id: ids.next(), alternativeId })),
+          now: NOW,
+        }),
+      );
+
+    await replace([second, first]);
+    await replace([second, first]);
+    const mine = await prisma.$transaction((tx) =>
+      repository.findAlternatives(tx, target, [trainerA]),
+    );
+    const all = await prisma.$transaction((tx) =>
+      repository.findAlternatives(tx, target, [null, trainerA]),
+    );
+
+    expect(mine.map((row) => row.id)).toEqual([second, first]);
+    expect(all).toHaveLength(3);
+    await prisma.exerciseAlternative.deleteMany({ where: { exerciseId: target } });
+  });
 });

@@ -60,3 +60,13 @@ export const updateExerciseSchema = z
 
 export type CreateExerciseInput = z.infer<typeof createExerciseSchema>;
 export type UpdateExerciseInput = z.infer<typeof updateExerciseSchema>;
+
+/** PUT /exercises/:id/alternatives: lista ordenada, sem repetição. */
+export const setAlternativesSchema = z.object({
+  exerciseIds: z
+    .array(z.uuid())
+    .max(10)
+    .refine((ids) => new Set(ids).size === ids.length, 'Não repita exercícios na lista.'),
+});
+
+export type SetAlternativesInput = z.infer<typeof setAlternativesSchema>;
