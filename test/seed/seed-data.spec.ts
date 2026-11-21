@@ -1,4 +1,5 @@
 import { BADGES, STRENGTH_EXERCISE_KEYS } from '../../prisma/seed/badges.js';
+import { exerciseSeedListSchema, loadExerciseSeed } from '../../prisma/seed/exercises.js';
 import { EQUIPMENT, MUSCLE_GROUPS } from '../../prisma/seed/catalogs.js';
 import { SYSTEM_SETTINGS_SEED } from '../../prisma/seed/system-settings.js';
 
@@ -106,5 +107,43 @@ describe('dados do seed', () => {
   it('traz as versões vigentes dos termos de uso e da política de privacidade', () => {
     expect(SYSTEM_SETTINGS_SEED.termsOfUseVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(SYSTEM_SETTINGS_SEED.privacyPolicyVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  describe('exercícios base', () => {
+    const exercises = loadExerciseSeed();
+
+    it('o JSON passa no schema: ~80 exercícios, sem chave nem nome repetidos', () => {
+      expect(exercises).toHaveLength(80);
+    });
+
+    it('cobre todos os grupamentos do catálogo', () => {
+      const groups = new Set(exercises.map((exercise) => exercise.muscleGroup));
+      expect([...groups].sort()).toEqual(MUSCLE_GROUPS.map((group) => group.key).sort());
+    });
+
+    it('cada badge de força tem exatamente um exercício base com o badgeKey', () => {
+      const badgeKeys = exercises.flatMap((exercise) => exercise.badgeKey ?? []);
+      expect(badgeKeys.sort()).toEqual([...STRENGTH_EXERCISE_KEYS].sort());
+    });
+
+    it('recusa nome repetido, badgeKey fora do catálogo e alternativa inexistente', () => {
+      const item = {
+        key: 'SUPINO',
+        name: 'Supino',
+        muscleGroup: 'CHEST',
+        equipment: 'BARBELL',
+        instructions: ['Desça e suba a barra.'],
+      };
+      expect(
+        exerciseSeedListSchema.safeParse([item, { ...item, key: 'OUTRO', name: 'SUPINO' }]).success,
+      ).toBe(false);
+      expect(exerciseSeedListSchema.safeParse([{ ...item, badgeKey: 'CURL' }]).success).toBe(false);
+      expect(exerciseSeedListSchema.safeParse([{ ...item, alternatives: ['NADA'] }]).success).toBe(
+        false,
+      );
+      expect(exerciseSeedListSchema.safeParse([{ ...item, badgeKey: 'BENCH_PRESS' }]).success).toBe(
+        true,
+      );
+    });
   });
 });

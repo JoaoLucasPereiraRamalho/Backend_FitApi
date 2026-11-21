@@ -1,0 +1,962 @@
+[
+  {
+    "key": "BENCH_PRESS_BARBELL",
+    "name": "Supino reto com barra",
+    "muscleGroup": "CHEST",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Deite no banco com os pés firmes no chão e as escápulas retraídas.",
+      "Desça a barra controlando até tocar o meio do peito.",
+      "Empurre a barra de volta em linha reta até estender os cotovelos."
+    ],
+    "badgeKey": "BENCH_PRESS",
+    "alternatives": ["BENCH_PRESS_DUMBBELL", "CHEST_PRESS_MACHINE", "PUSH_UP"]
+  },
+  {
+    "key": "BENCH_PRESS_DUMBBELL",
+    "name": "Supino reto com halteres",
+    "muscleGroup": "CHEST",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Deite no banco com um halter em cada mão, na linha do peito.",
+      "Desça os halteres abrindo os cotovelos a cerca de 45 graus.",
+      "Empurre para cima aproximando os halteres no alto."
+    ],
+    "alternatives": ["BENCH_PRESS_BARBELL", "CHEST_PRESS_MACHINE"]
+  },
+  {
+    "key": "INCLINE_BENCH_PRESS_BARBELL",
+    "name": "Supino inclinado com barra",
+    "muscleGroup": "CHEST",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Ajuste o banco entre 30 e 45 graus e deite com as escápulas retraídas.",
+      "Desça a barra até a parte alta do peito.",
+      "Empurre até estender os cotovelos sem tirar o quadril do banco."
+    ],
+    "alternatives": ["INCLINE_BENCH_PRESS_DUMBBELL", "SMITH_INCLINE_PRESS"]
+  },
+  {
+    "key": "INCLINE_BENCH_PRESS_DUMBBELL",
+    "name": "Supino inclinado com halteres",
+    "muscleGroup": "CHEST",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Com o banco inclinado, segure os halteres na linha da parte alta do peito.",
+      "Desça com controle até sentir o alongamento do peito.",
+      "Empurre para cima aproximando os halteres."
+    ],
+    "alternatives": ["INCLINE_BENCH_PRESS_BARBELL"]
+  },
+  {
+    "key": "CHEST_PRESS_MACHINE",
+    "name": "Supino na máquina",
+    "muscleGroup": "CHEST",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Ajuste o banco para as pegadas ficarem na linha do peito.",
+      "Empurre as alavancas à frente sem travar os cotovelos.",
+      "Volte devagar até sentir o alongamento do peito."
+    ],
+    "alternatives": ["BENCH_PRESS_BARBELL", "BENCH_PRESS_DUMBBELL"]
+  },
+  {
+    "key": "DUMBBELL_FLY",
+    "name": "Crucifixo com halteres",
+    "muscleGroup": "CHEST",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Deite no banco com os halteres acima do peito e os cotovelos levemente flexionados.",
+      "Abra os braços em arco até a linha do peito.",
+      "Feche os braços pelo mesmo arco, contraindo o peito."
+    ],
+    "alternatives": ["PEC_DECK", "CABLE_CROSSOVER"]
+  },
+  {
+    "key": "PEC_DECK",
+    "name": "Crucifixo na máquina (voador)",
+    "muscleGroup": "CHEST",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Sente com as costas apoiadas e os braços na altura do peito.",
+      "Feche os braços à frente contraindo o peito.",
+      "Volte devagar sem deixar o peso bater."
+    ],
+    "alternatives": ["DUMBBELL_FLY", "CABLE_CROSSOVER"]
+  },
+  {
+    "key": "CABLE_CROSSOVER",
+    "name": "Crossover na polia",
+    "muscleGroup": "CHEST",
+    "equipment": "CABLE",
+    "instructions": [
+      "Fique entre as polias altas com um passo à frente e o tronco levemente inclinado.",
+      "Traga as mãos para baixo e à frente até se cruzarem.",
+      "Volte abrindo os braços com controle."
+    ],
+    "alternatives": ["PEC_DECK", "DUMBBELL_FLY"]
+  },
+  {
+    "key": "PUSH_UP",
+    "name": "Flexão de braço",
+    "muscleGroup": "CHEST",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Apoie as mãos um pouco além da largura dos ombros, com o corpo alinhado.",
+      "Desça o peito até perto do chão mantendo o abdômen firme.",
+      "Empurre o chão até estender os cotovelos."
+    ],
+    "alternatives": ["BENCH_PRESS_BARBELL", "CHEST_PRESS_MACHINE"]
+  },
+  {
+    "key": "SMITH_INCLINE_PRESS",
+    "name": "Supino inclinado no smith",
+    "muscleGroup": "CHEST",
+    "equipment": "SMITH",
+    "instructions": [
+      "Ajuste o banco inclinado sob a barra do smith.",
+      "Destrave a barra e desça até a parte alta do peito.",
+      "Empurre até estender os cotovelos e trave a barra ao terminar."
+    ],
+    "alternatives": ["INCLINE_BENCH_PRESS_BARBELL"]
+  },
+  {
+    "key": "DEADLIFT",
+    "name": "Levantamento terra",
+    "muscleGroup": "BACK",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Fique com a barra sobre o meio dos pés e segure logo fora dos joelhos.",
+      "Com a coluna neutra, empurre o chão e estenda quadril e joelhos juntos.",
+      "Volte a barra ao chão levando o quadril para trás."
+    ],
+    "badgeKey": "DEADLIFT",
+    "alternatives": ["ROMANIAN_DEADLIFT"]
+  },
+  {
+    "key": "BENT_OVER_ROW_BARBELL",
+    "name": "Remada curvada com barra",
+    "muscleGroup": "BACK",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Incline o tronco à frente com a coluna neutra e os joelhos levemente flexionados.",
+      "Puxe a barra até a parte baixa do abdômen.",
+      "Desça a barra com controle até estender os braços."
+    ],
+    "alternatives": ["ONE_ARM_DUMBBELL_ROW", "SEATED_CABLE_ROW"]
+  },
+  {
+    "key": "ONE_ARM_DUMBBELL_ROW",
+    "name": "Remada unilateral com halter",
+    "muscleGroup": "BACK",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Apoie o joelho e a mão do mesmo lado no banco.",
+      "Puxe o halter em direção ao quadril.",
+      "Desça até estender o braço sem girar o tronco."
+    ],
+    "alternatives": ["BENT_OVER_ROW_BARBELL", "SEATED_CABLE_ROW"]
+  },
+  {
+    "key": "LAT_PULLDOWN",
+    "name": "Puxada frontal",
+    "muscleGroup": "BACK",
+    "equipment": "CABLE",
+    "instructions": [
+      "Sente com as coxas presas e segure a barra um pouco além dos ombros.",
+      "Puxe a barra até a parte alta do peito, levando os cotovelos para baixo.",
+      "Volte até estender os braços sem soltar os ombros."
+    ],
+    "alternatives": ["PULL_UP", "CLOSE_GRIP_PULLDOWN"]
+  },
+  {
+    "key": "CLOSE_GRIP_PULLDOWN",
+    "name": "Puxada com pegada fechada",
+    "muscleGroup": "BACK",
+    "equipment": "CABLE",
+    "instructions": [
+      "Sente com as coxas presas e use o puxador de pegada fechada.",
+      "Puxe até o peito, levando os cotovelos junto ao corpo.",
+      "Volte devagar até estender os braços."
+    ],
+    "alternatives": ["LAT_PULLDOWN"]
+  },
+  {
+    "key": "PULL_UP",
+    "name": "Barra fixa",
+    "muscleGroup": "BACK",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Segure a barra com as mãos um pouco além dos ombros.",
+      "Puxe o corpo até o queixo passar da barra.",
+      "Desça com controle até estender os braços."
+    ],
+    "alternatives": ["LAT_PULLDOWN"]
+  },
+  {
+    "key": "SEATED_CABLE_ROW",
+    "name": "Remada baixa na polia",
+    "muscleGroup": "BACK",
+    "equipment": "CABLE",
+    "instructions": [
+      "Sente com os joelhos levemente flexionados e o tronco ereto.",
+      "Puxe o triângulo até o abdômen, juntando as escápulas.",
+      "Volte estendendo os braços sem inclinar o tronco à frente."
+    ],
+    "alternatives": ["MACHINE_ROW", "ONE_ARM_DUMBBELL_ROW"]
+  },
+  {
+    "key": "MACHINE_ROW",
+    "name": "Remada na máquina",
+    "muscleGroup": "BACK",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Ajuste o assento para as pegadas ficarem na altura do peito.",
+      "Puxe as alavancas juntando as escápulas.",
+      "Volte devagar até estender os braços."
+    ],
+    "alternatives": ["SEATED_CABLE_ROW"]
+  },
+  {
+    "key": "STRAIGHT_ARM_PULLDOWN",
+    "name": "Pulldown com braços estendidos",
+    "muscleGroup": "BACK",
+    "equipment": "CABLE",
+    "instructions": [
+      "De pé em frente à polia alta, segure a barra com os braços estendidos.",
+      "Leve a barra até as coxas mantendo os cotovelos quase retos.",
+      "Volte até a altura dos olhos com controle."
+    ],
+    "alternatives": ["LAT_PULLDOWN"]
+  },
+  {
+    "key": "BACK_EXTENSION",
+    "name": "Extensão lombar no banco",
+    "muscleGroup": "BACK",
+    "equipment": "BENCH",
+    "instructions": [
+      "Apoie o quadril no banco romano e cruze os braços no peito.",
+      "Desça o tronco com a coluna neutra.",
+      "Suba até alinhar o tronco com as pernas."
+    ]
+  },
+  {
+    "key": "INVERTED_ROW",
+    "name": "Remada invertida",
+    "muscleGroup": "BACK",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Deite sob uma barra baixa e segure-a com o corpo reto.",
+      "Puxe o peito até a barra juntando as escápulas.",
+      "Desça até estender os braços."
+    ],
+    "alternatives": ["SEATED_CABLE_ROW"]
+  },
+  {
+    "key": "OVERHEAD_PRESS_BARBELL",
+    "name": "Desenvolvimento com barra",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "BARBELL",
+    "instructions": [
+      "De pé, segure a barra na altura dos ombros com o abdômen firme.",
+      "Empurre a barra acima da cabeça até estender os cotovelos.",
+      "Desça com controle até a linha dos ombros."
+    ],
+    "badgeKey": "OVERHEAD_PRESS",
+    "alternatives": ["OVERHEAD_PRESS_DUMBBELL", "SHOULDER_PRESS_MACHINE"]
+  },
+  {
+    "key": "OVERHEAD_PRESS_DUMBBELL",
+    "name": "Desenvolvimento com halteres",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Sentado com as costas apoiadas, segure os halteres na altura das orelhas.",
+      "Empurre para cima até quase estender os cotovelos.",
+      "Desça até a linha das orelhas."
+    ],
+    "alternatives": ["OVERHEAD_PRESS_BARBELL", "SHOULDER_PRESS_MACHINE"]
+  },
+  {
+    "key": "SHOULDER_PRESS_MACHINE",
+    "name": "Desenvolvimento na máquina",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Ajuste o assento para as pegadas ficarem na altura dos ombros.",
+      "Empurre para cima sem travar os cotovelos.",
+      "Volte devagar até a posição inicial."
+    ],
+    "alternatives": ["OVERHEAD_PRESS_DUMBBELL"]
+  },
+  {
+    "key": "LATERAL_RAISE",
+    "name": "Elevação lateral",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "De pé, segure os halteres ao lado do corpo com os cotovelos levemente flexionados.",
+      "Eleve os braços pelas laterais até a altura dos ombros.",
+      "Desça devagar."
+    ],
+    "alternatives": ["CABLE_LATERAL_RAISE"]
+  },
+  {
+    "key": "CABLE_LATERAL_RAISE",
+    "name": "Elevação lateral na polia",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "CABLE",
+    "instructions": [
+      "De lado para a polia baixa, segure o puxador com a mão mais distante.",
+      "Eleve o braço até a altura do ombro.",
+      "Desça com controle."
+    ],
+    "alternatives": ["LATERAL_RAISE"]
+  },
+  {
+    "key": "FRONT_RAISE",
+    "name": "Elevação frontal",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "De pé, segure os halteres à frente das coxas.",
+      "Eleve os braços à frente até a altura dos ombros.",
+      "Desça devagar sem balançar o tronco."
+    ]
+  },
+  {
+    "key": "REAR_DELT_FLY",
+    "name": "Crucifixo invertido",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Incline o tronco à frente com os halteres abaixo do peito.",
+      "Abra os braços para os lados até a linha dos ombros.",
+      "Volte devagar."
+    ],
+    "alternatives": ["REVERSE_PEC_DECK"]
+  },
+  {
+    "key": "REVERSE_PEC_DECK",
+    "name": "Crucifixo invertido na máquina",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Sente de frente para o encosto do voador e segure as pegadas.",
+      "Abra os braços para trás juntando as escápulas.",
+      "Volte com controle."
+    ],
+    "alternatives": ["REAR_DELT_FLY"]
+  },
+  {
+    "key": "UPRIGHT_ROW",
+    "name": "Remada alta",
+    "muscleGroup": "SHOULDERS",
+    "equipment": "BARBELL",
+    "instructions": [
+      "De pé, segure a barra com as mãos na largura dos ombros.",
+      "Puxe a barra rente ao corpo até a altura do peito, com os cotovelos à frente das mãos.",
+      "Desça devagar."
+    ],
+    "alternatives": ["LATERAL_RAISE"]
+  },
+  {
+    "key": "BARBELL_CURL",
+    "name": "Rosca direta com barra",
+    "muscleGroup": "BICEPS",
+    "equipment": "BARBELL",
+    "instructions": [
+      "De pé, segure a barra com as palmas para cima e os cotovelos junto ao corpo.",
+      "Flexione os cotovelos levando a barra até os ombros.",
+      "Desça até estender os braços."
+    ],
+    "alternatives": ["DUMBBELL_CURL", "CABLE_CURL"]
+  },
+  {
+    "key": "DUMBBELL_CURL",
+    "name": "Rosca alternada com halteres",
+    "muscleGroup": "BICEPS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "De pé, segure os halteres ao lado do corpo.",
+      "Flexione um cotovelo por vez girando a palma para cima.",
+      "Desça devagar e repita com o outro braço."
+    ],
+    "alternatives": ["BARBELL_CURL"]
+  },
+  {
+    "key": "HAMMER_CURL",
+    "name": "Rosca martelo",
+    "muscleGroup": "BICEPS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Segure os halteres com as palmas voltadas para o corpo.",
+      "Flexione os cotovelos mantendo a pegada neutra.",
+      "Desça até estender os braços."
+    ],
+    "alternatives": ["DUMBBELL_CURL"]
+  },
+  {
+    "key": "PREACHER_CURL",
+    "name": "Rosca Scott",
+    "muscleGroup": "BICEPS",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Apoie a parte de trás dos braços no banco Scott.",
+      "Flexione os cotovelos levando a barra até perto dos ombros.",
+      "Desça até quase estender os braços."
+    ],
+    "alternatives": ["CONCENTRATION_CURL"]
+  },
+  {
+    "key": "CABLE_CURL",
+    "name": "Rosca na polia",
+    "muscleGroup": "BICEPS",
+    "equipment": "CABLE",
+    "instructions": [
+      "De frente para a polia baixa, segure a barra com as palmas para cima.",
+      "Flexione os cotovelos sem afastá-los do corpo.",
+      "Volte devagar."
+    ],
+    "alternatives": ["BARBELL_CURL"]
+  },
+  {
+    "key": "CONCENTRATION_CURL",
+    "name": "Rosca concentrada",
+    "muscleGroup": "BICEPS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Sentado, apoie o cotovelo na parte interna da coxa.",
+      "Flexione o cotovelo levando o halter ao ombro.",
+      "Desça até estender o braço."
+    ],
+    "alternatives": ["PREACHER_CURL"]
+  },
+  {
+    "key": "INCLINE_DUMBBELL_CURL",
+    "name": "Rosca inclinada com halteres",
+    "muscleGroup": "BICEPS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Deite no banco inclinado com os braços estendidos para baixo.",
+      "Flexione os cotovelos sem tirar os braços da linha do corpo.",
+      "Desça devagar."
+    ],
+    "alternatives": ["DUMBBELL_CURL"]
+  },
+  {
+    "key": "TRICEPS_PUSHDOWN",
+    "name": "Tríceps na polia",
+    "muscleGroup": "TRICEPS",
+    "equipment": "CABLE",
+    "instructions": [
+      "De frente para a polia alta, segure a barra com os cotovelos junto ao corpo.",
+      "Estenda os cotovelos levando a barra até as coxas.",
+      "Volte até os antebraços passarem da horizontal."
+    ],
+    "alternatives": ["TRICEPS_ROPE_PUSHDOWN", "CLOSE_GRIP_BENCH_PRESS"]
+  },
+  {
+    "key": "TRICEPS_ROPE_PUSHDOWN",
+    "name": "Tríceps corda",
+    "muscleGroup": "TRICEPS",
+    "equipment": "CABLE",
+    "instructions": [
+      "Segure a corda na polia alta com os cotovelos junto ao corpo.",
+      "Estenda os cotovelos e afaste as pontas da corda no fim.",
+      "Volte devagar."
+    ],
+    "alternatives": ["TRICEPS_PUSHDOWN"]
+  },
+  {
+    "key": "OVERHEAD_TRICEPS_EXTENSION",
+    "name": "Tríceps francês com halter",
+    "muscleGroup": "TRICEPS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Sentado, segure um halter com as duas mãos acima da cabeça.",
+      "Desça o halter atrás da cabeça flexionando os cotovelos.",
+      "Estenda os cotovelos até o alto."
+    ],
+    "alternatives": ["SKULL_CRUSHER"]
+  },
+  {
+    "key": "SKULL_CRUSHER",
+    "name": "Tríceps testa",
+    "muscleGroup": "TRICEPS",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Deite no banco com a barra acima do peito e os braços estendidos.",
+      "Flexione os cotovelos levando a barra em direção à testa.",
+      "Estenda os cotovelos sem abrir os braços."
+    ],
+    "alternatives": ["OVERHEAD_TRICEPS_EXTENSION"]
+  },
+  {
+    "key": "CLOSE_GRIP_BENCH_PRESS",
+    "name": "Supino fechado",
+    "muscleGroup": "TRICEPS",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Deite no banco e segure a barra na largura dos ombros.",
+      "Desça a barra até a parte baixa do peito com os cotovelos junto ao corpo.",
+      "Empurre até estender os cotovelos."
+    ],
+    "alternatives": ["DIPS", "TRICEPS_PUSHDOWN"]
+  },
+  {
+    "key": "DIPS",
+    "name": "Mergulho nas paralelas",
+    "muscleGroup": "TRICEPS",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Apoie-se nas paralelas com os braços estendidos.",
+      "Desça flexionando os cotovelos até cerca de 90 graus.",
+      "Empurre até estender os braços."
+    ],
+    "alternatives": ["BENCH_DIPS", "CLOSE_GRIP_BENCH_PRESS"]
+  },
+  {
+    "key": "BENCH_DIPS",
+    "name": "Mergulho no banco",
+    "muscleGroup": "TRICEPS",
+    "equipment": "BENCH",
+    "instructions": [
+      "Apoie as mãos na borda do banco atrás do corpo e estenda as pernas à frente.",
+      "Desça flexionando os cotovelos.",
+      "Empurre até estender os braços."
+    ],
+    "alternatives": ["DIPS"]
+  },
+  {
+    "key": "BACK_SQUAT",
+    "name": "Agachamento livre com barra",
+    "muscleGroup": "LEGS",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Apoie a barra no alto das costas e afaste os pés na largura dos ombros.",
+      "Desça levando o quadril para trás e para baixo, com os joelhos na direção dos pés.",
+      "Suba empurrando o chão até estender quadril e joelhos."
+    ],
+    "badgeKey": "SQUAT",
+    "alternatives": ["SMITH_SQUAT", "LEG_PRESS", "GOBLET_SQUAT"]
+  },
+  {
+    "key": "FRONT_SQUAT",
+    "name": "Agachamento frontal",
+    "muscleGroup": "LEGS",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Apoie a barra na frente dos ombros com os cotovelos altos.",
+      "Desça mantendo o tronco o mais ereto possível.",
+      "Suba empurrando o chão."
+    ],
+    "alternatives": ["BACK_SQUAT", "GOBLET_SQUAT"]
+  },
+  {
+    "key": "GOBLET_SQUAT",
+    "name": "Agachamento goblet",
+    "muscleGroup": "LEGS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Segure um halter na frente do peito.",
+      "Desça entre as pernas mantendo o tronco ereto.",
+      "Suba empurrando o chão."
+    ],
+    "alternatives": ["BACK_SQUAT"]
+  },
+  {
+    "key": "SMITH_SQUAT",
+    "name": "Agachamento no smith",
+    "muscleGroup": "LEGS",
+    "equipment": "SMITH",
+    "instructions": [
+      "Posicione a barra do smith no alto das costas com os pés um pouco à frente.",
+      "Destrave a barra e desça até as coxas ficarem paralelas ao chão.",
+      "Suba e trave a barra ao terminar."
+    ],
+    "alternatives": ["BACK_SQUAT", "LEG_PRESS"]
+  },
+  {
+    "key": "LEG_PRESS",
+    "name": "Leg press 45°",
+    "muscleGroup": "LEGS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Sente com as costas apoiadas e os pés na plataforma na largura dos ombros.",
+      "Desça a plataforma flexionando os joelhos sem tirar o quadril do encosto.",
+      "Empurre até quase estender os joelhos."
+    ],
+    "alternatives": ["BACK_SQUAT", "HACK_SQUAT"]
+  },
+  {
+    "key": "HACK_SQUAT",
+    "name": "Agachamento hack",
+    "muscleGroup": "LEGS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Apoie as costas e os ombros no equipamento com os pés na plataforma.",
+      "Desça flexionando os joelhos com controle.",
+      "Empurre a plataforma até quase estender os joelhos."
+    ],
+    "alternatives": ["LEG_PRESS"]
+  },
+  {
+    "key": "LEG_EXTENSION",
+    "name": "Cadeira extensora",
+    "muscleGroup": "LEGS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Sente com o apoio sobre os tornozelos e os joelhos alinhados ao eixo da máquina.",
+      "Estenda os joelhos até as pernas ficarem retas.",
+      "Desça devagar."
+    ]
+  },
+  {
+    "key": "LYING_LEG_CURL",
+    "name": "Mesa flexora",
+    "muscleGroup": "LEGS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Deite de bruços com o apoio atrás dos tornozelos.",
+      "Flexione os joelhos trazendo os calcanhares ao quadril.",
+      "Volte devagar sem tirar o quadril do banco."
+    ],
+    "alternatives": ["SEATED_LEG_CURL"]
+  },
+  {
+    "key": "SEATED_LEG_CURL",
+    "name": "Cadeira flexora",
+    "muscleGroup": "LEGS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Sente com o apoio atrás dos tornozelos e as coxas presas.",
+      "Flexione os joelhos puxando o apoio para baixo.",
+      "Volte devagar."
+    ],
+    "alternatives": ["LYING_LEG_CURL"]
+  },
+  {
+    "key": "WALKING_LUNGE",
+    "name": "Avanço caminhando",
+    "muscleGroup": "LEGS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Segure os halteres ao lado do corpo.",
+      "Dê um passo longo à frente e desça até o joelho de trás quase tocar o chão.",
+      "Suba e avance com a outra perna."
+    ],
+    "alternatives": ["BULGARIAN_SPLIT_SQUAT"]
+  },
+  {
+    "key": "BULGARIAN_SPLIT_SQUAT",
+    "name": "Agachamento búlgaro",
+    "muscleGroup": "LEGS",
+    "equipment": "DUMBBELL",
+    "instructions": [
+      "Apoie o peito do pé de trás em um banco e segure os halteres.",
+      "Desça flexionando o joelho da frente.",
+      "Suba empurrando o chão com a perna da frente."
+    ],
+    "alternatives": ["WALKING_LUNGE"]
+  },
+  {
+    "key": "STANDING_CALF_RAISE",
+    "name": "Panturrilha em pé",
+    "muscleGroup": "LEGS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Apoie a ponta dos pés na plataforma com os ombros sob o apoio.",
+      "Suba nas pontas dos pés o mais alto possível.",
+      "Desça até alongar a panturrilha."
+    ],
+    "alternatives": ["SEATED_CALF_RAISE"]
+  },
+  {
+    "key": "SEATED_CALF_RAISE",
+    "name": "Panturrilha sentado",
+    "muscleGroup": "LEGS",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Sente com o apoio sobre as coxas e a ponta dos pés na plataforma.",
+      "Eleve os calcanhares o mais alto possível.",
+      "Desça até alongar a panturrilha."
+    ],
+    "alternatives": ["STANDING_CALF_RAISE"]
+  },
+  {
+    "key": "HIP_THRUST",
+    "name": "Elevação de quadril com barra",
+    "muscleGroup": "GLUTES",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Apoie a parte alta das costas no banco e a barra sobre o quadril.",
+      "Empurre o chão com os calcanhares e eleve o quadril até alinhar com o tronco.",
+      "Desça com controle."
+    ],
+    "alternatives": ["GLUTE_BRIDGE", "HIP_THRUST_MACHINE"]
+  },
+  {
+    "key": "HIP_THRUST_MACHINE",
+    "name": "Elevação de quadril na máquina",
+    "muscleGroup": "GLUTES",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Ajuste o apoio sobre o quadril e as costas no encosto.",
+      "Eleve o quadril contraindo os glúteos.",
+      "Desça devagar."
+    ],
+    "alternatives": ["HIP_THRUST"]
+  },
+  {
+    "key": "GLUTE_BRIDGE",
+    "name": "Ponte de glúteos",
+    "muscleGroup": "GLUTES",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Deite de barriga para cima com os joelhos flexionados e os pés no chão.",
+      "Eleve o quadril contraindo os glúteos.",
+      "Desça sem encostar totalmente o quadril no chão."
+    ],
+    "alternatives": ["HIP_THRUST"]
+  },
+  {
+    "key": "ROMANIAN_DEADLIFT",
+    "name": "Stiff com barra",
+    "muscleGroup": "GLUTES",
+    "equipment": "BARBELL",
+    "instructions": [
+      "Segure a barra à frente das coxas com os joelhos levemente flexionados.",
+      "Leve o quadril para trás descendo a barra rente às pernas, com a coluna neutra.",
+      "Volte estendendo o quadril."
+    ],
+    "alternatives": ["DEADLIFT"]
+  },
+  {
+    "key": "CABLE_KICKBACK",
+    "name": "Coice na polia",
+    "muscleGroup": "GLUTES",
+    "equipment": "CABLE",
+    "instructions": [
+      "Prenda a tornozeleira na polia baixa e apoie as mãos na máquina.",
+      "Leve a perna para trás estendendo o quadril.",
+      "Volte devagar sem arquear a lombar."
+    ],
+    "alternatives": ["GLUTE_BRIDGE"]
+  },
+  {
+    "key": "HIP_ABDUCTION_MACHINE",
+    "name": "Abdução de quadril na máquina",
+    "muscleGroup": "GLUTES",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Sente com os apoios na parte externa das coxas.",
+      "Afaste as pernas contra a resistência.",
+      "Volte devagar."
+    ],
+    "alternatives": ["BAND_LATERAL_WALK"]
+  },
+  {
+    "key": "BAND_LATERAL_WALK",
+    "name": "Caminhada lateral com elástico",
+    "muscleGroup": "GLUTES",
+    "equipment": "RESISTANCE_BAND",
+    "instructions": [
+      "Coloque o elástico acima dos joelhos e flexione levemente quadril e joelhos.",
+      "Dê passos laterais mantendo o elástico tenso.",
+      "Volte para o outro lado."
+    ],
+    "alternatives": ["HIP_ABDUCTION_MACHINE"]
+  },
+  {
+    "key": "CRUNCH",
+    "name": "Abdominal supra",
+    "muscleGroup": "ABS",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Deite com os joelhos flexionados e as mãos atrás da cabeça.",
+      "Eleve os ombros do chão contraindo o abdômen.",
+      "Desça devagar."
+    ],
+    "alternatives": ["CABLE_CRUNCH"]
+  },
+  {
+    "key": "PLANK",
+    "name": "Prancha",
+    "muscleGroup": "ABS",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Apoie os antebraços e as pontas dos pés no chão.",
+      "Mantenha o corpo alinhado com o abdômen e os glúteos contraídos.",
+      "Segure a posição pelo tempo indicado."
+    ],
+    "alternatives": ["SIDE_PLANK"]
+  },
+  {
+    "key": "SIDE_PLANK",
+    "name": "Prancha lateral",
+    "muscleGroup": "ABS",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Deite de lado e apoie o antebraço no chão abaixo do ombro.",
+      "Eleve o quadril alinhando o corpo.",
+      "Segure a posição e troque de lado."
+    ],
+    "alternatives": ["PLANK"]
+  },
+  {
+    "key": "HANGING_LEG_RAISE",
+    "name": "Elevação de pernas na barra",
+    "muscleGroup": "ABS",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Pendure-se na barra com os braços estendidos.",
+      "Eleve as pernas até a altura do quadril sem balançar.",
+      "Desça devagar."
+    ],
+    "alternatives": ["LYING_LEG_RAISE"]
+  },
+  {
+    "key": "LYING_LEG_RAISE",
+    "name": "Abdominal infra",
+    "muscleGroup": "ABS",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Deite de barriga para cima com as mãos sob o quadril.",
+      "Eleve as pernas estendidas até a vertical.",
+      "Desça sem encostar os pés no chão."
+    ],
+    "alternatives": ["HANGING_LEG_RAISE"]
+  },
+  {
+    "key": "CABLE_CRUNCH",
+    "name": "Abdominal na polia",
+    "muscleGroup": "ABS",
+    "equipment": "CABLE",
+    "instructions": [
+      "Ajoelhe de frente para a polia alta segurando a corda junto à cabeça.",
+      "Flexione o tronco levando os cotovelos em direção às coxas.",
+      "Volte devagar."
+    ],
+    "alternatives": ["CRUNCH"]
+  },
+  {
+    "key": "RUSSIAN_TWIST",
+    "name": "Rotação russa",
+    "muscleGroup": "ABS",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Sente com os joelhos flexionados e o tronco levemente inclinado para trás.",
+      "Gire o tronco de um lado para o outro.",
+      "Mantenha o abdômen contraído durante todo o movimento."
+    ]
+  },
+  {
+    "key": "AB_WHEEL_ROLLOUT",
+    "name": "Abdominal com roda",
+    "muscleGroup": "ABS",
+    "equipment": "OTHER",
+    "instructions": [
+      "Ajoelhe e segure a roda à frente dos joelhos.",
+      "Role a roda à frente mantendo o abdômen firme e a lombar neutra.",
+      "Volte puxando com o abdômen."
+    ],
+    "alternatives": ["PLANK"]
+  },
+  {
+    "key": "TREADMILL_RUN",
+    "name": "Corrida na esteira",
+    "muscleGroup": "CARDIO",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Comece caminhando para aquecer.",
+      "Aumente a velocidade até o ritmo indicado.",
+      "Termine reduzindo a velocidade aos poucos."
+    ],
+    "alternatives": ["OUTDOOR_RUN"]
+  },
+  {
+    "key": "OUTDOOR_RUN",
+    "name": "Corrida ao ar livre",
+    "muscleGroup": "CARDIO",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Aqueça com uma caminhada leve.",
+      "Corra no ritmo indicado mantendo a postura ereta.",
+      "Desacelere aos poucos no final."
+    ],
+    "alternatives": ["TREADMILL_RUN"]
+  },
+  {
+    "key": "STATIONARY_BIKE",
+    "name": "Bicicleta ergométrica",
+    "muscleGroup": "CARDIO",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Ajuste o banco para o joelho ficar levemente flexionado no ponto mais baixo.",
+      "Pedale na carga e cadência indicadas.",
+      "Reduza a carga nos minutos finais."
+    ],
+    "alternatives": ["ELLIPTICAL"]
+  },
+  {
+    "key": "ELLIPTICAL",
+    "name": "Elíptico",
+    "muscleGroup": "CARDIO",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Suba no equipamento e segure as alças.",
+      "Mova pernas e braços em ritmo constante.",
+      "Ajuste a resistência conforme indicado."
+    ],
+    "alternatives": ["STATIONARY_BIKE"]
+  },
+  {
+    "key": "ROWING_MACHINE",
+    "name": "Remo ergométrico",
+    "muscleGroup": "CARDIO",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Prenda os pés e segure o puxador com os braços estendidos.",
+      "Empurre com as pernas, incline o tronco e puxe o puxador até o abdômen.",
+      "Volte na ordem inversa: braços, tronco e pernas."
+    ],
+    "alternatives": ["STATIONARY_BIKE"]
+  },
+  {
+    "key": "JUMP_ROPE",
+    "name": "Pular corda",
+    "muscleGroup": "CARDIO",
+    "equipment": "OTHER",
+    "instructions": [
+      "Segure as pontas da corda com os cotovelos junto ao corpo.",
+      "Gire a corda com os punhos e salte baixo na ponta dos pés.",
+      "Mantenha o ritmo pelo tempo indicado."
+    ],
+    "alternatives": ["JUMPING_JACKS"]
+  },
+  {
+    "key": "JUMPING_JACKS",
+    "name": "Polichinelo",
+    "muscleGroup": "CARDIO",
+    "equipment": "BODYWEIGHT",
+    "instructions": [
+      "Fique de pé com os braços ao lado do corpo.",
+      "Salte abrindo as pernas e elevando os braços acima da cabeça.",
+      "Volte à posição inicial no próximo salto."
+    ],
+    "alternatives": ["JUMP_ROPE"]
+  },
+  {
+    "key": "STAIR_CLIMBER",
+    "name": "Escada ergométrica",
+    "muscleGroup": "CARDIO",
+    "equipment": "MACHINE",
+    "instructions": [
+      "Suba no equipamento segurando levemente as alças.",
+      "Suba os degraus no ritmo indicado com o tronco ereto.",
+      "Reduza o ritmo nos minutos finais."
+    ],
+    "alternatives": ["TREADMILL_RUN"]
+  }
+]
