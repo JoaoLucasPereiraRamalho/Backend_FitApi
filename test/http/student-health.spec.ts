@@ -164,4 +164,32 @@ describe('dados de saúde do aluno (HTTP)', () => {
       .send({ measuredAt: '2026-11-01T08:00:00Z', weightKg: 80 })
       .expect(403);
   });
+
+  it('resumo e anotações: o treinador anota e o aluno não consegue ler as anotações', async () => {
+    const summary = await http()
+      .get(`/v1/students/${studentId}`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    expect(summary.body.data).toMatchObject({ id: studentId, name: 'Ana Souza', status: 'ACTIVE' });
+
+    const note = await http()
+      .post(`/v1/students/${studentId}/notes`)
+      .set(bearer(trainerToken))
+      .send({ content: 'Prefere treinar à noite.' })
+      .expect(201);
+    await http()
+      .patch(`/v1/students/${studentId}/notes/${note.body.data.id as string}`)
+      .set(bearer(trainerToken))
+      .send({ content: 'Prefere treinar cedo.' })
+      .expect(200);
+    const list = await http()
+      .get(`/v1/students/${studentId}/notes`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    const contents = (list.body.data as { content: string }[]).map((item) => item.content);
+    expect(contents).toEqual(['Prefere treinar cedo.']);
+
+    await http().get(`/v1/students/${studentId}/notes`).set(bearer(studentToken)).expect(403);
+    await http().get(`/v1/students/${studentId}`).set(bearer(studentToken)).expect(403);
+  });
 });

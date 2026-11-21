@@ -1,6 +1,11 @@
 // API pública do módulo identity: só o que outros módulos podem usar.
 export { IdentityModule } from './identity.module.js';
 export { HealthDataConsents } from './health-data-consents.js';
-export { IdentityQueries, type TrainerCard, type UserSummary } from './identity.queries.js';
+export {
+  IdentityQueries,
+  type StudentCard,
+  type TrainerCard,
+  type UserSummary,
+} from './identity.queries.js';
 export type { CreatedUser, RegisterStudentCommand } from './identity.service.js';
 export { StudentAccounts } from './student-accounts.js';

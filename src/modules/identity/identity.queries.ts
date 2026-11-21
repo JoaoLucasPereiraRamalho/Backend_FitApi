@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { UnitOfWork } from '../../platform/database/index.js';
 import { PublicConfigService } from './public-config.service.js';
-import { UsersRepository, type TrainerCard } from './users.repository.js';
+import { UsersRepository, type StudentCard, type TrainerCard } from './users.repository.js';
 
-export type { TrainerCard } from './users.repository.js';
+export type { StudentCard, TrainerCard } from './users.repository.js';
 
 /** Quem fez algo, para exibição (auditoria, autor da versão). */
 export interface UserSummary {
@@ -42,5 +42,13 @@ export class IdentityQueries {
         { id: row.id, name: row.deletedAt ? 'Usuário removido' : row.name, role: row.role },
       ]),
     );
+  }
+
+  /** Perfil e último acesso dos alunos, por id; aluno excluído não aparece. */
+  async getStudentCards(ids: string[]): Promise<Map<string, StudentCard>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const cards = await this.uow.run((tx) => this.users.findStudentCards(tx, unique));
+    return new Map(cards.map((card) => [card.id, card]));
   }
 }

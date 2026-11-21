@@ -382,7 +382,8 @@ O aceite (`POST /invites/accept` com `{ "inviteId": "..." }`, só aluno) respond
 | --- | --- | --- |
 | GET | `/students` | Carteira. Filtros: `search`, `status` (`ACTIVE`, `ALERT`, `INACTIVE`), `sort` (`name`, `lastWorkoutAt`, `status`); padrão: alertas primeiro |
 | GET | `/students/{studentId}` | Visão geral do aluno |
-| PUT | `/students/{studentId}/notes` | Anotação privada do treinador (autosave; o aluno nunca vê) |
+| GET, POST | `/students/{studentId}/notes` | Anotações privadas do treinador, datadas, mais recentes primeiro (`{ "content" }`; o aluno nunca vê) |
+| PATCH, DELETE | `/students/{studentId}/notes/{noteId}` | Edita ou apaga uma anotação (só o treinador autor) |
 | GET | `/students/{studentId}/body-measurements` | Peso e medidas do aluno |
 
 Item de `GET /students` (lista paginada por cursor):
@@ -428,6 +429,8 @@ Item de `GET /students` (lista paginada por cursor):
   }
 }
 ```
+
+**Sprint 3 (provisório):** enquanto prescrição, execução e gamificação não existem, `GET /students/{id}` devolve `{ id, name, age, heightCm, goal, level, status, lastAccessAt, link: { since }, latestMeasurement: { weightKg, measuredAt } | null, anamnesisSummary: { hasAnamnesis, painAlerts, updatedAt }, activeMesocycle: null, lastSession: null }`. `goal` e `level` vêm do perfil ou, na falta, da anamnese. Como dores atuais e última medida são dados de saúde, cada consulta que os traz entra no registro de acessos do aluno. As anotações são uma lista datada (uma por registro), não um texto único com salvamento automático, como no protótipo.
 
 O treinador que não é dono do vínculo recebe `404`, nunca `403`.
 

@@ -2,11 +2,13 @@ import {
   Prisma,
   type BodyMeasurement,
   type HealthDataAccess,
+  type TrainerNote,
 } from '../../../generated/prisma/client.js';
 import type { TransactionContext } from '../../../platform/database/index.js';
 import type { StoredAnamnesisVersion } from '../anamnesis.repository.js';
 import type { NewBodyMeasurement } from '../body-measurements.repository.js';
 import type { NewHealthDataAccess } from '../health-data-access.repository.js';
+import type { NewTrainerNote } from '../trainer-notes.repository.js';
 
 interface AnamnesisRow {
   id: string;
@@ -19,6 +21,64 @@ export class InMemoryStudents {
   anamneses: AnamnesisRow[] = [];
   accesses: HealthDataAccess[] = [];
   measurements: BodyMeasurement[] = [];
+  notes: TrainerNote[] = [];
+
+  readonly trainerNotesRepository = {
+    create: (_tx: TransactionContext, note: NewTrainerNote): Promise<TrainerNote> => {
+      const row = { ...note, updatedAt: note.createdAt };
+      this.notes.push(row);
+      return Promise.resolve({ ...row });
+    },
+    list: (
+      _tx: TransactionContext,
+      owner: { trainerId: string; studentId: string },
+      options: { after?: { createdAt: Date; id: string }; limit: number },
+    ): Promise<TrainerNote[]> =>
+      Promise.resolve(
+        this.notes
+          .filter((row) => row.trainerId === owner.trainerId && row.studentId === owner.studentId)
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
+          .filter(
+            (row) =>
+              !options.after ||
+              row.createdAt < options.after.createdAt ||
+              (row.createdAt.getTime() === options.after.createdAt.getTime() &&
+                row.id < options.after.id),
+          )
+          .slice(0, options.limit + 1),
+      ),
+    update: (
+      _tx: TransactionContext,
+      owner: { id: string; trainerId: string; studentId: string },
+      content: string,
+      now: Date,
+    ): Promise<TrainerNote | null> => {
+      const row = this.notes.find(
+        (note) =>
+          note.id === owner.id &&
+          note.trainerId === owner.trainerId &&
+          note.studentId === owner.studentId,
+      );
+      if (!row) return Promise.resolve(null);
+      Object.assign(row, { content, updatedAt: now });
+      return Promise.resolve({ ...row });
+    },
+    delete: (
+      _tx: TransactionContext,
+      owner: { id: string; trainerId: string; studentId: string },
+    ): Promise<boolean> => {
+      const before = this.notes.length;
+      this.notes = this.notes.filter(
+        (note) =>
+          !(
+            note.id === owner.id &&
+            note.trainerId === owner.trainerId &&
+            note.studentId === owner.studentId
+          ),
+      );
+      return Promise.resolve(this.notes.length < before);
+    },
+  };
 
   readonly bodyMeasurementsRepository = {
     create: (_tx: TransactionContext, input: NewBodyMeasurement): Promise<BodyMeasurement> => {

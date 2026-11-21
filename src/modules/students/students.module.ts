@@ -11,7 +11,11 @@ import { HealthDataAccessRepository } from './health-data-access.repository.js';
 import { HealthDataAudit } from './health-data-audit.js';
 import { PrivacyController } from './privacy.controller.js';
 import { PrivacyService } from './privacy.service.js';
+import { StudentOverviewService } from './student-overview.service.js';
+import { StudentProfileController } from './student-profile.controller.js';
 import { TrainerHealthController } from './trainer-health.controller.js';
+import { TrainerNotesRepository } from './trainer-notes.repository.js';
+import { TrainerNotesService } from './trainer-notes.service.js';
 
 @Module({
   imports: [IdentityModule, LinkingModule],
@@ -20,6 +24,7 @@ import { TrainerHealthController } from './trainer-health.controller.js';
     TrainerHealthController,
     PrivacyController,
     BodyMeasurementsController,
+    StudentProfileController,
   ],
   providers: [
     AnamnesisRepository,
@@ -29,6 +34,9 @@ import { TrainerHealthController } from './trainer-health.controller.js';
     PrivacyService,
     BodyMeasurementsRepository,
     BodyMeasurementsService,
+    StudentOverviewService,
+    TrainerNotesRepository,
+    TrainerNotesService,
   ],
 })
 export class StudentsModule {}

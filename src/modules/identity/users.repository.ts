@@ -4,6 +4,20 @@ import { isUniqueViolation, type TransactionContext } from '../../platform/datab
 import { EmailAlreadyExistsError } from './identity.errors.js';
 
 /** O que outros módulos sabem de um treinador: só dados profissionais públicos. */
+/** Dados do aluno para o treinador (perfil e último acesso). */
+export interface StudentCard {
+  id: string;
+  name: string;
+  timezone: string;
+  /** Data local AAAA-MM-DD. */
+  birthDate: string | null;
+  heightCm: number | null;
+  goal: string | null;
+  level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null;
+  /** Último uso de uma sessão de login (refresh), ou null se nunca entrou. */
+  lastAccessAt: Date | null;
+}
+
 export interface TrainerCard {
   id: string;
   name: string;
@@ -45,6 +59,30 @@ export class UsersRepository {
   }
 
   /** Treinador ativo (não excluído) com perfil, ou null. */
+  /** Alunos ativos (não excluídos) com perfil e último acesso. */
+  async findStudentCards(tx: TransactionContext, ids: string[]): Promise<StudentCard[]> {
+    const users = await tx.user.findMany({
+      where: { id: { in: ids }, role: 'STUDENT', deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        timezone: true,
+        studentProfile: { select: { birthDate: true, heightCm: true, goal: true, level: true } },
+        loginSessions: { orderBy: { lastUsedAt: 'desc' }, take: 1, select: { lastUsedAt: true } },
+      },
+    });
+    return users.map((user) => ({
+      id: user.id,
+      name: user.name,
+      timezone: user.timezone,
+      birthDate: user.studentProfile?.birthDate?.toISOString().slice(0, 10) ?? null,
+      heightCm: user.studentProfile?.heightCm ?? null,
+      goal: user.studentProfile?.goal ?? null,
+      level: user.studentProfile?.level ?? null,
+      lastAccessAt: user.loginSessions[0]?.lastUsedAt ?? null,
+    }));
+  }
+
   async findTrainerCard(tx: TransactionContext, id: string): Promise<TrainerCard | null> {
     const user = await tx.user.findFirst({
       where: { id, role: 'TRAINER', deletedAt: null },

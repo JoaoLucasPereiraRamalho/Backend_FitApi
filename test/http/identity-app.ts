@@ -18,6 +18,7 @@ import { InMemoryStudents } from '../../src/modules/students/__tests__/in-memory
 import { AnamnesisRepository } from '../../src/modules/students/anamnesis.repository.js';
 import { HealthDataAccessRepository } from '../../src/modules/students/health-data-access.repository.js';
 import { BodyMeasurementsRepository } from '../../src/modules/students/body-measurements.repository.js';
+import { TrainerNotesRepository } from '../../src/modules/students/trainer-notes.repository.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -102,6 +103,8 @@ export async function startIdentityApi(
     .useValue(students.healthDataAccessRepository)
     .overrideProvider(BodyMeasurementsRepository)
     .useValue(students.bodyMeasurementsRepository)
+    .overrideProvider(TrainerNotesRepository)
+    .useValue(students.trainerNotesRepository)
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);

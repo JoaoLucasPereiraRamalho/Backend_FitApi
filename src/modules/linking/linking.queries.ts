@@ -15,6 +15,12 @@ export class LinkingQueries {
     return (await this.uow.run((tx) => this.links.findActive(tx, trainerId, studentId))) !== null;
   }
 
+  /** Desde quando o vínculo ativo existe, ou `null` se não há vínculo (posse de quem chama). */
+  async activeLinkSince(trainerId: string, studentId: string): Promise<Date | null> {
+    const link = await this.uow.run((tx) => this.links.findActive(tx, trainerId, studentId));
+    return link?.startedAt ?? null;
+  }
+
   /** Treinador com vínculo ativo com o aluno, ou `null` para aluno autônomo. */
   async activeTrainerOf(studentId: string): Promise<string | null> {
     const link = await this.uow.run((tx) => this.links.findActiveByStudent(tx, studentId));

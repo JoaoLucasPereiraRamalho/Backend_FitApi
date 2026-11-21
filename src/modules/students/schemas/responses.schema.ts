@@ -34,3 +34,30 @@ export const bodyMeasurementResponse = z.object({
   armCm: z.number().nullable(),
   thighCm: z.number().nullable(),
 });
+
+export const trainerNoteResponse = z.object({
+  id: z.uuid(),
+  content: z.string(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+export const studentOverviewResponse = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  age: z.number().int().nullable(),
+  heightCm: z.number().int().nullable(),
+  goal: z.string().nullable(),
+  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).nullable(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).meta({ description: 'Provisório até a Sprint 6' }),
+  lastAccessAt: timestamp.nullable(),
+  link: z.object({ since: z.iso.date() }),
+  latestMeasurement: z.object({ weightKg: z.number(), measuredAt: timestamp }).nullable(),
+  anamnesisSummary: z.object({
+    hasAnamnesis: z.boolean(),
+    painAlerts: z.array(z.string()),
+    updatedAt: timestamp.nullable(),
+  }),
+  activeMesocycle: z.null().meta({ description: 'Sprint 4 (prescrição)' }),
+  lastSession: z.null().meta({ description: 'Sprint 5 (execução)' }),
+});

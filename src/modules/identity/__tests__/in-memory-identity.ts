@@ -63,7 +63,13 @@ export function openSession(
 
 interface Tables {
   users: User[];
-  studentProfiles: { userId: string; birthDate: Date | null }[];
+  studentProfiles: {
+    userId: string;
+    birthDate: Date | null;
+    heightCm?: number | null;
+    goal?: string | null;
+    level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null;
+  }[];
   trainerProfiles: TrainerProfile[];
   consentRows: NewConsent[];
   tokens: StoredToken[];
@@ -77,7 +83,13 @@ interface Tables {
  */
 export class InMemoryIdentity implements Tables {
   users: User[] = [];
-  studentProfiles: { userId: string; birthDate: Date | null }[] = [];
+  studentProfiles: {
+    userId: string;
+    birthDate: Date | null;
+    heightCm?: number | null;
+    goal?: string | null;
+    level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null;
+  }[] = [];
   trainerProfiles: TrainerProfile[] = [];
   consentRows: NewConsent[] = [];
   tokens: StoredToken[] = [];
@@ -135,6 +147,27 @@ export class InMemoryIdentity implements Tables {
       Promise.resolve(this.users.find((row) => row.email === email) ?? null),
     findById: (_tx: TransactionContext, id: string): Promise<User | null> =>
       Promise.resolve(this.users.find((row) => row.id === id) ?? null),
+    findStudentCards: (_tx: TransactionContext, ids: string[]) =>
+      Promise.resolve(
+        this.users
+          .filter((row) => ids.includes(row.id) && row.role === 'STUDENT' && !row.deletedAt)
+          .map((row) => {
+            const profile = this.studentProfiles.find((item) => item.userId === row.id);
+            const sessions = this.sessions
+              .filter((session) => session.userId === row.id)
+              .sort((a, b) => b.lastUsedAt.getTime() - a.lastUsedAt.getTime());
+            return {
+              id: row.id,
+              name: row.name,
+              timezone: row.timezone,
+              birthDate: profile?.birthDate?.toISOString().slice(0, 10) ?? null,
+              heightCm: profile?.heightCm ?? null,
+              goal: profile?.goal ?? null,
+              level: profile?.level ?? null,
+              lastAccessAt: sessions[0]?.lastUsedAt ?? null,
+            };
+          }),
+      ),
     findSummaries: (_tx: TransactionContext, ids: string[]) =>
       Promise.resolve(
         this.users
