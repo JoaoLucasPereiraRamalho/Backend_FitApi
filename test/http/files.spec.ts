@@ -85,4 +85,29 @@ describe('arquivos (HTTP)', () => {
       .send({ purpose: 'EXERCISE_MEDIA', fileName: 'x', contentType: 'image/png', sizeBytes: 1 })
       .expect(401);
   });
+
+  it('o dono baixa por URL assinada; sem permissão ou id inexistente, 404', async () => {
+    const upload = await http()
+      .post('/v1/files/uploads')
+      .set(bearer())
+      .send({
+        purpose: 'EXERCISE_MEDIA',
+        fileName: 'foto.png',
+        contentType: 'image/png',
+        sizeBytes: 12,
+      })
+      .expect(201);
+    const { fileId } = upload.body.data;
+    await http().get(`/v1/files/${fileId}/download-url`).set(bearer()).expect(404);
+
+    storage.put(files.rows[0]!.storageKey, SAMPLE_BYTES.png);
+    await http().post(`/v1/files/${fileId}/complete`).set(bearer()).expect(200);
+    const download = await http().get(`/v1/files/${fileId}/download-url`).set(bearer()).expect(200);
+
+    expect(download.body.data.url).toContain('download');
+    await http()
+      .get('/v1/files/00000000-0000-7000-8000-000000000999/download-url')
+      .set(bearer())
+      .expect(404);
+  });
 });

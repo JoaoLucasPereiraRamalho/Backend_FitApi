@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, type AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import {
@@ -8,14 +8,18 @@ import {
   ApiZodParam,
   ZodValidationPipe,
 } from '../../shared-kernel/http/index.js';
-import type { FileResponse, UploadTargetResponse } from './file.mapper.js';
+import type { DownloadUrlResponse, FileResponse, UploadTargetResponse } from './file.mapper.js';
 import { FilesService } from './files.service.js';
 import {
   fileIdSchema,
   requestUploadSchema,
   type RequestUploadInput,
 } from './schemas/files.schema.js';
-import { fileResponse, uploadTargetResponse } from './schemas/responses.schema.js';
+import {
+  downloadUrlResponse,
+  fileResponse,
+  uploadTargetResponse,
+} from './schemas/responses.schema.js';
 
 @ApiTags('files')
 @Controller('files')
@@ -48,5 +52,18 @@ export class FilesController {
     @Param('fileId', new ZodValidationPipe(fileIdSchema)) fileId: string,
   ): Promise<FileResponse> {
     return this.files.complete(user, fileId);
+  }
+
+  /** GET /v1/files/:fileId/download-url — leitura assinada para o dono ou quem tem vínculo. */
+  @ApiOperation({ summary: 'URL assinada de download (dono ou vínculo ativo com o dono)' })
+  @ApiZodParam('fileId', fileIdSchema)
+  @ApiData(200, 'URL de leitura com validade curta', downloadUrlResponse)
+  @ApiErrors('NOT_FOUND')
+  @Get(':fileId/download-url')
+  downloadUrl(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('fileId', new ZodValidationPipe(fileIdSchema)) fileId: string,
+  ): Promise<DownloadUrlResponse> {
+    return this.files.downloadUrl(user, fileId);
   }
 }

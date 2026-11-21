@@ -40,4 +40,23 @@ export class FilesRepository {
     });
     return count === 0 ? null : tx.storedFile.findUnique({ where: { id } });
   }
+
+  /** Envios nunca confirmados, mais antigos primeiro. */
+  listPendingCreatedBefore(
+    tx: TransactionContext,
+    before: Date,
+    limit: number,
+  ): Promise<StoredFile[]> {
+    return tx.storedFile.findMany({
+      where: { status: 'PENDING', createdAt: { lt: before } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+    });
+  }
+
+  /** Remove as linhas; quem apontava para o arquivo perde a referência (SetNull/Cascade). */
+  async deleteMany(tx: TransactionContext, ids: string[]): Promise<number> {
+    const { count } = await tx.storedFile.deleteMany({ where: { id: { in: ids } } });
+    return count;
+  }
 }

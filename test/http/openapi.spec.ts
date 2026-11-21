@@ -63,6 +63,7 @@ describe('contrato OpenAPI', () => {
         'DELETE /v1/me/link',
         'DELETE /v1/students/{studentId}/link',
         'GET /v1/auth/sessions',
+        'GET /v1/files/{fileId}/download-url',
         'GET /v1/invites',
         'POST /v1/auth/logout',
         'POST /v1/auth/logout-all',

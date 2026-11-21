@@ -15,23 +15,32 @@ import {
   MAX_FILE_BYTES,
   SIGNATURE_BYTES,
 } from './file-types.js';
-import { toFileResponse, type FileResponse, type UploadTargetResponse } from './file.mapper.js';
+import {
+  toFileResponse,
+  type DownloadUrlResponse,
+  type FileResponse,
+  type UploadTargetResponse,
+} from './file.mapper.js';
 import {
   FileNotUploadedError,
   FileTooLargeError,
   UnsupportedMediaTypeError,
 } from './files.errors.js';
 import { FilesRepository } from './files.repository.js';
+import { LinkingQueries } from '../linking/index.js';
 import type { RequestUploadInput } from './schemas/files.schema.js';
 
 /** Tempo para o cliente começar o envio depois de pedir a URL. */
 const UPLOAD_URL_TTL_SECONDS = 15 * 60;
+/** Download assinado vale poucos minutos (API.md, seção 9). */
+const DOWNLOAD_URL_TTL_SECONDS = 5 * 60;
 
 @Injectable()
 export class FilesService {
   constructor(
     private readonly uow: UnitOfWork,
     private readonly files: FilesRepository,
+    private readonly linking: LinkingQueries,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
@@ -119,5 +128,35 @@ export class FilesService {
     });
     if (!ready) throw new NotFoundError();
     return toFileResponse(ready);
+  }
+
+  /**
+   * URL assinada de leitura, só para quem pode ver o arquivo: o dono ou quem tem vínculo ativo
+   * com ele (treinador do aluno dono, ou aluno do treinador dono). Mídia de exercício base chega
+   * aos clientes pelo detalhe do exercício (library), não por aqui. Qualquer outro caso é 404.
+   */
+  async downloadUrl(user: AuthenticatedUser, fileId: string): Promise<DownloadUrlResponse> {
+    const file = await this.uow.run((tx) => this.files.findById(tx, fileId));
+    if (!file || file.status !== 'READY' || !(await this.canRead(user, file.ownerId))) {
+      throw new NotFoundError();
+    }
+    const url = await this.storage.presignDownload({
+      key: file.storageKey,
+      expiresInSeconds: DOWNLOAD_URL_TTL_SECONDS,
+      fileName: file.fileName,
+    });
+    return {
+      url,
+      expiresAt: new Date(
+        this.clock.now().getTime() + DOWNLOAD_URL_TTL_SECONDS * 1000,
+      ).toISOString(),
+    };
+  }
+
+  private async canRead(user: AuthenticatedUser, ownerId: string): Promise<boolean> {
+    if (user.id === ownerId) return true;
+    return user.role === 'TRAINER'
+      ? this.linking.isTrainerOf(user.id, ownerId)
+      : this.linking.isTrainerOf(ownerId, user.id);
   }
 }

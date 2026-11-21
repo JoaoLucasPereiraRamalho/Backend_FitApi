@@ -27,6 +27,18 @@ export class InMemoryFiles {
       Object.assign(row, { status: 'READY', ...facts });
       return Promise.resolve({ ...row });
     },
+    listPendingCreatedBefore: (_tx: TransactionContext, before: Date, limit: number) =>
+      Promise.resolve(
+        this.rows
+          .filter((row) => row.status === 'PENDING' && row.createdAt < before)
+          .slice(0, limit)
+          .map((row) => ({ ...row })),
+      ),
+    deleteMany: (_tx: TransactionContext, ids: string[]): Promise<number> => {
+      const before = this.rows.length;
+      this.rows = this.rows.filter((row) => !ids.includes(row.id));
+      return Promise.resolve(before - this.rows.length);
+    },
   };
 
   private find(predicate: (row: StoredFile) => boolean): StoredFile | null {

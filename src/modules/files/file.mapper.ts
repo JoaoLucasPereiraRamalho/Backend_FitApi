@@ -30,3 +30,8 @@ export function toFileResponse(file: StoredFile): FileResponse {
     completedAt: file.completedAt?.toISOString() ?? null,
   };
 }
+
+export interface DownloadUrlResponse {
+  url: string;
+  expiresAt: string;
+}

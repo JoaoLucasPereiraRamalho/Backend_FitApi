@@ -1,6 +1,7 @@
 import { FixedClock, SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
+import type { LinkingQueries } from '../../linking/index.js';
 import { FilesService } from '../files.service.js';
 import { FakeObjectStorage, InMemoryFiles, SAMPLE_BYTES } from './in-memory-files.js';
 
@@ -28,8 +29,14 @@ function setup() {
       (_, i) => `00000000-0000-7000-8000-${String(i + 1).padStart(12, '0')}`,
     ),
   );
-  const service = new FilesService(uow, db.repository, storage, new FixedClock(NOW), ids);
-  return { db, storage, service };
+  /** Pares (treinador, aluno) com vínculo ativo. */
+  const links = new Set<string>();
+  const linking = {
+    isTrainerOf: (trainerId: string, studentId: string) =>
+      Promise.resolve(links.has(`${trainerId}:${studentId}`)),
+  } as unknown as LinkingQueries;
+  const service = new FilesService(uow, db.repository, linking, storage, new FixedClock(NOW), ids);
+  return { db, storage, service, links };
 }
 
 const video = {
@@ -147,5 +154,58 @@ describe('FilesService', () => {
 
     await expect(service.complete(trainer, fileId)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(service.complete(student, fileId)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  describe('download', () => {
+    const otherTrainer: AuthenticatedUser = {
+      ...trainer,
+      id: '00000000-0000-7000-8000-00000000000c',
+    };
+
+    async function readyFile(owner: AuthenticatedUser) {
+      const { service, storage, db, links } = setup();
+      const { fileId } = await service.requestUpload(owner, video);
+      storage.put(db.rows[0]!.storageKey, SAMPLE_BYTES.mp4);
+      await service.complete(owner, fileId);
+      return { service, links, fileId };
+    }
+
+    it('o dono recebe a URL assinada de leitura, válida por 5 min', async () => {
+      const { service, fileId } = await readyFile(trainer);
+
+      await expect(service.downloadUrl(trainer, fileId)).resolves.toEqual({
+        url: expect.stringContaining('download') as string,
+        expiresAt: '2026-11-21T12:05:00.000Z',
+      });
+    });
+
+    it('aluno vinculado lê arquivo do treinador; sem vínculo, 404', async () => {
+      const { service, links, fileId } = await readyFile(trainer);
+
+      await expect(service.downloadUrl(student, fileId)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      links.add(`${trainer.id}:${student.id}`);
+      await expect(service.downloadUrl(student, fileId)).resolves.toBeDefined();
+    });
+
+    it('treinador vinculado lê arquivo do aluno; outro treinador recebe 404', async () => {
+      const { service, links, fileId } = await readyFile(student);
+      links.add(`${trainer.id}:${student.id}`);
+
+      await expect(service.downloadUrl(trainer, fileId)).resolves.toBeDefined();
+      await expect(service.downloadUrl(otherTrainer, fileId)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    });
+
+    it('arquivo ainda pendente não tem download', async () => {
+      const { service } = setup();
+      const { fileId } = await service.requestUpload(trainer, video);
+
+      await expect(service.downloadUrl(trainer, fileId)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    });
   });
 });

@@ -21,3 +21,8 @@ export const fileResponse = z.object({
   createdAt: timestamp,
   completedAt: timestamp.nullable(),
 });
+
+export const downloadUrlResponse = z.object({
+  url: z.url().meta({ description: 'GET direto no armazenamento; expira em poucos minutos' }),
+  expiresAt: timestamp,
+});
