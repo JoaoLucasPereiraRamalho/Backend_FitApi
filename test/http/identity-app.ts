@@ -16,6 +16,7 @@ import { CatalogRepository } from '../../src/modules/library/catalog.repository.
 import { ExercisesRepository } from '../../src/modules/library/exercises.repository.js';
 import { InMemoryStudents } from '../../src/modules/students/__tests__/in-memory-students.js';
 import { AnamnesisRepository } from '../../src/modules/students/anamnesis.repository.js';
+import { HealthDataAccessRepository } from '../../src/modules/students/health-data-access.repository.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -96,6 +97,8 @@ export async function startIdentityApi(
     .useValue(library.exercisesRepository)
     .overrideProvider(AnamnesisRepository)
     .useValue(students.anamnesisRepository)
+    .overrideProvider(HealthDataAccessRepository)
+    .useValue(students.healthDataAccessRepository)
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);

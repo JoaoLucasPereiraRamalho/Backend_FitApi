@@ -17,3 +17,10 @@ export const anamnesisResponse = anamnesisContentSchema.extend({
   updatedBy: userSummaryResponse,
   painAlerts: z.array(z.string()).meta({ description: 'Dores atuais, para o destaque' }),
 });
+
+export const accessLogItemResponse = z.object({
+  id: z.uuid(),
+  reader: userSummaryResponse,
+  resource: z.enum(['ANAMNESIS', 'BODY_MEASUREMENTS', 'STUDENT_ATTACHMENT']),
+  readAt: timestamp,
+});

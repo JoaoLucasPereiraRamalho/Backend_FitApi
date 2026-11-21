@@ -14,19 +14,10 @@ describe('dados de saúde do aluno (HTTP)', () => {
 
   let studentToken: string;
   let trainerToken: string;
+  let studentId: string;
 
   beforeEach(async () => {
     ({ app, db } = await startIdentityApi());
-    await http()
-      .post('/v1/auth/register/student')
-      .send({
-        name: 'Ana Souza',
-        email: 'ana@exemplo.com',
-        password: 'Senha1234',
-        timezone: 'America/Sao_Paulo',
-        acceptedTerms: true,
-      })
-      .expect(201);
     await http()
       .post('/v1/auth/register/trainer')
       .send({
@@ -38,8 +29,21 @@ describe('dados de saúde do aluno (HTTP)', () => {
         acceptedTerms: true,
       })
       .expect(201);
-    studentToken = await login('ana@exemplo.com');
     trainerToken = await login('t@exemplo.com');
+    const invite = await http().post('/v1/invites').set(bearer(trainerToken)).send({}).expect(201);
+    const registered = await http()
+      .post('/v1/auth/register/student')
+      .send({
+        name: 'Ana Souza',
+        email: 'ana@exemplo.com',
+        password: 'Senha1234',
+        timezone: 'America/Sao_Paulo',
+        acceptedTerms: true,
+        inviteToken: (invite.body.data.url as string).split('/convite/')[1],
+      })
+      .expect(201);
+    studentId = registered.body.data.userId as string;
+    studentToken = await login('ana@exemplo.com');
   });
 
   afterEach(async () => {
@@ -85,5 +89,44 @@ describe('dados de saúde do aluno (HTTP)', () => {
       .expect(422);
     expect(invalid.body.error.details[0].field).toBe('health.currentPains[0].severity');
     await http().get('/v1/me/anamnesis').set(bearer(trainerToken)).expect(403);
+  });
+
+  it('treinador vinculado lê a anamnese e o aluno vê quem leu', async () => {
+    await http()
+      .put('/v1/me/anamnesis')
+      .set(bearer(studentToken))
+      .send({ health: { conditions: ['Asma'] }, acceptedHealthDataTerms: true })
+      .expect(200);
+
+    const read = await http()
+      .get(`/v1/students/${studentId}/anamnesis`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    expect(read.body.data.health.conditions).toEqual(['Asma']);
+
+    const log = await http().get('/v1/me/privacy/access-log').set(bearer(studentToken)).expect(200);
+    expect(log.body.data).toEqual([
+      expect.objectContaining({
+        reader: expect.objectContaining({ name: 'Treinador', role: 'TRAINER' }) as unknown,
+        resource: 'ANAMNESIS',
+      }),
+    ]);
+  });
+
+  it('treinador sem vínculo recebe 404', async () => {
+    await http()
+      .post('/v1/auth/register/trainer')
+      .send({
+        name: 'Outro',
+        email: 'outro@exemplo.com',
+        password: 'Senha1234',
+        timezone: 'America/Sao_Paulo',
+        cref: '654321-G/SP',
+        acceptedTerms: true,
+      })
+      .expect(201);
+    const other = await login('outro@exemplo.com');
+
+    await http().get(`/v1/students/${studentId}/anamnesis`).set(bearer(other)).expect(404);
   });
 });

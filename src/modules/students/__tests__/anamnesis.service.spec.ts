@@ -3,7 +3,9 @@ import { AesGcmFieldCipher } from '../../../platform/crypto/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import type { HealthDataConsents, IdentityQueries } from '../../identity/index.js';
+import type { LinkingQueries } from '../../linking/index.js';
 import { AnamnesisService } from '../anamnesis.service.js';
+import { HealthDataAudit } from '../health-data-audit.js';
 import { anamnesisContentSchema, saveAnamnesisSchema } from '../schemas/anamnesis.schema.js';
 import { InMemoryStudents } from './in-memory-students.js';
 
@@ -29,6 +31,13 @@ function setup() {
       return Promise.resolve();
     }),
   };
+  const links = new Set<string>();
+  const linking = {
+    assertTrainerOwnsStudent: (trainerId: string, studentId: string) =>
+      links.has(`${trainerId}:${studentId}`)
+        ? Promise.resolve()
+        : Promise.reject(Object.assign(new Error('x'), { code: 'NOT_FOUND' })),
+  } as unknown as LinkingQueries;
   const identity = {
     getUserSummaries: (ids: string[]) =>
       Promise.resolve(new Map(ids.map((id) => [id, { id, name: 'Ana Souza', role: 'STUDENT' }]))),
@@ -46,8 +55,19 @@ function setup() {
       ),
     ),
     cipher,
+    linking,
+    new HealthDataAudit(
+      db.healthDataAccessRepository,
+      new FixedClock(NOW),
+      new SequentialIdGenerator(
+        Array.from(
+          { length: 20 },
+          (_, i) => `00000000-0000-7000-9000-${String(i).padStart(12, '0')}`,
+        ),
+      ),
+    ),
   );
-  return { db, service, consents, consented };
+  return { db, service, consents, consented, links };
 }
 
 const input = (overrides: Record<string, unknown> = {}) =>
@@ -100,6 +120,50 @@ describe('AnamnesisService', () => {
   });
 });
 
+describe('leitura pelo treinador', () => {
+  const trainer: AuthenticatedUser = {
+    id: '00000000-0000-7000-8000-00000000000a',
+    role: 'TRAINER',
+    sessionId: 's2',
+  };
+
+  it('sem vínculo é 404 e nada é auditado', async () => {
+    const { service, db } = setup();
+    await service.save(student, input({ acceptedHealthDataTerms: true }));
+
+    await expect(service.readByTrainer(trainer, student.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(db.accesses).toEqual([]);
+  });
+
+  it('com vínculo devolve a anamnese e grava quem leu, de qual aluno, o quê e quando', async () => {
+    const { service, db, links } = setup();
+    await service.save(student, input({ acceptedHealthDataTerms: true }));
+    links.add(`${trainer.id}:${student.id}`);
+
+    await expect(service.readByTrainer(trainer, student.id)).resolves.toMatchObject({
+      painAlerts: ['Ombro direito: Dor leve ao supino'],
+    });
+    expect(db.accesses).toEqual([
+      expect.objectContaining({
+        studentId: student.id,
+        readerId: trainer.id,
+        resource: 'ANAMNESIS',
+        readAt: NOW,
+      }),
+    ]);
+  });
+
+  it('aluno sem anamnese: null e sem registro', async () => {
+    const { service, db, links } = setup();
+    links.add(`${trainer.id}:${student.id}`);
+
+    await expect(service.readByTrainer(trainer, student.id)).resolves.toBeNull();
+    expect(db.accesses).toEqual([]);
+  });
+});
+
 describe('cifragem dos dados de saúde', () => {
   it('o banco guarda saúde, estilo de vida e histórico cifrados; a leitura devolve o original', async () => {
     const { service, db } = setup();
@@ -136,6 +200,8 @@ describe('cifragem dos dados de saúde', () => {
       new FixedClock(NOW),
       new SequentialIdGenerator([]),
       new AesGcmFieldCipher(new Map([['k1', Buffer.alloc(32, 1)]]), 'k1'),
+      {} as LinkingQueries,
+      {} as HealthDataAudit,
     );
 
     await expect(other.current(student.id)).rejects.toThrow('Não foi possível decifrar');

@@ -10,9 +10,11 @@ import { UnitOfWork } from '../../platform/database/index.js';
 import type { AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import { ValidationError } from '../../shared-kernel/errors/index.js';
 import { HealthDataConsents, IdentityQueries } from '../identity/index.js';
+import { LinkingQueries } from '../linking/index.js';
 import { toAnamnesisResponse, type AnamnesisResponse } from './anamnesis.mapper.js';
 import { AnamnesisRepository, type StoredAnamnesisVersion } from './anamnesis.repository.js';
 import { protectContent, revealContent } from './anamnesis-storage.js';
+import { HealthDataAudit } from './health-data-audit.js';
 import type { SaveAnamnesisInput } from './schemas/anamnesis.schema.js';
 
 /** Anamnese do aluno (dado de saúde, LGPD): versionada; nenhuma versão é alterada depois. */
@@ -26,11 +28,36 @@ export class AnamnesisService {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
     @Inject(FIELD_CIPHER) private readonly cipher: FieldCipher,
+    private readonly linking: LinkingQueries,
+    private readonly audit: HealthDataAudit,
   ) {}
 
   /** Versão atual, ou `null` se o aluno ainda não preencheu. */
   async current(studentId: string): Promise<AnamnesisResponse | null> {
     const version = await this.uow.run((tx) => this.anamneses.findCurrent(tx, studentId));
+    return version ? this.respond(version, studentId) : null;
+  }
+
+  /**
+   * Leitura pelo treinador: só com vínculo ativo (senão 404) e sempre auditada, na mesma
+   * transação, quando há anamnese para ler.
+   */
+  async readByTrainer(
+    trainer: AuthenticatedUser,
+    studentId: string,
+  ): Promise<AnamnesisResponse | null> {
+    await this.linking.assertTrainerOwnsStudent(trainer.id, studentId);
+    const version = await this.uow.run(async (tx) => {
+      const current = await this.anamneses.findCurrent(tx, studentId);
+      if (current) {
+        await this.audit.recordRead(tx, {
+          studentId,
+          readerId: trainer.id,
+          resource: 'ANAMNESIS',
+        });
+      }
+      return current;
+    });
     return version ? this.respond(version, studentId) : null;
   }
 

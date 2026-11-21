@@ -433,7 +433,7 @@ O treinador que não é dono do vínculo recebe `404`, nunca `403`.
 
 ### Anamnese
 
-Dados de saúde sensíveis: acesso apenas ao aluno e ao treinador vinculado (RNF05); toda leitura é registrada em auditoria.
+Dados de saúde sensíveis: acesso apenas ao aluno e ao treinador vinculado (RNF05); toda leitura é registrada em auditoria. A leitura pelo treinador grava, na mesma transação, quem leu, de qual aluno, o quê e quando (`health_data_access_log`); treinador sem vínculo ativo recebe `404`. Item do registro: `{ "id", "reader": { "id", "name", "role" }, "resource": "ANAMNESIS", "readAt" }`.
 
 | Método | Caminho | Quem | Descrição |
 | --- | --- | --- | --- |
@@ -442,6 +442,7 @@ Dados de saúde sensíveis: acesso apenas ao aluno e ao treinador vinculado (RNF
 | GET | `/students/{studentId}/anamnesis` | Treinador | Anamnese atual do aluno |
 | PUT | `/students/{studentId}/anamnesis` | Treinador | Edita; guarda data e autor |
 | GET | `/students/{studentId}/anamnesis/versions` | Treinador | Histórico de versões (data e autor) |
+| GET | `/me/privacy/access-log` | Aluno | Quem leu os dados de saúde (anamnese, medidas), mais recentes primeiro, por cursor |
 
 ```json
 {
