@@ -15,6 +15,12 @@ export class LinkingQueries {
     return (await this.uow.run((tx) => this.links.findActive(tx, trainerId, studentId))) !== null;
   }
 
+  /** Treinador com vínculo ativo com o aluno, ou `null` para aluno autônomo. */
+  async activeTrainerOf(studentId: string): Promise<string | null> {
+    const link = await this.uow.run((tx) => this.links.findActiveByStudent(tx, studentId));
+    return link?.trainerId ?? null;
+  }
+
   /**
    * Regra de propriedade: o treinador só vê aluno com quem tem vínculo ativo. Sem vínculo,
    * 404, como se o aluno não existisse (nunca 403, que confirmaria a existência).

@@ -11,6 +11,9 @@ import {
   InMemoryFiles,
 } from '../../src/modules/files/__tests__/in-memory-files.js';
 import { FilesRepository } from '../../src/modules/files/files.repository.js';
+import { InMemoryLibrary } from '../../src/modules/library/__tests__/in-memory-library.js';
+import { CatalogRepository } from '../../src/modules/library/catalog.repository.js';
+import { ExercisesRepository } from '../../src/modules/library/exercises.repository.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -51,6 +54,7 @@ export async function startIdentityApi(
   const links = new InMemoryLinks();
   const files = new InMemoryFiles();
   const storage = new FakeObjectStorage();
+  const library = new InMemoryLibrary();
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
     controllers: options.controllers ?? [],
@@ -83,6 +87,10 @@ export async function startIdentityApi(
     .useValue(files.repository)
     .overrideProvider(OBJECT_STORAGE)
     .useValue(storage)
+    .overrideProvider(CatalogRepository)
+    .useValue(library.catalogRepository)
+    .overrideProvider(ExercisesRepository)
+    .useValue(library.exercisesRepository)
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
@@ -97,7 +105,7 @@ export async function startIdentityApi(
   if (options.docs) setupDocs(app);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
-  return { app, db, invites, links, files, storage };
+  return { app, db, invites, links, files, storage, library };
 }
 
 /** Token do último link enviado com esse modelo. */

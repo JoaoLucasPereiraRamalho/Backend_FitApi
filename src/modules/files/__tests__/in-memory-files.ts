@@ -15,6 +15,12 @@ export class InMemoryFiles {
     },
     findOwned: (_tx: TransactionContext, id: string, ownerId: string) =>
       Promise.resolve(this.find((row) => row.id === id && row.ownerId === ownerId)),
+    findReadyByIds: (_tx: TransactionContext, ids: string[]) =>
+      Promise.resolve(
+        this.rows
+          .filter((row) => ids.includes(row.id) && row.status === 'READY' && !row.deletedAt)
+          .map((row) => ({ ...row })),
+      ),
     findById: (_tx: TransactionContext, id: string) =>
       Promise.resolve(this.find((row) => row.id === id)),
     markReady: (

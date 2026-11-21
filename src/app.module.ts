@@ -13,6 +13,8 @@ import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import { LinkingModule } from './modules/linking/index.js';
 import { FilesModule } from './modules/files/index.js';
+import { LibraryModule } from './modules/library/index.js';
+import { AppPortsModule } from './app-ports.module.js';
 
 /**
  * Composição do processo api (HTTP + WebSocket). Os módulos de negócio entram aqui
@@ -31,6 +33,8 @@ import { FilesModule } from './modules/files/index.js';
     IdentityModule,
     LinkingModule,
     FilesModule,
+    LibraryModule,
+    AppPortsModule,
   ],
   controllers: [HealthController],
   providers: [

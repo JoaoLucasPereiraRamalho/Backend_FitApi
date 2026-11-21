@@ -498,7 +498,11 @@ Módulos **Biblioteca** e **Prescrição**. Requisitos: RF-W04 a RF-W09, RF-M04,
 }
 ```
 
-`scope` vale `BASE` (somente leitura) ou `CUSTOM` (mostra o selo "Personalizado" e as ações de editar e excluir). `badgeKey` só existe em exercícios base mapeados a badges de força (RN10). Exercícios `CUSTOM` ficam visíveis apenas ao dono.
+`scope` vale `BASE` (somente leitura) ou `CUSTOM` (mostra o selo "Personalizado" e as ações de editar e excluir). `badgeKey` só existe em exercícios base mapeados a badges de força (RN10). Na listagem, exercícios `CUSTOM` aparecem apenas ao dono; o detalhe (`GET /exercises/{id}`) também abre para os alunos com vínculo ativo com o dono, porque o exercício está na ficha deles. As alternativas do detalhe são as da base mais as aprovadas pelo treinador (o próprio, ou o treinador do aluno).
+
+`mediaUrl` é a mídia enviada pelo módulo de arquivos, por URL assinada de leitura (válida por 1 hora); `mediaType` diz se é imagem ou vídeo e, quando é imagem, ela também vai em `thumbnailUrl`. `inUse` fica `false` até a prescrição existir (Sprint 4).
+
+A busca (`search`) compara o nome sem diferenciar maiúsculas (`ILIKE`). Com ~80 exercícios base mais os personalizados de cada treinador, não há necessidade de extensão de busca textual; se a biblioteca crescer a ponto de a busca pesar, a opção é um índice `pg_trgm` em `lower(name)`. Também não há busca sem acentos (exigiria a extensão `unaccent`).
 
 **`POST /exercises`:** `name` (obrigatório, único por dono; duplicado devolve `409 EXERCISE_NAME_TAKEN`), `muscleGroupKey`, `equipmentKey`, `instructions` (lista de textos), `videoUrl` (YouTube ou Vimeo) e `mediaFileId` (opcional; veja o envio de arquivos na seção 9). Imagem ou vídeo: JPG, PNG ou MP4, até 10 MB.
 

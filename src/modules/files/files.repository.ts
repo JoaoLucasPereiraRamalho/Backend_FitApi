@@ -24,6 +24,10 @@ export class FilesRepository {
     return tx.storedFile.findFirst({ where: { id, ownerId, deletedAt: null } });
   }
 
+  findReadyByIds(tx: TransactionContext, ids: string[]): Promise<StoredFile[]> {
+    return tx.storedFile.findMany({ where: { id: { in: ids }, status: 'READY', deletedAt: null } });
+  }
+
   findById(tx: TransactionContext, id: string): Promise<StoredFile | null> {
     return tx.storedFile.findFirst({ where: { id, deletedAt: null } });
   }
