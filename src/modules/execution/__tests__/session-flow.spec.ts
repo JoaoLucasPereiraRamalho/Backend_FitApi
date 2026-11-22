@@ -1,0 +1,158 @@
+import type { SessionFinishedHook } from '../application/ports/session-finished.hook.js';
+import {
+  batch,
+  DB_BENCH,
+  ITEM_A,
+  ITEM_B,
+  m,
+  newSessionId,
+  pushWorld,
+  ROW,
+  STUDENT,
+} from './push-setup.js';
+
+const codes = (results: { status: string; error?: { code: string } }[]) =>
+  results.map((r) => r.error?.code ?? r.status);
+
+describe('fluxo da sessão: iniciar → registrar → finalizar', () => {
+  it('troca por alternativa, pula, anota, corrige e apaga série, e finaliza', async () => {
+    const { push, sessions } = pushWorld();
+    const id = newSessionId();
+    const wrongSet = m.set(id, { setNumber: 3, reps: 4 });
+    const fixed = { ...m.set(id), payload: { ...wrongSet.payload, reps: 6 } };
+
+    const results = await push.execute(
+      STUDENT,
+      batch(
+        m.start(id),
+        m.of('EXERCISE_SUBSTITUTE', {
+          sessionId: id,
+          prescribedItemId: ITEM_A,
+          substituteExerciseId: DB_BENCH,
+        }),
+        m.set(id, { exerciseId: DB_BENCH, setNumber: 1 }),
+        m.set(id, { exerciseId: DB_BENCH, setNumber: 2 }),
+        { ...wrongSet, payload: { ...wrongSet.payload, exerciseId: DB_BENCH } },
+        { ...fixed, payload: { ...fixed.payload, exerciseId: DB_BENCH } },
+        m.of('EXERCISE_NOTE', { sessionId: id, prescribedItemId: ITEM_A, text: 'Ombro ok.' }),
+        m.set(id, { prescribedItemId: ITEM_B, exerciseId: ROW }),
+        m.of('SET_DELETE', {
+          sessionId: id,
+          setId: (m.set(id).payload as { setId: string }).setId,
+        }),
+        m.of('EXERCISE_SKIP', { sessionId: id, prescribedItemId: ITEM_B }),
+        m.finish(id, 9),
+      ),
+    );
+
+    expect(codes(results)).toEqual(Array(11).fill('APPLIED'));
+    const row = sessions.list()[0]!;
+    expect(row).toMatchObject({ status: 'FINISHED', rpe: 9, closedBy: 'STUDENT' });
+    expect(row.sets.filter((s) => s.prescribedItemId === ITEM_A).map((s) => s.reps)).toEqual([
+      10, 10, 6,
+    ]);
+    expect(row.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          prescribedItemId: ITEM_A,
+          substituteExerciseId: DB_BENCH,
+          note: 'Ombro ok.',
+        }),
+        expect.objectContaining({ prescribedItemId: ITEM_B, skipped: true }),
+      ]),
+    );
+  });
+
+  it('troca por exercício sem alternativa aprovada é recusada', async () => {
+    const { push } = pushWorld();
+    const id = newSessionId();
+    const results = await push.execute(
+      STUDENT,
+      batch(
+        m.start(id),
+        m.of('EXERCISE_SUBSTITUTE', {
+          sessionId: id,
+          prescribedItemId: ITEM_B,
+          substituteExerciseId: DB_BENCH,
+        }),
+      ),
+    );
+    expect(results[1]).toMatchObject({
+      status: 'REJECTED',
+      error: {
+        code: 'VALIDATION_ERROR',
+        details: [expect.objectContaining({ field: 'substituteExerciseId' })],
+      },
+    });
+  });
+
+  it('depois de finalizar: pular e finalizar de novo são SESSION_NOT_IN_PROGRESS', async () => {
+    const { push } = pushWorld();
+    const id = newSessionId();
+    const results = await push.execute(
+      STUDENT,
+      batch(
+        m.start(id),
+        m.finish(id),
+        m.of('EXERCISE_SKIP', { sessionId: id, prescribedItemId: ITEM_A }),
+        m.finish(id),
+      ),
+    );
+    expect(codes(results)).toEqual([
+      'APPLIED',
+      'APPLIED',
+      'SESSION_NOT_IN_PROGRESS',
+      'SESSION_NOT_IN_PROGRESS',
+    ]);
+  });
+
+  it('fora da janela de 24 h, editar série e excluir a sessão são recusados', async () => {
+    const world = pushWorld();
+    const id = newSessionId();
+    const first = m.set(id);
+    await world.push.execute(STUDENT, batch(m.start(id), first, m.finish(id)));
+    // 2026-11-22T20:50 + 24 h = 2026-11-23T20:50.
+    world.clock.set(new Date('2026-11-23T21:00:00Z'));
+
+    const late = await world.push.execute(
+      STUDENT,
+      batch(
+        { ...m.set(id), payload: { ...first.payload, reps: 12 } },
+        m.of('SESSION_DELETE', { sessionId: id }),
+      ),
+    );
+    expect(codes(late)).toEqual(['SESSION_EDIT_WINDOW_EXPIRED', 'SESSION_EDIT_WINDOW_EXPIRED']);
+  });
+
+  it('excluir dentro da janela tira a sessão; mutações dela passam a ser 404', async () => {
+    const { push, sessions } = pushWorld();
+    const id = newSessionId();
+    const results = await push.execute(
+      STUDENT,
+      batch(m.start(id), m.finish(id), m.of('SESSION_DELETE', { sessionId: id }), m.set(id)),
+    );
+    expect(codes(results)).toEqual(['APPLIED', 'APPLIED', 'APPLIED', 'NOT_FOUND']);
+    expect(sessions.list()[0]?.deletedAt).not.toBeNull();
+  });
+
+  it('o resumo leva o que o gancho da gamificação devolve, na mesma transação', async () => {
+    const hook: SessionFinishedHook = {
+      onSessionFinished: vi.fn().mockResolvedValue({
+        countedForGamification: false,
+        notCountedReason: 'SHORTER_THAN_15_MINUTES',
+        unlockedBadges: [],
+        pendingConfirmations: [],
+      }),
+    };
+    const { push } = pushWorld(hook);
+    const id = newSessionId();
+    const results = await push.execute(STUDENT, batch(m.start(id), m.finish(id)));
+    expect(hook.onSessionFinished).toHaveBeenCalledWith(expect.anything(), id);
+    expect(results[1]).toMatchObject({
+      sessionSummary: {
+        countedForGamification: false,
+        notCountedReason: 'SHORTER_THAN_15_MINUTES',
+      },
+    });
+  });
+});

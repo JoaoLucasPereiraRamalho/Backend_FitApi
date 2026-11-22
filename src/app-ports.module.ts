@@ -1,4 +1,9 @@
 import { Global, Module } from '@nestjs/common';
+import {
+  NOT_EVALUATED,
+  SESSION_FINISHED_HOOK,
+  type SessionFinishedHook,
+} from './modules/execution/index.js';
 import { IdentityModule, IdentityQueries } from './modules/identity/index.js';
 import { LinkingModule, LinkingQueries } from './modules/linking/index.js';
 import {
@@ -55,7 +60,14 @@ import {
           'America/Sao_Paulo',
       }),
     },
+    {
+      // A gamificação implementa na Sprint 7; até lá a sessão finalizada não é avaliada.
+      provide: SESSION_FINISHED_HOOK,
+      useValue: {
+        onSessionFinished: () => Promise.resolve(NOT_EVALUATED),
+      } satisfies SessionFinishedHook,
+    },
   ],
-  exports: [STUDENT_TRAINER_LOOKUP, EXERCISE_USAGE, STUDENT_CALENDAR],
+  exports: [STUDENT_TRAINER_LOOKUP, EXERCISE_USAGE, STUDENT_CALENDAR, SESSION_FINISHED_HOOK],
 })
 export class AppPortsModule {}

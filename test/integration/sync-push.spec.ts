@@ -20,6 +20,7 @@ describe('POST /sync/push idempotente (PostgreSQL)', () => {
   const users: string[] = [];
   let trainerId: string;
   let exerciseId: string;
+  let alternativeId: string;
 
   const createUser = async (role: 'TRAINER' | 'STUDENT') => {
     const id = ids.next();
@@ -122,13 +123,29 @@ describe('POST /sync/push idempotente (PostgreSQL)', () => {
         updatedAt: NOW,
       },
     });
+    alternativeId = ids.next();
+    await prisma.exercise.create({
+      data: {
+        id: alternativeId,
+        ownerId: trainerId,
+        name: `Alternativa ${alternativeId}`,
+        muscleGroupKey: 'CHEST',
+        equipmentKey: 'DUMBBELL',
+        instructions: [],
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    });
+    await prisma.exerciseAlternative.create({
+      data: { id: ids.next(), exerciseId, alternativeId, approvedById: trainerId, createdAt: NOW },
+    });
   });
 
   afterAll(async () => {
     await prisma.syncedMutation.deleteMany({ where: { userId: { in: users } } });
     await prisma.executedSession.deleteMany({ where: { studentId: { in: users } } });
     await prisma.mesocycle.deleteMany({ where: { ownerId: trainerId } });
-    await prisma.exercise.deleteMany({ where: { id: exerciseId } });
+    await prisma.exercise.deleteMany({ where: { id: { in: [exerciseId, alternativeId] } } });
     await prisma.user.deleteMany({ where: { id: { in: users } } });
   });
 
@@ -165,5 +182,51 @@ describe('POST /sync/push idempotente (PostgreSQL)', () => {
       where: { clientMutationId: bad.clientMutationId },
     });
     expect(key).toMatchObject({ result: 'REJECTED', errorCode: 'VALIDATION_ERROR' });
+  });
+
+  it('fluxo completo: troca, anota, corrige série, pula e finaliza com totais', async () => {
+    const { studentId, prescribedSessionId, itemId } = await studentWithWorkout();
+    const w = workout(prescribedSessionId, itemId);
+    const swapped = { exerciseId: alternativeId };
+    const second = w.set(2, { ...swapped, reps: 4 });
+    const mutation = (type: 'EXERCISE_SUBSTITUTE' | 'EXERCISE_NOTE', payload: object) => ({
+      clientMutationId: ids.next(),
+      type,
+      occurredAt: at(2),
+      payload: { sessionId: w.sessionId, prescribedItemId: itemId, ...payload },
+    });
+
+    const results = await push.execute(studentId, {
+      deviceId: ids.next(),
+      mutations: [
+        w.start,
+        mutation('EXERCISE_SUBSTITUTE', { substituteExerciseId: alternativeId }),
+        w.set(1, swapped),
+        second,
+        { ...w.set(2), payload: { ...second.payload, reps: 9 } },
+        mutation('EXERCISE_NOTE', { text: 'Sem halteres de 30 kg.' }),
+        w.finish,
+      ],
+    });
+
+    expect(results.map((r) => r.status)).toEqual(Array(7).fill('APPLIED'));
+    const row = await prisma.executedSession.findUniqueOrThrow({
+      where: { id: w.sessionId },
+      include: { items: true, sets: { orderBy: { setNumber: 'asc' } } },
+    });
+    expect(row.prescribedSessionId).toBe(prescribedSessionId);
+    expect(row.sets.map((set) => [set.exerciseId, set.reps])).toEqual([
+      [alternativeId, 10],
+      [alternativeId, 9],
+    ]);
+    expect(row.items).toEqual([
+      expect.objectContaining({
+        prescribedItemId: itemId,
+        substituteExerciseId: alternativeId,
+        note: 'Sem halteres de 30 kg.',
+      }),
+    ]);
+    expect(row).toMatchObject({ status: 'FINISHED', completedSets: 2, prescribedSets: 3 });
+    expect(row.volumeKg?.toNumber()).toBe(1140);
   });
 });

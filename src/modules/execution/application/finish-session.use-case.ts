@@ -5,11 +5,15 @@ import {
   EXECUTED_SESSION_REPOSITORY,
   type ExecutedSessionRepository,
 } from './ports/executed-session.repository.js';
+import { SESSION_FINISHED_HOOK, type SessionFinishedHook } from './ports/session-finished.hook.js';
 import { SessionAccess } from './session-access.js';
 
 const payload = z.object({ sessionId: z.uuid(), rpe: z.number() });
 
-/** SESSION_FINISH: fecha a sessão, grava os totais calculados no servidor e devolve o resumo. */
+/**
+ * SESSION_FINISH: fecha a sessão (FK para a prescrita, RN05), grava os totais calculados no
+ * servidor, chama o gancho da gamificação na mesma transação e devolve o resumo.
+ */
 @Injectable()
 export class FinishSessionUseCase implements MutationHandler<typeof payload> {
   readonly type = 'SESSION_FINISH';
@@ -18,22 +22,16 @@ export class FinishSessionUseCase implements MutationHandler<typeof payload> {
   constructor(
     @Inject(EXECUTED_SESSION_REPOSITORY) private readonly sessions: ExecutedSessionRepository,
     private readonly access: SessionAccess,
+    @Inject(SESSION_FINISHED_HOOK) private readonly finished: SessionFinishedHook,
   ) {}
 
   async apply(ctx: MutationContext, input: z.infer<typeof payload>): Promise<MutationEffect> {
     const { session, plan } = await this.access.load(ctx, input.sessionId);
     const totals = session.finish({ at: ctx.occurredAt, rpe: input.rpe, plan, now: ctx.now });
     await this.sessions.save(ctx.tx, session);
+    const effects = await this.finished.onSessionFinished(ctx.tx, session.id);
     return {
-      sessionSummary: {
-        sessionId: session.id,
-        ...totals,
-        personalRecords: [],
-        countedForGamification: null,
-        notCountedReason: null,
-        unlockedBadges: [],
-        pendingConfirmations: [],
-      },
+      sessionSummary: { sessionId: session.id, ...totals, personalRecords: [], ...effects },
     };
   }
 }

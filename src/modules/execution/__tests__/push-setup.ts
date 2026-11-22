@@ -3,13 +3,22 @@ import type { TransactionContext, UnitOfWork } from '../../../platform/database/
 import type { IdentityQueries } from '../../identity/index.js';
 import type { ExerciseQueries } from '../../library/index.js';
 import type { PrescribedSessionInfo, PrescribedSessionQuery } from '../../prescription/index.js';
+import { DeleteSessionUseCase } from '../application/delete-session.use-case.js';
+import { DeleteSetUseCase } from '../application/delete-set.use-case.js';
 import { FinishSessionUseCase } from '../application/finish-session.use-case.js';
 import { LogSetUseCase } from '../application/log-set.use-case.js';
 import type { MutationHandler } from '../application/mutation.js';
+import { NoteExerciseUseCase } from '../application/note-exercise.use-case.js';
+import {
+  NOT_EVALUATED,
+  type SessionFinishedHook,
+} from '../application/ports/session-finished.hook.js';
 import { PushMutationsUseCase, type PushInput } from '../application/push-mutations.use-case.js';
 import { SessionAccess } from '../application/session-access.js';
 import { SessionPlans } from '../application/session-plans.js';
+import { SkipExerciseUseCase } from '../application/skip-exercise.use-case.js';
 import { StartSessionUseCase } from '../application/start-session.use-case.js';
+import { SwapExerciseUseCase } from '../application/swap-exercise.use-case.js';
 import { InMemoryExecutedSessions, InMemorySyncedMutations } from './in-memory-execution.js';
 
 const uuid = (prefix: string, n: number) =>
@@ -66,7 +75,9 @@ export const prescribedSession: PrescribedSessionInfo = {
   ],
 };
 
-export function pushWorld(extraHandlers: (deps: Deps) => MutationHandler[] = () => []) {
+export function pushWorld(
+  hook: SessionFinishedHook = { onSessionFinished: () => Promise.resolve(NOT_EVALUATED) },
+) {
   const sessions = new InMemoryExecutedSessions();
   const keys = new InMemorySyncedMutations();
   const clock = new FixedClock(NOW);
@@ -111,20 +122,16 @@ export function pushWorld(extraHandlers: (deps: Deps) => MutationHandler[] = () 
   const handlers: MutationHandler[] = [
     new StartSessionUseCase(sessions, plans),
     new LogSetUseCase(sessions, access),
-    new FinishSessionUseCase(sessions, access),
-    ...extraHandlers(deps),
+    new DeleteSetUseCase(sessions, access),
+    new NoteExerciseUseCase(sessions, access),
+    new SkipExerciseUseCase(sessions, access),
+    new SwapExerciseUseCase(sessions, access),
+    new FinishSessionUseCase(sessions, access, hook),
+    new DeleteSessionUseCase(sessions),
   ];
   const push = new PushMutationsUseCase(uow, keys, handlers, identity, clock);
   return { ...deps, keys, push };
 }
-
-export type Deps = {
-  sessions: InMemoryExecutedSessions;
-  plans: SessionPlans;
-  access: SessionAccess;
-  clock: FixedClock;
-  uow: UnitOfWork;
-};
 
 let counter = 0;
 const nextId = (prefix: string) => uuid(prefix, ++counter);
