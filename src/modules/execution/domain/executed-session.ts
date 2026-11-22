@@ -51,6 +51,8 @@ export interface ExecutedSessionProps {
   localDate: LocalDate;
   rpe: number | null;
   totals: SessionTotals | null;
+  /** O que a gamificação decidiu ao finalizar (null até ela avaliar). */
+  gamification: { counted: boolean; reason: string | null } | null;
   deletedAt: Date | null;
   items: ExecutedItemState[];
   sets: ExecutedSet[];
@@ -99,6 +101,7 @@ export class ExecutedSession {
       localDate: input.localDate,
       rpe: null,
       totals: null,
+      gamification: null,
       deletedAt: null,
       items: [],
       sets: [],

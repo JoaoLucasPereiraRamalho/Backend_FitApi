@@ -39,6 +39,10 @@ export function toDomain(row: ExecutedSessionRow): ExecutedSession {
             prescribedSets: row.prescribedSets,
           }
         : null,
+    gamification:
+      row.countedForGamification === null
+        ? null
+        : { counted: row.countedForGamification, reason: row.notCountedReason },
     deletedAt: row.deletedAt,
     items: row.items.map((item) => ({
       prescribedItemId: item.prescribedItemId,

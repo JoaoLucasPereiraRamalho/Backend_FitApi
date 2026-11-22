@@ -34,7 +34,10 @@ export class FinishSessionUseCase implements MutationHandler<typeof payload> {
     const totals = session.finish({ at: ctx.occurredAt, rpe: input.rpe, plan, now: ctx.now });
     await this.sessions.save(ctx.tx, session);
     await this.outbox.append(ctx.tx, sessionFinishedEvent(session));
-    const effects = await sessionEffects(this.finished, ctx.tx, session.id);
+    const effects = await sessionEffects({ hook: this.finished, sessions: this.sessions }, ctx.tx, {
+      sessionId: session.id,
+      studentId: session.snapshot.studentId,
+    });
     return {
       sessionSummary: { sessionId: session.id, ...totals, personalRecords: [], ...effects },
     };

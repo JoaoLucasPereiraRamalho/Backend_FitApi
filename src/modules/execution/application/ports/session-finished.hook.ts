@@ -14,7 +14,10 @@ export interface SessionEffects {
  * execution importe gamification (ESTRUTURA.md, seção 5).
  */
 export interface SessionFinishedHook {
-  onSessionFinished(tx: TransactionContext, sessionId: string): Promise<SessionEffects>;
+  onSessionFinished(
+    tx: TransactionContext,
+    session: { sessionId: string; studentId: string },
+  ): Promise<SessionEffects>;
 }
 
 export const SESSION_FINISHED_HOOK = Symbol('SESSION_FINISHED_HOOK');

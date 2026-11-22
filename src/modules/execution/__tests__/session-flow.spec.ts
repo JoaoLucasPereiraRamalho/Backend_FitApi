@@ -144,10 +144,17 @@ describe('fluxo da sessão: iniciar → registrar → finalizar', () => {
         pendingConfirmations: [],
       }),
     };
-    const { push } = pushWorld(hook);
+    const { push, sessions } = pushWorld(hook);
     const id = newSessionId();
     const results = await push.execute(STUDENT, batch(m.start(id), m.finish(id)));
-    expect(hook.onSessionFinished).toHaveBeenCalledWith(expect.anything(), id);
+    expect(sessions.list()[0]?.gamification).toEqual({
+      counted: false,
+      reason: 'SHORTER_THAN_15_MINUTES',
+    });
+    expect(hook.onSessionFinished).toHaveBeenCalledWith(expect.anything(), {
+      sessionId: id,
+      studentId: STUDENT,
+    });
     expect(results[1]).toMatchObject({
       sessionSummary: {
         countedForGamification: false,

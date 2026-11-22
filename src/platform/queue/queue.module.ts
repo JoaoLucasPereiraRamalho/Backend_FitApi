@@ -2,7 +2,12 @@ import { Module, type DynamicModule, type ModuleMetadata, type Type } from '@nes
 import { APP_CONFIG, type AppConfig } from '../config/index.js';
 import { createJobQueue, JOB_QUEUE, type JobQueue } from './job-queue.js';
 import { JobScheduler } from './job-scheduler.js';
-import { JOB_SENDER, QUEUE_DEFINITIONS, type JobSender, type QueueDefinition } from './queued-job.js';
+import {
+  JOB_SENDER,
+  QUEUE_DEFINITIONS,
+  type JobSender,
+  type QueueDefinition,
+} from './queued-job.js';
 import { RECURRING_JOBS, type RecurringJob } from './recurring-job.js';
 
 /**

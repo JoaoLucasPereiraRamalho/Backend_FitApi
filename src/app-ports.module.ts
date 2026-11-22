@@ -1,11 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 import {
-  NOT_EVALUATED,
   PULL_SOURCES,
   SESSION_FINISHED_HOOK,
   type PullSources,
-  type SessionFinishedHook,
 } from './modules/execution/index.js';
+import { GamificationModule, GamificationSessionHook } from './modules/gamification/index.js';
 import { NotificationsModule, Notifier } from './modules/notifications/index.js';
 import { IdentityModule, IdentityQueries } from './modules/identity/index.js';
 import { LinkingModule, LinkingQueries } from './modules/linking/index.js';
@@ -29,7 +28,13 @@ import {
  */
 @Global()
 @Module({
-  imports: [IdentityModule, LinkingModule, PrescriptionModule, NotificationsModule],
+  imports: [
+    IdentityModule,
+    LinkingModule,
+    PrescriptionModule,
+    NotificationsModule,
+    GamificationModule,
+  ],
   providers: [
     {
       provide: STUDENT_TRAINER_LOOKUP,
@@ -63,13 +68,8 @@ import {
           'America/Sao_Paulo',
       }),
     },
-    {
-      // A gamificação implementa na Sprint 7; até lá a sessão finalizada não é avaliada.
-      provide: SESSION_FINISHED_HOOK,
-      useValue: {
-        onSessionFinished: () => Promise.resolve(NOT_EVALUATED),
-      } satisfies SessionFinishedHook,
-    },
+    // execution chama, gamification decide (RN06 a RN10), na transação da finalização.
+    { provide: SESSION_FINISHED_HOOK, useExisting: GamificationSessionHook },
     {
       // O pull do app junta vínculo (linking) e notificações sem execution importar esses módulos.
       provide: PULL_SOURCES,

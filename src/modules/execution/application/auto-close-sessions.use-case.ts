@@ -64,7 +64,10 @@ export class AutoCloseSessionsUseCase {
       if (!resolved || !session.autoClose(now, hours, resolved.plan)) return false;
       await this.sessions.save(tx, session);
       await this.outbox.append(tx, sessionFinishedEvent(session));
-      await sessionEffects(this.finished, tx, session.id);
+      await sessionEffects({ hook: this.finished, sessions: this.sessions }, tx, {
+        sessionId: session.id,
+        studentId: session.snapshot.studentId,
+      });
       return true;
     });
   }

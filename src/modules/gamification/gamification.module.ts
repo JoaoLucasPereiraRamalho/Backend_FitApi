@@ -3,7 +3,9 @@ import { IdentityModule } from '../identity/index.js';
 import { ExecutionModule } from '../execution/index.js';
 import { GAMIFICATION_REPOSITORY } from './application/ports/gamification.repository.js';
 import { SESSION_FACTS_SOURCE } from './application/ports/session-facts.port.js';
+import { RecalculateStudentGamificationUseCase } from './application/recalculate-student-gamification.use-case.js';
 import { RecordTrainingDayUseCase } from './application/record-training-day.use-case.js';
+import { GamificationSessionHook } from './application/session-finished.hook.js';
 import { ExecutionSessionFacts } from './infrastructure/execution-session-facts.js';
 import { PrismaGamificationRepository } from './infrastructure/prisma-gamification.repository.js';
 import { GamificationRecalculateQueue } from './infrastructure/recalculation-requests.js';
@@ -15,8 +17,10 @@ import { GamificationRecalculateQueue } from './infrastructure/recalculation-req
     { provide: GAMIFICATION_REPOSITORY, useClass: PrismaGamificationRepository },
     { provide: SESSION_FACTS_SOURCE, useClass: ExecutionSessionFacts },
     RecordTrainingDayUseCase,
+    RecalculateStudentGamificationUseCase,
+    GamificationSessionHook,
     GamificationRecalculateQueue,
   ],
-  exports: [GamificationRecalculateQueue],
+  exports: [GamificationRecalculateQueue, GamificationSessionHook],
 })
 export class GamificationModule {}

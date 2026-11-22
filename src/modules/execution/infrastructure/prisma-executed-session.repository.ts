@@ -52,6 +52,17 @@ export class PrismaExecutedSessionRepository implements ExecutedSessionRepositor
     return row?.sessionId ?? null;
   }
 
+  async recordGamificationResult(
+    tx: TransactionContext,
+    sessionId: string,
+    result: { counted: boolean; reason: string | null },
+  ): Promise<void> {
+    await tx.executedSession.update({
+      where: { id: sessionId },
+      data: { countedForGamification: result.counted, notCountedReason: result.reason },
+    });
+  }
+
   async save(tx: TransactionContext, session: ExecutedSession): Promise<void> {
     const { id, ...changes } = toRootRow(session);
     try {

@@ -13,7 +13,9 @@ function fakeQueue() {
     start: vi.fn(() => Promise.resolve(calls.push('start'))),
     stop: vi.fn(() => Promise.resolve(void calls.push('stop'))),
     getQueue: (name: string) => Promise.resolve(queues.has(name) ? { name } : null),
-    createQueue: vi.fn((name: string, _options?: unknown) => Promise.resolve(void queues.add(name))),
+    createQueue: vi.fn((name: string, _options?: unknown) =>
+      Promise.resolve(void queues.add(name)),
+    ),
     updateQueue: vi.fn(() => Promise.resolve()),
     schedule: (name: string, cron: string, _data: unknown, options?: { tz?: string }) =>
       Promise.resolve(void schedules.push({ name, cron, tz: options?.tz })),
@@ -74,9 +76,11 @@ describe('JobScheduler', () => {
 
   it('fila sob demanda que já existe só tem as opções atualizadas', async () => {
     const fake = fakeQueue();
-    const scheduler = new JobScheduler(fake.queue, [], [
-      { name: 'ja-existe', retryLimit: 2, retryDelaySeconds: 5 },
-    ]);
+    const scheduler = new JobScheduler(
+      fake.queue,
+      [],
+      [{ name: 'ja-existe', retryLimit: 2, retryDelaySeconds: 5 }],
+    );
 
     await scheduler.onApplicationBootstrap();
 

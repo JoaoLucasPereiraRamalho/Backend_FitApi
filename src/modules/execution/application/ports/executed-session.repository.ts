@@ -23,6 +23,12 @@ export interface ExecutedSessionRepository {
    * ActiveSessionExistsError.
    */
   save(tx: TransactionContext, session: ExecutedSession): Promise<void>;
+  /** Grava o que a gamificação decidiu sobre a sessão (o save não mexe nessas colunas). */
+  recordGamificationResult(
+    tx: TransactionContext,
+    sessionId: string,
+    result: { counted: boolean; reason: string | null },
+  ): Promise<void>;
 }
 
 export const EXECUTED_SESSION_REPOSITORY = Symbol('EXECUTED_SESSION_REPOSITORY');

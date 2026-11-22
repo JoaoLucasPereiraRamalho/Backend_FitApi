@@ -39,7 +39,10 @@ describe('job session-auto-close', () => {
     });
     expect(closed.totals).toMatchObject({ durationSeconds: 20 * 60, completedSets: 1 });
     expect(w.sessions.rows.get(fresh)?.status).toBe('IN_PROGRESS');
-    expect(w.hook.onSessionFinished).toHaveBeenCalledWith(expect.anything(), stale);
+    expect(w.hook.onSessionFinished).toHaveBeenCalledWith(expect.anything(), {
+      sessionId: stale,
+      studentId: STUDENT,
+    });
     expect(w.events).toEqual([
       {
         type: 'SessionFinished',

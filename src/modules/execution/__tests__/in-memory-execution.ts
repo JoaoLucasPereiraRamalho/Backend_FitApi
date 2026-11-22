@@ -54,6 +54,16 @@ export class InMemoryExecutedSessions
     );
   }
 
+  recordGamificationResult(
+    _tx: TransactionContext,
+    sessionId: string,
+    result: { counted: boolean; reason: string | null },
+  ): Promise<void> {
+    const row = this.rows.get(sessionId);
+    if (row) row.gamification = { ...result };
+    return Promise.resolve();
+  }
+
   sessionIdOfSet(_tx: TransactionContext, setId: string): Promise<string | null> {
     const row = [...this.rows.values()].find((r) => r.sets.some((set) => set.id === setId));
     return Promise.resolve(row?.id ?? null);

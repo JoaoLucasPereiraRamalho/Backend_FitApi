@@ -169,6 +169,6 @@ function summaryOf(session: ExecutedSession, workoutName: string): SessionSummar
     volumeKg: s.totals?.volumeKg ?? null,
     completedSets: s.totals?.completedSets ?? null,
     prescribedSets: s.totals?.prescribedSets ?? null,
-    countedForGamification: null,
+    countedForGamification: s.gamification?.counted ?? null,
   };
 }
