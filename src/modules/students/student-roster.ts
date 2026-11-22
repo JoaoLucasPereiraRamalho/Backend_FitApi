@@ -32,4 +32,12 @@ export class StudentRoster {
   assertTrainerOwnsStudent(trainerId: string, studentId: string): Promise<void> {
     return this.linking.assertTrainerOwnsStudent(trainerId, studentId);
   }
+
+  /** Nome e fuso do aluno (para o progresso do próprio aluno). */
+  async profileOf(
+    studentId: string,
+  ): Promise<{ id: string; name: string; timezone: string } | null> {
+    const card = (await this.identity.getStudentCards([studentId])).get(studentId);
+    return card ? { id: card.id, name: card.name, timezone: card.timezone } : null;
+  }
 }

@@ -32,6 +32,8 @@ import { SYNCED_MUTATION_REPOSITORY } from '../../src/modules/execution/applicat
 import { SESSION_HISTORY_REPOSITORY } from '../../src/modules/execution/application/ports/session-history.repository.js';
 import { InMemoryTimelineReader } from '../../src/modules/progress/__tests__/in-memory-timeline.js';
 import { TIMELINE_READER } from '../../src/modules/progress/application/ports/timeline.reader.js';
+import { InMemoryPerformedSetsReader } from '../../src/modules/progress/__tests__/in-memory-performed-sets.js';
+import { PERFORMED_SETS_READER } from '../../src/modules/progress/application/ports/performed-sets.reader.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -139,6 +141,13 @@ export async function startIdentityApi(
     .useValue(executedSessions)
     .overrideProvider(TIMELINE_READER)
     .useValue(new InMemoryTimelineReader(executedSessions, mesocycles))
+    .overrideProvider(PERFORMED_SETS_READER)
+    .useValue(
+      new InMemoryPerformedSetsReader({
+        sessions: executedSessions,
+        exercise: (id) => library.exercises.find((e) => e.id === id),
+      }),
+    )
     .overrideProvider(NotificationsRepository)
     .useValue(notifications.repository)
     .overrideProvider(OutboxWriter)

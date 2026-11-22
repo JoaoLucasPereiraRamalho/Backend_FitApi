@@ -208,6 +208,24 @@ describe('treino offline de ponta a ponta (HTTP)', () => {
       }),
     ]);
     await http().get('/v1/sessions/timeline').set(bearer(studentToken)).expect(403);
+    const mine = await http()
+      .get('/v1/me/progress?period=ALL')
+      .set(bearer(studentToken))
+      .expect(200);
+    expect(mine.body.data).toMatchObject({
+      metric: 'VOLUME',
+      availableExercises: [{ id: bench.id, name: 'Supino reto' }],
+    });
+    expect((mine.body.data.points as unknown[])[0]).toMatchObject({
+      weekStart: '2026-10-26',
+      value: 2250,
+    });
+    const load = await http()
+      .get(`/v1/students/${studentId}/progress?metric=LOAD&period=ALL&exerciseId=${bench.id}`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    expect((load.body.data.points as unknown[])[0]).toMatchObject({ value: 77.5 });
+    await http().get('/v1/me/progress?metric=LOAD').set(bearer(studentToken)).expect(422);
     expect(executedSessions.list()).toHaveLength(1);
     expect(outbox.filter((event) => event.type === 'SessionFinished')).toEqual([
       expect.objectContaining({ payload: expect.objectContaining({ sessionId: SESSION }) }),
