@@ -29,7 +29,10 @@ describe('processo worker', () => {
     ]);
     expect(jobs[0]).toBeInstanceOf(FilesCleanupJob);
     const queues = moduleRef.get<QueueDefinition[]>(QUEUE_DEFINITIONS);
-    expect(queues.map((queue) => queue.name)).toEqual(['gamification-recalculate']);
+    expect(queues.map((queue) => queue.name)).toEqual([
+      'gamification-recalculate',
+      'gamification-backfill',
+    ]);
     expect(queues[0]).toBeInstanceOf(GamificationRecalculateJob);
   });
 });

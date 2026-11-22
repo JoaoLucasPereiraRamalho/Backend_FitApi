@@ -27,4 +27,8 @@ export class ExecutionSessionFacts implements SessionFactsSource {
       strengthSets: row.strengthSets,
     }));
   }
+
+  studentsWithSessions(after: string | null, limit: number): Promise<string[]> {
+    return this.sessions.studentsWithFinishedSessions(after, limit);
+  }
 }

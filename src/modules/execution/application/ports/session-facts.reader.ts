@@ -21,6 +21,12 @@ export interface SessionFactsReader {
     studentId: string,
     range?: { from: LocalDate; to: LocalDate },
   ): Promise<FinishedSessionRow[]>;
+  /** Alunos com ao menos uma sessão finalizada, em ordem de id, depois de `after`. */
+  studentsWithFinished(
+    tx: TransactionContext,
+    after: string | null,
+    limit: number,
+  ): Promise<string[]>;
 }
 
 export const SESSION_FACTS_READER = Symbol('SESSION_FACTS_READER');

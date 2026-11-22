@@ -129,7 +129,9 @@ describe('recálculo da gamificação (PostgreSQL)', () => {
     useCase = new RecalculateStudentGamificationUseCase(
       new UnitOfWork(prisma),
       new PrismaGamificationRepository(ids),
-      new ExecutionSessionFacts(new SessionFactsQuery(new PrismaSessionFactsReader(), exercises)),
+      new ExecutionSessionFacts(
+        new SessionFactsQuery(new PrismaSessionFactsReader(), exercises, new UnitOfWork(prisma)),
+      ),
       identity,
       new OutboxWriter(clock, ids),
       clock,

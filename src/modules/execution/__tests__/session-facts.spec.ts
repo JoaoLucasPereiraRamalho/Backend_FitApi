@@ -1,4 +1,4 @@
-import type { TransactionContext } from '../../../platform/database/index.js';
+import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { LocalDate } from '../../../shared-kernel/types/index.js';
 import type { ExerciseQueries } from '../../library/index.js';
 import type {
@@ -30,13 +30,20 @@ const row: FinishedSessionRow = {
 describe('fatos das sessões para a gamificação', () => {
   it('passa a transação de quem chama e só leva as séries de exercícios com badgeKey', async () => {
     const tx = {} as TransactionContext;
-    const reader: SessionFactsReader = { finishedOf: vi.fn().mockResolvedValue([row]) };
+    const reader: SessionFactsReader = {
+      finishedOf: vi.fn().mockResolvedValue([row]),
+      studentsWithFinished: vi.fn(),
+    };
     const exercises = {
       badgeKeys: vi.fn().mockResolvedValue(new Map([[DEADLIFT, 'DEADLIFT']])),
     } as unknown as ExerciseQueries;
     const range = { from: '2026-11-16' as LocalDate, to: '2026-11-22' as LocalDate };
 
-    const facts = await new SessionFactsQuery(reader, exercises).factsOf(tx, STUDENT, range);
+    const facts = await new SessionFactsQuery(reader, exercises, {} as UnitOfWork).factsOf(
+      tx,
+      STUDENT,
+      range,
+    );
 
     expect(reader.finishedOf).toHaveBeenCalledWith(tx, STUDENT, range);
     expect(exercises.badgeKeys).toHaveBeenCalledWith([DEADLIFT, CURL]);

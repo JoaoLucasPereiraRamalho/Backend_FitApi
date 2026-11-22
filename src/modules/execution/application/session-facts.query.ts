@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { TransactionContext } from '../../../platform/database/index.js';
+import { UnitOfWork, type TransactionContext } from '../../../platform/database/index.js';
 import type { LocalDate } from '../../../shared-kernel/types/index.js';
 import { ExerciseQueries } from '../../library/index.js';
 import {
@@ -28,7 +28,13 @@ export class SessionFactsQuery {
   constructor(
     @Inject(SESSION_FACTS_READER) private readonly reader: SessionFactsReader,
     private readonly exercises: ExerciseQueries,
+    private readonly uow: UnitOfWork,
   ) {}
+
+  /** Página de alunos com sessão finalizada (backfill da gamificação), em ordem de id. */
+  studentsWithFinishedSessions(after: string | null, limit: number): Promise<string[]> {
+    return this.uow.run((tx) => this.reader.studentsWithFinished(tx, after, limit));
+  }
 
   async factsOf(
     tx: TransactionContext,

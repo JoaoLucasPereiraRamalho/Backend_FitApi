@@ -58,4 +58,18 @@ export class PrismaSessionFactsReader implements SessionFactsReader {
       })),
     }));
   }
+
+  async studentsWithFinished(
+    tx: TransactionContext,
+    after: string | null,
+    limit: number,
+  ): Promise<string[]> {
+    const rows = await tx.$queryRaw<{ student_id: string }[]>`
+      SELECT DISTINCT student_id FROM executed_sessions
+      WHERE status = 'FINISHED' AND deleted_at IS NULL
+        AND (${after}::uuid IS NULL OR student_id > ${after}::uuid)
+      ORDER BY student_id
+      LIMIT ${limit}`;
+    return rows.map((row) => row.student_id);
+  }
 }

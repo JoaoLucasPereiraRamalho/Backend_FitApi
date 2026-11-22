@@ -9,6 +9,8 @@ export interface SessionFactsSource {
     studentId: string,
     range?: { from: LocalDate; to: LocalDate },
   ): Promise<SessionFact[]>;
+  /** Página de alunos com sessão finalizada, em ordem de id (backfill). */
+  studentsWithSessions(after: string | null, limit: number): Promise<string[]>;
 }
 
 export const SESSION_FACTS_SOURCE = Symbol('SESSION_FACTS_SOURCE');

@@ -169,6 +169,14 @@ export class InMemorySessionFacts implements SessionFactsSource {
     );
   }
 
+  studentsWithSessions(after: string | null, limit: number): Promise<string[]> {
+    const ids = [...this.sessions.entries()]
+      .filter(([id, facts]) => facts.length > 0 && (after === null || id > after))
+      .map(([id]) => id)
+      .sort();
+    return Promise.resolve(ids.slice(0, limit));
+  }
+
   factsOf(
     _tx: TransactionContext,
     studentId: string,

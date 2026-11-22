@@ -9,7 +9,11 @@ import { StorageModule } from './platform/storage/index.js';
 import { AppPortsModule } from './app-ports.module.js';
 import { ExecutionModule, SessionAutoCloseJob } from './modules/execution/index.js';
 import { FilesCleanupJob, FilesModule } from './modules/files/index.js';
-import { GamificationModule, GamificationRecalculateJob } from './modules/gamification/index.js';
+import {
+  GamificationBackfillJob,
+  GamificationModule,
+  GamificationRecalculateJob,
+} from './modules/gamification/index.js';
 import { EventHandlersModule } from './event-handlers.module.js';
 import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
 
@@ -32,7 +36,7 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
     QueueModule.forWorker({
       imports: [FilesModule, EventHandlersModule, ExecutionModule, GamificationModule],
       jobs: [FilesCleanupJob, OutboxDispatchJob, SessionAutoCloseJob],
-      queues: [GamificationRecalculateJob],
+      queues: [GamificationRecalculateJob, GamificationBackfillJob],
     }),
   ],
 })

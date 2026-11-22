@@ -12,6 +12,7 @@
     "openapi:check": "pnpm openapi:generate && git diff --exit-code -- openapi.json",
     "start:api": "node dist/main.api.js",
     "start:worker": "node dist/main.worker.js",
+    "gamification:backfill": "node dist/main.backfill.js",
     "dev": "pnpm env:up && prisma migrate deploy && pnpm dev:api",
     "dev:api": "nest start --watch --entryFile main.api",
     "dev:worker": "nest start --watch --entryFile main.worker",

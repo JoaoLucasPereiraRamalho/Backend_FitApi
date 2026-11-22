@@ -8,6 +8,8 @@ import { RecordTrainingDayUseCase } from './application/record-training-day.use-
 import { GamificationSessionHook } from './application/session-finished.hook.js';
 import { ExecutionSessionFacts } from './infrastructure/execution-session-facts.js';
 import { PrismaGamificationRepository } from './infrastructure/prisma-gamification.repository.js';
+import { BackfillGamificationUseCase } from './application/backfill-gamification.use-case.js';
+import { GamificationBackfillJob } from './gamification-backfill.job.js';
 import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
 
 /** Dias válidos, semanas, sequência e badges (RN06 a RN12). Só o servidor decide (RNF06). */
@@ -20,7 +22,9 @@ import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
     RecalculateStudentGamificationUseCase,
     GamificationSessionHook,
     GamificationRecalculateJob,
+    BackfillGamificationUseCase,
+    GamificationBackfillJob,
   ],
-  exports: [GamificationRecalculateJob, GamificationSessionHook],
+  exports: [GamificationRecalculateJob, GamificationBackfillJob, GamificationSessionHook],
 })
 export class GamificationModule {}

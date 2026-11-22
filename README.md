@@ -71,12 +71,23 @@ O worker (`pnpm dev:worker`) sobe o pg-boss, que guarda as filas no schema `pgbo
 | `files-cleanup`   | A cada hora   | Remove do armazenamento e do banco os envios não confirmados após 24 h                                    |
 | `outbox-dispatch` | A cada minuto | Entrega os eventos de domínio do outbox aos consumidores (ex.: ficha ativada → notificação "novo treino") |
 
+Filas sob demanda (chegam por evento ou comando, não pelo cron). Por chave, no máximo um job esperando e um rodando; falha tenta de novo com espera crescente e, esgotadas as tentativas, o job vai para a fila `<nome>-failed`.
+
+| Fila                       | Quem pede                                                            | O que faz                                                         |
+| -------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `gamification-recalculate` | Eventos `SessionFinished` e `SessionCorrected` (chave: o aluno)      | Recalcula dias, semanas, sequência e badges do aluno              |
+| `gamification-backfill`    | `pnpm gamification:backfill [<alunoId>...]` (depois do `pnpm build`) | Recalcula do histórico todos os alunos (ou os ids), sem notificar |
+
+Use o backfill no lançamento da gamificação e depois de mudar uma regra ou um parâmetro dela (`system_settings`). O comando só enfileira: o worker precisa estar no ar, e o andamento aparece no log dele.
+
 Para adicionar um job:
 
 1. No módulo dono da regra, crie `<nome>.job.ts` com uma classe `@Injectable()` que implementa `RecurringJob` (`src/platform/queue`): `name` (nome da fila, em kebab-case), `cron` e `run()`, que chama o service ou caso de uso. Use o `Clock` injetado e leia o estado do banco ao rodar.
 2. Registre a classe nos `providers` e nos `exports` do módulo e exporte-a no `index.ts`.
 3. Acrescente o módulo e a classe em `QueueModule.forWorker({ imports, jobs })`, no `src/worker.module.ts`.
 4. Teste o `run()` com repositórios em memória; `test/http/worker.spec.ts` confere a lista de jobs do worker.
+
+Fila sob demanda: a classe implementa `QueuedJob` (`name`, `retryLimit`, `retryDelaySeconds` e `run(data)`), entra em `queues` no `QueueModule.forWorker` e quem pede usa o `JOB_SENDER` com `singletonKey`.
 
 ### Banco de dados
 
@@ -213,6 +224,7 @@ Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em
 | `pnpm openapi:generate`                    | Gera o `openapi.json` (OpenAPI 3.1) a partir do código, sem subir a API nem conectar no banco |
 | `pnpm openapi:check`                       | Regenera o contrato e falha se o `openapi.json` versionado estiver diferente                  |
 | `pnpm start:api` / `pnpm start:worker`     | Roda a versão compilada                                                                       |
+| `pnpm gamification:backfill [<ids>]`       | Pede ao worker o recálculo da gamificação do histórico (todos ou os alunos informados)        |
 | `pnpm test` / `test:watch` / `test:cov`    | Testes (Vitest), sem banco                                                                    |
 | `pnpm test:integration`                    | Testes de integração contra o PostgreSQL de `DATABASE_URL`                                    |
 | `pnpm lint` / `pnpm typecheck`             | ESLint e TypeScript                                                                           |

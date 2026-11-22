@@ -366,7 +366,8 @@ Identificadores no código em inglês (alinhado à API); textos de mensagens ao 
 | `workout-reminder` | Horário configurado pelo aluno | Uma por aluno e dia |
 | `session-auto-close` | A cada 15 minutos; encerra sessão sem atividade por 4 horas | Encerrar duas vezes não muda nada |
 | `outbox-dispatch` | Contínuo | Entrega pelo menos uma vez; consumidores toleram repetição |
-| `gamification-backfill` | Uma vez, no lançamento do módulo, manual | Calcula do histórico sem notificar (RF-G12) |
+| `gamification-backfill` | Manual (`pnpm gamification:backfill`): no lançamento do módulo e depois de mudar uma regra | Recalcula do histórico sem notificar (RF-G12), pelo mesmo caso de uso do recálculo incremental |
+| `gamification-recalculate` | Sob demanda, ao receber `SessionFinished` ou `SessionCorrected` | Um por aluno por vez (`singletonKey`); recalcula a partir dos fatos |
 
 Todo job usa o `Clock` injetado, recebe apenas ids e lê o estado do banco ao executar.
 
