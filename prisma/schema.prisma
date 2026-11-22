@@ -869,14 +869,16 @@ enum NotificationType {
 
 // target diz ao cliente para qual tela navegar ({ screen, params }).
 model Notification {
-  id        String           @id @db.Uuid
-  userId    String           @map("user_id") @db.Uuid
-  type      NotificationType
-  title     String
-  body      String?
-  target    Json
-  createdAt DateTime         @map("created_at") @db.Timestamptz
-  readAt    DateTime?        @map("read_at") @db.Timestamptz
+  id            String           @id @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  type          NotificationType
+  title         String
+  body          String?
+  target        Json
+  createdAt     DateTime         @map("created_at") @db.Timestamptz
+  readAt        DateTime?        @map("read_at") @db.Timestamptz
+  // Evento do outbox que gerou a notificação: entregar o mesmo evento de novo não duplica.
+  sourceEventId String?          @unique @map("source_event_id") @db.Uuid
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

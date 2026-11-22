@@ -7,6 +7,8 @@ import { MailModule } from './platform/mail/index.js';
 import { QueueModule } from './platform/queue/index.js';
 import { StorageModule } from './platform/storage/index.js';
 import { FilesCleanupJob, FilesModule } from './modules/files/index.js';
+import { EventHandlersModule } from './event-handlers.module.js';
+import { OutboxDispatchJob } from './platform/outbox/index.js';
 
 /**
  * Composição do processo worker: só manipuladores de jobs e o que eles precisam. Job novo: o
@@ -20,7 +22,10 @@ import { FilesCleanupJob, FilesModule } from './modules/files/index.js';
     DatabaseModule,
     MailModule,
     StorageModule,
-    QueueModule.forWorker({ imports: [FilesModule], jobs: [FilesCleanupJob] }),
+    QueueModule.forWorker({
+      imports: [FilesModule, EventHandlersModule],
+      jobs: [FilesCleanupJob, OutboxDispatchJob],
+    }),
   ],
 })
 export class WorkerModule {}

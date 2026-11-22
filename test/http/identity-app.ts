@@ -41,6 +41,8 @@ import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js'
 import { createFastifyAdapter } from '../../src/platform/logging/index.js';
 import { MAILER } from '../../src/platform/mail/index.js';
 import { OBJECT_STORAGE } from '../../src/platform/storage/index.js';
+import { InMemoryNotifications } from '../../src/modules/notifications/__tests__/in-memory-notifications.js';
+import { NotificationsRepository } from '../../src/modules/notifications/notifications.repository.js';
 import { OutboxWriter, type DomainEvent } from '../../src/platform/outbox/index.js';
 import { setupDocs } from '../../src/platform/openapi/index.js';
 
@@ -66,6 +68,7 @@ export async function startIdentityApi(
   const students = new InMemoryStudents();
   const mesocycles = new InMemoryMesocycles();
   const outbox: DomainEvent[] = [];
+  const notifications = new InMemoryNotifications();
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
     controllers: options.controllers ?? [],
@@ -112,6 +115,8 @@ export async function startIdentityApi(
     .useValue(students.trainerNotesRepository)
     .overrideProvider(MESOCYCLE_REPOSITORY)
     .useValue(mesocycles)
+    .overrideProvider(NotificationsRepository)
+    .useValue(notifications.repository)
     .overrideProvider(OutboxWriter)
     .useValue({
       append: (_tx: unknown, event: DomainEvent) => {
@@ -133,7 +138,19 @@ export async function startIdentityApi(
   if (options.docs) setupDocs(app);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
-  return { app, db, invites, links, files, storage, library, students, mesocycles, outbox };
+  return {
+    app,
+    db,
+    invites,
+    links,
+    files,
+    storage,
+    library,
+    students,
+    mesocycles,
+    outbox,
+    notifications,
+  };
 }
 
 /** Token do último link enviado com esse modelo. */

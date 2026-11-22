@@ -1205,6 +1205,8 @@ Texto com mais de 2.000 caracteres devolve `422 VALIDATION_ERROR`. Mensagens de 
 }
 ```
 
+`GET /notifications/unread-count` responde `{ "data": { "unread": 3 } }`; `POST /notifications/read` responde quantas marcou agora (`{ "marked": 2 }`) e só alcança as do próprio usuário. Notificações geradas por eventos de domínio guardam o id do evento: o worker entrega cada evento pelo menos uma vez (job `outbox-dispatch`, a cada minuto), e a segunda entrega não cria outra notificação. A primeira é `NEW_MESOCYCLE` ("Novo treino disponível"), criada quando uma ficha é ativada, com `target: { "screen": "WORKOUTS", "params": { "mesocycleId": "..." } }`. Por enquanto é só dentro do app; a push entra com o FT da Sprint 8.
+
 `type` aceitos: `NEW_MESOCYCLE`, `TRAINER_MESSAGE`, `WORKOUT_REMINDER`, `REST_FINISHED` (local, gerada no aparelho e não pela API), `WEEK_COMPLETED`, `STREAK_AT_RISK`, `BADGE_UNLOCKED`, `STREAK_BROKEN`, e para o treinador `STUDENT_MESSAGE`, `STUDENT_HIGH_RPE`, `STUDENT_PAIN_REPORTED`. O campo `target` diz ao app para qual tela navegar ao tocar. As preferências de cada tipo ficam em `/me/preferences` (seção 3). No máximo uma push de gamificação por dia; o lembrete de treino usa o horário configurado pelo aluno.
 
 ### Arquivos e mídia

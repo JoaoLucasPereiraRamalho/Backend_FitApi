@@ -1,0 +1,49 @@
+import { Module } from '@nestjs/common';
+import { z } from 'zod';
+import { NotificationsModule, Notifier } from './modules/notifications/index.js';
+import { MESOCYCLE_ACTIVATED } from './modules/prescription/index.js';
+import {
+  OUTBOX_HANDLERS,
+  OutboxDispatcher,
+  OutboxDispatchJob,
+  type OutboxHandler,
+} from './platform/outbox/index.js';
+
+const mesocycleActivated = z.object({ mesocycleId: z.uuid(), studentId: z.uuid() });
+
+/** MesocycleActivated → aviso "novo treino" para o aluno (no app; push na Sprint 8). */
+export function newWorkoutNotice(notifier: Notifier): OutboxHandler {
+  return {
+    eventType: MESOCYCLE_ACTIVATED,
+    async handle(event) {
+      const payload = mesocycleActivated.parse(event.payload);
+      await notifier.notify({
+        userId: payload.studentId,
+        type: 'NEW_MESOCYCLE',
+        title: 'Novo treino disponível',
+        body: 'Seu treinador ativou uma nova ficha para você.',
+        target: { screen: 'WORKOUTS', params: { mesocycleId: payload.mesocycleId } },
+        sourceEventId: event.id,
+      });
+    },
+  };
+}
+
+/**
+ * Quem consome cada evento de domínio (ESTRUTURA.md, "Eventos entre módulos"). Fica na
+ * composição porque liga módulos que não se importam: prescription publica, notifications avisa.
+ */
+@Module({
+  imports: [NotificationsModule],
+  providers: [
+    {
+      provide: OUTBOX_HANDLERS,
+      inject: [Notifier],
+      useFactory: (notifier: Notifier): OutboxHandler[] => [newWorkoutNotice(notifier)],
+    },
+    OutboxDispatcher,
+    OutboxDispatchJob,
+  ],
+  exports: [OutboxDispatchJob],
+})
+export class EventHandlersModule {}

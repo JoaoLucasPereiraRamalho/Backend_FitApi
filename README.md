@@ -66,9 +66,10 @@ Anamnese (saúde, estilo de vida e histórico de treino) é cifrada antes de gra
 
 O worker (`pnpm dev:worker`) sobe o pg-boss, que guarda as filas no schema `pgboss` do mesmo PostgreSQL e o cria na primeira subida. Cada job periódico agenda pelo cron (UTC) e precisa ser idempotente, porque a entrega é pelo menos uma vez.
 
-| Job             | Quando      | O que faz                                                              |
-| --------------- | ----------- | ---------------------------------------------------------------------- |
-| `files-cleanup` | A cada hora | Remove do armazenamento e do banco os envios não confirmados após 24 h |
+| Job               | Quando        | O que faz                                                                                                 |
+| ----------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
+| `files-cleanup`   | A cada hora   | Remove do armazenamento e do banco os envios não confirmados após 24 h                                    |
+| `outbox-dispatch` | A cada minuto | Entrega os eventos de domínio do outbox aos consumidores (ex.: ficha ativada → notificação "novo treino") |
 
 Para adicionar um job:
 

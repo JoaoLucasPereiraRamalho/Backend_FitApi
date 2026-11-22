@@ -1,0 +1,142 @@
+import { FixedClock, SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
+import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
+import type { PrismaService } from '../../../platform/database/index.js';
+import { OutboxDispatcher, type StoredEvent } from '../../../platform/outbox/index.js';
+import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
+import { newWorkoutNotice } from '../../../event-handlers.module.js';
+import { NotificationsService } from '../notifications.service.js';
+import { Notifier } from '../notifier.js';
+import { InMemoryNotifications } from './in-memory-notifications.js';
+
+const NOW = new Date('2026-11-22T12:00:00Z');
+const STUDENT = '00000000-0000-7000-8000-00000000000c';
+const OTHER = '00000000-0000-7000-8000-00000000000d';
+const MESOCYCLE = '00000000-0000-7000-8000-0000000000e1';
+const student: AuthenticatedUser = { id: STUDENT, role: 'STUDENT', sessionId: 's' };
+
+function setup() {
+  const db = new InMemoryNotifications();
+  const uow = {
+    run: <T>(work: (tx: TransactionContext) => Promise<T>) => work({} as TransactionContext),
+  } as unknown as UnitOfWork;
+  const clock = new FixedClock(NOW);
+  const ids = new SequentialIdGenerator(
+    Array.from(
+      { length: 30 },
+      (_, i) => `00000000-0000-7000-b000-${String(i + 1).padStart(12, '0')}`,
+    ),
+  );
+  const notifier = new Notifier(uow, db.repository, clock, ids);
+  const service = new NotificationsService(uow, db.repository, clock);
+  return { db, notifier, service };
+}
+
+/** Outbox falso com a mesma forma do Prisma usada pelo despachante. */
+function fakeOutbox(events: StoredEvent[]) {
+  const state = events.map((event) => ({
+    ...event,
+    dispatchedAt: null as Date | null,
+    attempts: 0,
+  }));
+  const prisma = {
+    outboxEvent: {
+      findMany: () =>
+        Promise.resolve(state.filter((row) => row.dispatchedAt === null && row.attempts < 10)),
+      update: ({ where, data }: { where: { id: string }; data: { dispatchedAt?: Date } }) => {
+        const row = state.find((item) => item.id === where.id)!;
+        row.attempts += 1;
+        if (data.dispatchedAt) row.dispatchedAt = data.dispatchedAt;
+        return Promise.resolve(row);
+      },
+    },
+  } as unknown as PrismaService;
+  return { state, prisma };
+}
+
+const activated = (id: string): StoredEvent => ({
+  id,
+  type: 'MesocycleActivated',
+  payload: {
+    mesocycleId: MESOCYCLE,
+    studentId: STUDENT,
+    ownerId: OTHER,
+    archivedMesocycleId: null,
+  },
+  occurredAt: NOW,
+});
+
+describe('notificação de novo treino', () => {
+  it('a ativação gera exatamente uma notificação, mesmo se o evento for entregue de novo', async () => {
+    const { db, notifier } = setup();
+    const { prisma, state } = fakeOutbox([activated('00000000-0000-7000-c000-000000000001')]);
+    const dispatcher = new OutboxDispatcher(
+      prisma,
+      [newWorkoutNotice(notifier)],
+      new FixedClock(NOW),
+    );
+
+    expect(await dispatcher.dispatchPending()).toEqual({ delivered: 1, failed: 0 });
+    // Entrega repetida (ex.: o worker caiu antes de marcar como entregue).
+    state[0]!.dispatchedAt = null;
+    await dispatcher.dispatchPending();
+
+    expect(db.rows).toHaveLength(1);
+    expect(db.rows[0]).toMatchObject({
+      userId: STUDENT,
+      type: 'NEW_MESOCYCLE',
+      title: 'Novo treino disponível',
+      target: { screen: 'WORKOUTS', params: { mesocycleId: MESOCYCLE } },
+    });
+  });
+
+  it('consumidor que falha não marca o evento como entregue e conta a tentativa', async () => {
+    const { prisma, state } = fakeOutbox([activated('00000000-0000-7000-c000-000000000002')]);
+    const failing = {
+      eventType: 'MesocycleActivated',
+      handle: () => Promise.reject(new Error('fora do ar')),
+    };
+    const dispatcher = new OutboxDispatcher(prisma, [failing], new FixedClock(NOW));
+
+    expect(await dispatcher.dispatchPending()).toEqual({ delivered: 0, failed: 1 });
+    expect(state[0]).toMatchObject({ dispatchedAt: null, attempts: 1 });
+  });
+});
+
+describe('sino de notificações', () => {
+  it('lista as do usuário (mais recentes antes), conta as não lidas e marca como lidas', async () => {
+    const { db, notifier, service } = setup();
+    await notifier.notify({
+      userId: STUDENT,
+      type: 'NEW_MESOCYCLE',
+      title: 'Um',
+      target: { screen: 'WORKOUTS' },
+    });
+    await notifier.notify({
+      userId: STUDENT,
+      type: 'NEW_MESOCYCLE',
+      title: 'Dois',
+      target: { screen: 'WORKOUTS' },
+    });
+    await notifier.notify({
+      userId: OTHER,
+      type: 'NEW_MESOCYCLE',
+      title: 'De outro',
+      target: { screen: 'HOME' },
+    });
+
+    const page = await service.list(student, { limit: 20, unread: false });
+    expect(page.data.map((item) => item.title)).toEqual(['Dois', 'Um']);
+    expect(await service.unreadCount(student)).toEqual({ unread: 2 });
+
+    const otherId = db.rows.find((row) => row.userId === OTHER)!.id;
+    expect(await service.markRead(student, { ids: [page.data[0]!.id, otherId] })).toEqual({
+      marked: 1,
+    });
+    expect(await service.unreadCount(student)).toEqual({ unread: 1 });
+    expect(
+      (await service.list(student, { limit: 20, unread: true })).data.map((i) => i.title),
+    ).toEqual(['Um']);
+    expect(await service.markRead(student, { all: true })).toEqual({ marked: 1 });
+    expect(db.rows.find((row) => row.userId === OTHER)?.readAt).toBeNull();
+  });
+});
