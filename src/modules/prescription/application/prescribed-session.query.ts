@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { UnitOfWork } from '../../../platform/database/index.js';
+import { estimatedMinutes } from '../domain/estimated-time.js';
 import type { Mesocycle, MesocycleStatus } from '../domain/mesocycle.js';
 import type { PrescribedItem } from '../domain/prescribed-item.js';
 import { MESOCYCLE_REPOSITORY, type MesocycleRepository } from './ports/mesocycle.repository.js';
@@ -10,6 +11,7 @@ export interface PrescribedSessionInfo {
   name: string;
   subtitle: string | null;
   order: number;
+  estimatedMinutes: number;
   mesocycleId: string;
   mesocycleName: string;
   mesocycleStatus: MesocycleStatus;
@@ -35,6 +37,7 @@ function sessionsOf(mesocycle: Mesocycle): PrescribedSessionInfo[] {
     name: session.name,
     subtitle: session.subtitle,
     order: session.position,
+    estimatedMinutes: estimatedMinutes(session),
     mesocycleId: m.id,
     mesocycleName: m.name,
     mesocycleStatus: m.status,
@@ -84,5 +87,12 @@ export class PrescribedSessionQuery {
       mesocycleName: active.snapshot.name,
       sessions: sessionsOf(active),
     };
+  }
+
+  /** Nome de cada sessão prescrita, para o histórico ("Treino A"). */
+  sessionNames(ids: string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return Promise.resolve(new Map<string, string>());
+    return this.uow.run((tx) => this.mesocycles.sessionNames(tx, unique));
   }
 }

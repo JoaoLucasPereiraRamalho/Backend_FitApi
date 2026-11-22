@@ -34,3 +34,98 @@ export const syncPushResponse = z.object({
     }),
   ),
 });
+
+const timestamp = z.iso.datetime();
+const group = z.object({ key: z.string(), type: z.enum(['BISET', 'SUPERSET', 'CIRCUIT']) });
+
+export const todayWorkoutResponse = z.object({
+  greetingName: z.string(),
+  workout: z
+    .object({
+      prescribedSessionId: z.uuid(),
+      mesocycleId: z.uuid(),
+      name: z.string(),
+      subtitle: z.string().nullable(),
+      order: z.number().int(),
+      estimatedMinutes: z.number().int(),
+      exerciseCount: z.number().int(),
+      items: z.array(
+        z.object({
+          prescribedItemId: z.uuid(),
+          order: z.number().int(),
+          exercise: z
+            .object({ id: z.uuid(), name: z.string(), thumbnailUrl: z.url().nullable() })
+            .nullable(),
+          sets: z.number().int(),
+          repsMin: z.number().int(),
+          repsMax: z.number().int(),
+          restSeconds: z.number().int(),
+          cadence: z.string().nullable(),
+          note: z.string().nullable(),
+          group: group.nullable(),
+          previousSets: z.array(
+            z.object({ setNumber: z.number().int(), loadKg: z.number(), reps: z.number().int() }),
+          ),
+          canSubstitute: z.boolean(),
+        }),
+      ),
+    })
+    .nullable()
+    .meta({ description: 'null sem ficha ativa' }),
+  weekFrequency: z.array(
+    z.object({
+      localDate: z.iso.date(),
+      weekday: z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']),
+      trained: z.boolean(),
+      isToday: z.boolean(),
+    }),
+  ),
+  lastTrainerMessage: z.null().meta({ description: 'Preenchido a partir da Sprint 6' }),
+  gamification: z.null().meta({ description: 'Preenchido a partir da Sprint 7' }),
+  activeSession: z
+    .object({ sessionId: z.uuid(), prescribedSessionId: z.uuid(), startedAt: timestamp })
+    .nullable(),
+});
+
+export const sessionSummaryResponse = z.object({
+  id: z.uuid(),
+  prescribedSessionId: z.uuid(),
+  workoutName: z.string(),
+  status: z.enum(['IN_PROGRESS', 'FINISHED']),
+  closedBy: z.enum(['STUDENT', 'SYSTEM']).nullable(),
+  startedAt: timestamp,
+  finishedAt: timestamp.nullable(),
+  localDate: z.iso.date(),
+  durationSeconds: z.number().int().nullable(),
+  rpe: z.number().int().nullable(),
+  volumeKg: z.number().nullable(),
+  completedSets: z.number().int().nullable(),
+  prescribedSets: z.number().int().nullable(),
+  countedForGamification: z.boolean().nullable(),
+});
+
+const exerciseRef = z.object({ id: z.uuid(), name: z.string() });
+
+export const sessionDetailResponse = sessionSummaryResponse.extend({
+  editableUntil: timestamp.nullable(),
+  exercises: z.array(
+    z.object({
+      prescribedItemId: z.uuid(),
+      exercise: exerciseRef.nullable(),
+      status: z.enum(['DONE', 'PARTIAL', 'SKIPPED', 'SUBSTITUTED', 'PENDING']),
+      substitutedFrom: exerciseRef.nullable(),
+      note: z.string().nullable(),
+      sets: z.array(
+        z.object({
+          setId: z.uuid(),
+          setNumber: z.number().int(),
+          loadKg: z.number(),
+          reps: z.number().int(),
+          actualRestSeconds: z.number().int().nullable(),
+          isExtra: z.boolean(),
+          completedAt: timestamp,
+        }),
+      ),
+    }),
+  ),
+});

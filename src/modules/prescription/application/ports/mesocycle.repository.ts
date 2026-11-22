@@ -7,6 +7,8 @@ import type { Mesocycle, MesocycleStatus } from '../../domain/mesocycle.js';
  */
 export interface MesocycleRepository {
   findById(tx: TransactionContext, id: string): Promise<Mesocycle | null>;
+  /** Nome das sessões prescritas por id. */
+  sessionNames(tx: TransactionContext, ids: string[]): Promise<Map<string, string>>;
   /** A ficha que contém a sessão prescrita (qualquer estado). */
   findByPrescribedSessionId(
     tx: TransactionContext,

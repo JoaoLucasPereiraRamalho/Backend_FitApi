@@ -158,6 +158,73 @@ describe('sincronização (HTTP)', () => {
     expect(executedSessions.list()[0]?.sets).toHaveLength(3);
   });
 
+  it('depois de sincronizar: histórico, detalhe e o treino de hoje', async () => {
+    const { prescribedSessionId, prescribedItemId } = await activeWorkout();
+    const today = await http().get('/v1/me/workouts/today').set(bearer(studentToken)).expect(200);
+    expect(today.body.data).toMatchObject({
+      greetingName: 'Ana',
+      workout: { prescribedSessionId, exerciseCount: 1 },
+      activeSession: null,
+    });
+
+    await http()
+      .post('/v1/sync/push')
+      .set(bearer(studentToken))
+      .send({
+        deviceId: DEVICE,
+        mutations: [
+          {
+            clientMutationId: uuid('b000', 1),
+            type: 'SESSION_START',
+            occurredAt: '2026-11-01T20:00:00Z',
+            payload: { sessionId: SESSION, prescribedSessionId },
+          },
+          {
+            clientMutationId: uuid('b000', 2),
+            type: 'SET_UPSERT',
+            occurredAt: '2026-11-01T20:05:00Z',
+            payload: {
+              sessionId: SESSION,
+              setId: uuid('ac00', 1),
+              prescribedItemId,
+              exerciseId: bench.id,
+              setNumber: 1,
+              loadKg: 60,
+              reps: 10,
+              completedAt: '2026-11-01T20:05:00Z',
+            },
+          },
+          {
+            clientMutationId: uuid('b000', 3),
+            type: 'SESSION_FINISH',
+            occurredAt: '2026-11-01T20:30:00Z',
+            payload: { sessionId: SESSION, rpe: 7 },
+          },
+        ],
+      })
+      .expect(200);
+
+    const list = await http().get('/v1/me/sessions').set(bearer(studentToken)).expect(200);
+    expect(list.body.data).toEqual([
+      expect.objectContaining({ id: SESSION, workoutName: 'Treino A', volumeKg: 600 }),
+    ]);
+    expect(list.body.page).toMatchObject({ hasMore: false, nextCursor: null });
+    const detail = await http()
+      .get(`/v1/me/sessions/${SESSION}`)
+      .set(bearer(studentToken))
+      .expect(200);
+    expect(detail.body.data.exercises[0]).toMatchObject({
+      status: 'PARTIAL',
+      sets: [{ loadKg: 60 }],
+    });
+    const active = await http().get('/v1/me/sessions/active').set(bearer(studentToken)).expect(200);
+    expect(active.body.data).toBeNull();
+    const after = await http().get('/v1/me/workouts/today').set(bearer(studentToken)).expect(200);
+    expect(after.body.data.workout.items[0].previousSets).toEqual([
+      { setNumber: 1, loadKg: 60, reps: 10 },
+    ]);
+  });
+
   it('lote malformado é 422 inteiro; treinador não usa a fila (403)', async () => {
     const res = await http()
       .post('/v1/sync/push')

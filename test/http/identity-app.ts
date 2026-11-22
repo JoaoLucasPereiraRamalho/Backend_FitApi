@@ -29,6 +29,7 @@ import {
 } from '../../src/modules/execution/__tests__/in-memory-execution.js';
 import { EXECUTED_SESSION_REPOSITORY } from '../../src/modules/execution/application/ports/executed-session.repository.js';
 import { SYNCED_MUTATION_REPOSITORY } from '../../src/modules/execution/application/ports/synced-mutation.repository.js';
+import { SESSION_HISTORY_REPOSITORY } from '../../src/modules/execution/application/ports/session-history.repository.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -132,6 +133,8 @@ export async function startIdentityApi(
     .useValue(executedSessions)
     .overrideProvider(SYNCED_MUTATION_REPOSITORY)
     .useValue(syncedMutations)
+    .overrideProvider(SESSION_HISTORY_REPOSITORY)
+    .useValue(executedSessions)
     .overrideProvider(NotificationsRepository)
     .useValue(notifications.repository)
     .overrideProvider(OutboxWriter)

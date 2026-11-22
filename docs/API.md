@@ -685,6 +685,8 @@ Só aluno (`403 FORBIDDEN` para treinador) e só a ficha `ACTIVE` dele. Sem fich
 
 `previousSets` é o *ghost data* (RF-M07): carga e repetições da mesma série na última sessão com aquele exercício; vazio quando não há histórico. `weekFrequency` traz os 7 dias da semana corrente (segunda a domingo, `localDate` no fuso do aluno). `activeSession` não é `null` se já existe sessão em andamento (apenas uma por aluno). **A sessão do dia** é a próxima da rotação (A, B, C...) ainda não concluída; sem ficha ativa a resposta traz `"workout": null` e o cliente mostra o estado vazio (vincular treinador ou criar ficha própria, RN04).
 
+Na versão atual, `workout` traz também `mesocycleId` e `order`; `lastTrainerMessage` volta `null` até as mensagens (Sprint 6) e `gamification` `null` até a gamificação (Sprint 7). A rotação considera só as sessões finalizadas (não excluídas) da ficha ativa: a seguinte à última feita, voltando à primeira depois da última; com sessão em andamento, ela é o `workout`. `previousSets` vem da última sessão finalizada com aquele exercício (sem séries extras); `canSubstitute` diz se há alternativa aprovada.
+
 ## 6. Execução de treino e sincronização offline
 
 Módulo **Execução**. Requisitos: RF-M05 a RF-M11, RNF02, RF-G10, RN05.
@@ -859,7 +861,7 @@ Se `mesocycleChanged` for `true`, o app baixa `GET /me/mesocycle/active` para at
 }
 ```
 
-`status` do exercício: `DONE`, `PARTIAL`, `SKIPPED` ou `SUBSTITUTED`. `localDate` é o dia no fuso do aluno em que a sessão começou (uma sessão que cruza a meia-noite conta no dia em que foi iniciada, ERS 5.5).
+`status` do exercício: `DONE`, `PARTIAL`, `SKIPPED`, `SUBSTITUTED` ou `PENDING` (nenhuma série ainda). A resposta traz também `status` e `closedBy` da sessão (`SYSTEM` quando o servidor fechou por inatividade), `completedSets` e `prescribedSets`; `countedForGamification` fica `null` até a Sprint 7. `GET /me/sessions/active` devolve o mesmo formato (ou `null`), e `GET /me/sessions` devolve o resumo sem `exercises` e sem `editableUntil`, paginado por cursor (20 por padrão, até 100), com `from` e `to` no dia local do aluno. `localDate` é o dia no fuso do aluno em que a sessão começou (uma sessão que cruza a meia-noite conta no dia em que foi iniciada, ERS 5.5).
 
 ## 7. Evolução, histórico, timeline e dashboard
 

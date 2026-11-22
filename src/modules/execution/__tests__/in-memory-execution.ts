@@ -1,5 +1,10 @@
 import type { TransactionContext } from '../../../platform/database/index.js';
+import type { LocalDate } from '../../../shared-kernel/types/index.js';
 import type { ExecutedSessionRepository } from '../application/ports/executed-session.repository.js';
+import type {
+  PreviousSet,
+  SessionHistoryRepository,
+} from '../application/ports/session-history.repository.js';
 import type {
   MutationKey,
   SyncedMutationRepository,
@@ -8,7 +13,9 @@ import { ActiveSessionExistsError } from '../domain/errors.js';
 import { ExecutedSession, type ExecutedSessionProps } from '../domain/executed-session.js';
 
 /** Sessões executadas em memória, com cópias (o teste não compartilha referência com o fake). */
-export class InMemoryExecutedSessions implements ExecutedSessionRepository {
+export class InMemoryExecutedSessions
+  implements ExecutedSessionRepository, SessionHistoryRepository
+{
   rows = new Map<string, ExecutedSessionProps>();
 
   findById(_tx: TransactionContext, id: string): Promise<ExecutedSession | null> {
@@ -49,6 +56,88 @@ export class InMemoryExecutedSessions implements ExecutedSessionRepository {
 
   list(): ExecutedSessionProps[] {
     return [...this.rows.values()];
+  }
+
+  private finished(studentId: string): ExecutedSessionProps[] {
+    return [...this.rows.values()]
+      .filter((r) => r.studentId === studentId && r.status === 'FINISHED' && !r.deletedAt)
+      .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime() || (a.id < b.id ? 1 : -1));
+  }
+
+  listFinished(
+    _tx: TransactionContext,
+    studentId: string,
+    options: {
+      from?: LocalDate;
+      to?: LocalDate;
+      after?: { startedAt: Date; id: string };
+      limit: number;
+    },
+  ): Promise<ExecutedSession[]> {
+    const { from, to, after, limit } = options;
+    const rows = this.finished(studentId).filter(
+      (r) =>
+        (!from || r.localDate >= from) &&
+        (!to || r.localDate <= to) &&
+        (!after ||
+          r.startedAt < after.startedAt ||
+          (r.startedAt.getTime() === after.startedAt.getTime() && r.id < after.id)),
+    );
+    return Promise.resolve(
+      rows.slice(0, limit + 1).map((r) => ExecutedSession.restore(structuredClone(r))),
+    );
+  }
+
+  lastFinishedOf(
+    _tx: TransactionContext,
+    studentId: string,
+    prescribedSessionIds: string[],
+  ): Promise<ExecutedSession | null> {
+    const row = this.finished(studentId).find((r) =>
+      prescribedSessionIds.includes(r.prescribedSessionId),
+    );
+    return Promise.resolve(row ? ExecutedSession.restore(structuredClone(row)) : null);
+  }
+
+  trainedDays(
+    _tx: TransactionContext,
+    studentId: string,
+    from: LocalDate,
+    to: LocalDate,
+  ): Promise<LocalDate[]> {
+    return Promise.resolve([
+      ...new Set(
+        this.finished(studentId)
+          .map((r) => r.localDate)
+          .filter((d) => d >= from && d <= to),
+      ),
+    ]);
+  }
+
+  previousSets(
+    _tx: TransactionContext,
+    studentId: string,
+    exerciseIds: string[],
+  ): Promise<Map<string, PreviousSet[]>> {
+    const result = new Map<string, PreviousSet[]>();
+    for (const exerciseId of exerciseIds) {
+      const session = this.finished(studentId)
+        .filter((r) => r.sets.some((set) => set.exerciseId === exerciseId && !set.isExtra))
+        .sort(
+          (a, b) =>
+            Math.max(...b.sets.map((s) => s.completedAt.getTime())) -
+            Math.max(...a.sets.map((s) => s.completedAt.getTime())),
+        )[0];
+      if (!session) continue;
+      result.set(
+        exerciseId,
+        session.sets
+          .filter((set) => set.exerciseId === exerciseId && !set.isExtra)
+          .sort((a, b) => a.setNumber - b.setNumber)
+          .map((set) => ({ setNumber: set.setNumber, loadKg: set.loadKg, reps: set.reps })),
+      );
+    }
+    return Promise.resolve(result);
   }
 }
 

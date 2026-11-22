@@ -29,6 +29,8 @@ export const OTHER_STUDENT = uuid('8000', 4);
 export const TRAINER = uuid('8000', 1);
 export const DEVICE = uuid('a100', 1);
 export const PRESCRIBED = uuid('9e00', 1);
+export const PRESCRIBED_B = uuid('9e00', 2);
+export const ITEM_C = uuid('9e10', 3);
 export const ITEM_A = uuid('9e10', 1);
 export const ITEM_B = uuid('9e10', 2);
 export const BENCH = uuid('9000', 1);
@@ -42,6 +44,7 @@ export const prescribedSession: PrescribedSessionInfo = {
   name: 'Treino A',
   subtitle: null,
   order: 1,
+  estimatedMinutes: 12,
   mesocycleId: uuid('9e60', 1),
   mesocycleName: 'Hipertrofia',
   mesocycleStatus: 'ACTIVE',
@@ -75,6 +78,20 @@ export const prescribedSession: PrescribedSessionInfo = {
   ],
 };
 
+export const prescribedSessionB: PrescribedSessionInfo = {
+  ...prescribedSession,
+  prescribedSessionId: PRESCRIBED_B,
+  name: 'Treino B',
+  order: 2,
+  items: [{ ...prescribedSession.items[1]!, prescribedItemId: ITEM_C, order: 1 }],
+};
+
+/** Fuso e nome do aluno nos testes (o de Tóquio vira o dia antes de São Paulo). */
+export const students = new Map([
+  [STUDENT, { id: STUDENT, name: 'Ana Souza', timezone: 'America/Sao_Paulo' }],
+  [OTHER_STUDENT, { id: OTHER_STUDENT, name: 'Kenji', timezone: 'Asia/Tokyo' }],
+]);
+
 export function pushWorld(
   hook: SessionFinishedHook = { onSessionFinished: () => Promise.resolve(NOT_EVALUATED) },
 ) {
@@ -94,31 +111,65 @@ export function pushWorld(
       }
     },
   } as unknown as UnitOfWork;
+  const sessionsOf = (studentId: string) =>
+    [prescribedSession, prescribedSessionB].map((session) => ({
+      ...structuredClone(session),
+      studentId,
+    }));
   const prescriptions = {
     forStudent: (studentId: string, id: string) =>
       Promise.resolve(
-        id === PRESCRIBED && studentId === STUDENT ? structuredClone(prescribedSession) : null,
+        students.has(studentId)
+          ? (sessionsOf(studentId).find((s) => s.prescribedSessionId === id) ?? null)
+          : null,
+      ),
+    activeForStudent: (studentId: string) =>
+      Promise.resolve(
+        students.has(studentId)
+          ? {
+              mesocycleId: prescribedSession.mesocycleId,
+              mesocycleName: prescribedSession.mesocycleName,
+              sessions: sessionsOf(studentId),
+            }
+          : null,
+      ),
+    sessionNames: (ids: string[]) =>
+      Promise.resolve(
+        new Map(
+          [prescribedSession, prescribedSessionB]
+            .filter((s) => ids.includes(s.prescribedSessionId))
+            .map((s) => [s.prescribedSessionId, s.name]),
+        ),
       ),
   } as unknown as PrescribedSessionQuery;
   const exercises = {
+    cards: (ids: string[]) =>
+      Promise.resolve(
+        new Map(
+          ids.map((id) => [
+            id,
+            {
+              id,
+              name: id === BENCH ? 'Supino reto' : id === ROW ? 'Remada' : 'Supino halteres',
+              thumbnailUrl: null,
+            },
+          ]),
+        ),
+      ),
     alternativeIds: (ids: string[]) =>
       Promise.resolve(new Map(ids.map((id) => [id, id === BENCH ? [DB_BENCH] : []]))),
   } as unknown as ExerciseQueries;
   const identity = {
     getStudentCards: (ids: string[]) =>
       Promise.resolve(
-        new Map(
-          ids
-            .filter((id) => id === STUDENT || id === OTHER_STUDENT)
-            .map((id) => [id, { id, timezone: 'America/Sao_Paulo' }]),
-        ),
+        new Map(ids.flatMap((id) => (students.has(id) ? [[id, students.get(id)!]] : []))),
       ),
     getExecutionSettings: () =>
       Promise.resolve({ sessionEditWindowHours: 24, sessionAutoCloseInactivityHours: 4 }),
   } as unknown as IdentityQueries;
   const plans = new SessionPlans(prescriptions, exercises);
   const access = new SessionAccess(sessions, plans);
-  const deps = { sessions, plans, access, clock, uow };
+  const deps = { sessions, plans, access, clock, uow, prescriptions, exercises, identity };
   const handlers: MutationHandler[] = [
     new StartSessionUseCase(sessions, plans),
     new LogSetUseCase(sessions, access),
@@ -140,11 +191,15 @@ type Mutation = PushInput['mutations'][number];
 
 /** Monta mutações no formato do aparelho, com clientMutationId e ids gerados na escrita. */
 export const m = {
-  start: (sessionId: string, at = '2026-11-22T20:00:00Z'): Mutation => ({
+  start: (
+    sessionId: string,
+    at = '2026-11-22T20:00:00Z',
+    prescribedSessionId = PRESCRIBED,
+  ): Mutation => ({
     clientMutationId: nextId('b000'),
     type: 'SESSION_START',
     occurredAt: at,
-    payload: { sessionId, prescribedSessionId: PRESCRIBED },
+    payload: { sessionId, prescribedSessionId },
   }),
   set: (
     sessionId: string,
