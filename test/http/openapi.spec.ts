@@ -80,6 +80,7 @@ describe('contrato OpenAPI', () => {
         'POST /v1/notifications/read',
         'POST /v1/mesocycles',
         'GET /v1/mesocycles/{mesocycleId}',
+        'GET /v1/mesocycles/{mesocycleId}/versions',
         'PUT /v1/mesocycles/{mesocycleId}',
         'DELETE /v1/mesocycles/{mesocycleId}',
         'POST /v1/mesocycles/{mesocycleId}/activate',

@@ -73,3 +73,15 @@ export const cloneResponse = mesocycleResponse.extend({
     }),
   ),
 });
+
+export const versionResponse = z.object({
+  id: z.uuid(),
+  versionNumber: z.number().int(),
+  name: z.string(),
+  status: z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']),
+  clonedFromId: z.uuid().nullable(),
+  createdAt: timestamp,
+  activatedAt: timestamp.nullable(),
+  archivedAt: timestamp.nullable(),
+  isCurrent: z.boolean(),
+});

@@ -10,6 +10,7 @@ import { ExerciseUsageQuery } from './application/exercise-usage.query.js';
 import { DeleteMesocycleUseCase } from './application/delete-mesocycle.use-case.js';
 import { GetMesocycleQuery } from './application/get-mesocycle.query.js';
 import { ListMesocyclesQuery } from './application/list-mesocycles.query.js';
+import { ListVersionsQuery } from './application/list-versions.query.js';
 import { MesocycleAccess } from './application/mesocycle-access.js';
 import { MesocycleViews } from './application/mesocycle-view.js';
 import { MESOCYCLE_REPOSITORY } from './application/ports/mesocycle.repository.js';
@@ -32,6 +33,7 @@ import { PrismaMesocycleRepository } from './infrastructure/prisma-mesocycle.rep
     ArchiveMesocycleUseCase,
     ExerciseUsageQuery,
     CloneMesocycleUseCase,
+    ListVersionsQuery,
   ],
   exports: [ExerciseUsageQuery],
 })

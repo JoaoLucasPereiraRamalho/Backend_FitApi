@@ -32,6 +32,10 @@ import { CreateMesocycleUseCase } from '../application/create-mesocycle.use-case
 import { DeleteMesocycleUseCase } from '../application/delete-mesocycle.use-case.js';
 import { GetMesocycleQuery } from '../application/get-mesocycle.query.js';
 import { ListMesocyclesQuery } from '../application/list-mesocycles.query.js';
+import {
+  ListVersionsQuery,
+  type MesocycleVersionView,
+} from '../application/list-versions.query.js';
 import type { MesocycleSummaryView, MesocycleView } from '../application/mesocycle-view.js';
 import { UpdateMesocycleUseCase } from '../application/update-mesocycle.use-case.js';
 import {
@@ -49,6 +53,7 @@ import {
   cloneResponse,
   mesocycleResponse,
   mesocycleSummaryResponse,
+  versionResponse,
 } from './schemas/responses.schema.js';
 
 const mesocycleId = new ZodValidationPipe(mesocycleIdSchema);
@@ -65,6 +70,7 @@ export class MesocyclesController {
     private readonly activateMesocycle: ActivateMesocycleUseCase,
     private readonly archiveMesocycle: ArchiveMesocycleUseCase,
     private readonly cloneMesocycle: CloneMesocycleUseCase,
+    private readonly listVersions: ListVersionsQuery,
   ) {}
 
   /** GET /v1/mesocycles?studentId=&status= */
@@ -182,5 +188,18 @@ export class MesocyclesController {
     @Body(new ZodValidationPipe(cloneMesocycleSchema)) body: CloneMesocycleBody,
   ): Promise<CloneResult> {
     return this.cloneMesocycle.execute(user, id, body);
+  }
+
+  /** GET /v1/mesocycles/:mesocycleId/versions */
+  @ApiOperation({ summary: 'Versões da ficha para o mesmo aluno, da primeira à mais nova' })
+  @ApiZodParam('mesocycleId', mesocycleIdSchema)
+  @ApiData(200, 'Histórico de versões', z.array(versionResponse))
+  @ApiErrors('NOT_FOUND')
+  @Get(':mesocycleId/versions')
+  versions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('mesocycleId', mesocycleId) id: string,
+  ): Promise<MesocycleVersionView[]> {
+    return this.listVersions.execute(user, id);
   }
 }

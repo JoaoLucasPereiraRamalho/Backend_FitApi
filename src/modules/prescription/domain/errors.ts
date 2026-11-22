@@ -4,7 +4,11 @@ import type { MesocycleStatus } from './mesocycle.js';
 /** RN05: ficha ativa ou arquivada não muda; alterar é criar nova versão (clone) e ativar. */
 export class MesocycleNotEditableError extends DomainError {
   constructor(status: MesocycleStatus) {
-    super('MESOCYCLE_NOT_EDITABLE', 'Só rascunhos podem ser editados.', [{ status }]);
+    super(
+      'MESOCYCLE_NOT_EDITABLE',
+      'Só rascunhos podem ser editados; para alterar, crie uma nova versão (clone).',
+      [{ status, newVersion: 'POST /mesocycles/{id}/clone' }],
+    );
   }
 }
 
