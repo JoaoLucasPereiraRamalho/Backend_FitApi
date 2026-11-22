@@ -7,6 +7,11 @@ import type { Mesocycle, MesocycleStatus } from '../../domain/mesocycle.js';
  */
 export interface MesocycleRepository {
   findById(tx: TransactionContext, id: string): Promise<Mesocycle | null>;
+  /** A ficha que contém a sessão prescrita (qualquer estado). */
+  findByPrescribedSessionId(
+    tx: TransactionContext,
+    prescribedSessionId: string,
+  ): Promise<Mesocycle | null>;
   /** Igual a `findById`, mas trava a linha até o fim da transação (edição e ativação). */
   findByIdForUpdate(tx: TransactionContext, id: string): Promise<Mesocycle | null>;
   /** Fichas do aluno (todas as versões), mais novas primeiro; sem as sessões. */

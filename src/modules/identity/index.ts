@@ -3,6 +3,7 @@ export { IdentityModule } from './identity.module.js';
 export { HealthDataConsents } from './health-data-consents.js';
 export {
   IdentityQueries,
+  type ExecutionSettings,
   type StudentCard,
   type StudentStatusSettings,
   type TrainerCard,

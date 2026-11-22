@@ -110,6 +110,27 @@ export class ExercisesRepository {
     return rows.map((row) => row.alternative);
   }
 
+  /** Ids das alternativas aprovadas (base ou por um dos aprovadores), por exercício. */
+  async findAlternativeIds(
+    tx: TransactionContext,
+    exerciseIds: string[],
+    approvers: (string | null)[],
+  ): Promise<{ exerciseId: string; alternativeId: string }[]> {
+    const ids = approvers.filter((approver): approver is string => approver !== null);
+    return tx.exerciseAlternative.findMany({
+      where: {
+        exerciseId: { in: exerciseIds },
+        alternative: { deletedAt: null },
+        OR: [
+          ...(approvers.includes(null) ? [{ approvedById: null }] : []),
+          ...(ids.length > 0 ? [{ approvedById: { in: ids } }] : []),
+        ],
+      },
+      select: { exerciseId: true, alternativeId: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
   /** Nome repetido do mesmo dono (índice exercises_custom_name_per_owner) vira 409. */
   async create(tx: TransactionContext, exercise: NewExercise): Promise<ExerciseRow> {
     try {

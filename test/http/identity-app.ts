@@ -23,6 +23,12 @@ import { InMemoryMesocycles } from '../../src/modules/prescription/__tests__/in-
 import { MESOCYCLE_REPOSITORY } from '../../src/modules/prescription/application/ports/mesocycle.repository.js';
 import { InMemoryTemplates } from '../../src/modules/prescription/__tests__/in-memory-templates.js';
 import { TEMPLATE_REPOSITORY } from '../../src/modules/prescription/application/ports/template.repository.js';
+import {
+  InMemoryExecutedSessions,
+  InMemorySyncedMutations,
+} from '../../src/modules/execution/__tests__/in-memory-execution.js';
+import { EXECUTED_SESSION_REPOSITORY } from '../../src/modules/execution/application/ports/executed-session.repository.js';
+import { SYNCED_MUTATION_REPOSITORY } from '../../src/modules/execution/application/ports/synced-mutation.repository.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -70,6 +76,8 @@ export async function startIdentityApi(
   const students = new InMemoryStudents();
   const mesocycles = new InMemoryMesocycles();
   const templates = new InMemoryTemplates();
+  const executedSessions = new InMemoryExecutedSessions();
+  const syncedMutations = new InMemorySyncedMutations();
   const outbox: DomainEvent[] = [];
   const notifications = new InMemoryNotifications();
   let builder = Test.createTestingModule({
@@ -120,6 +128,10 @@ export async function startIdentityApi(
     .useValue(mesocycles)
     .overrideProvider(TEMPLATE_REPOSITORY)
     .useValue(templates)
+    .overrideProvider(EXECUTED_SESSION_REPOSITORY)
+    .useValue(executedSessions)
+    .overrideProvider(SYNCED_MUTATION_REPOSITORY)
+    .useValue(syncedMutations)
     .overrideProvider(NotificationsRepository)
     .useValue(notifications.repository)
     .overrideProvider(OutboxWriter)
@@ -154,6 +166,8 @@ export async function startIdentityApi(
     students,
     mesocycles,
     templates,
+    executedSessions,
+    syncedMutations,
     outbox,
     notifications,
   };

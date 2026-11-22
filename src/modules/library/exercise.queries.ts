@@ -51,4 +51,19 @@ export class ExerciseQueries {
       }),
     );
   }
+
+  /**
+   * Alternativas aprovadas por exercício: as da base e as de quem prescreveu (o treinador, ou o
+   * próprio aluno autônomo). É a lista que vale para a troca durante o treino.
+   */
+  async alternativeIds(exerciseIds: string[], approverId: string): Promise<Map<string, string[]>> {
+    const unique = [...new Set(exerciseIds)];
+    const result = new Map<string, string[]>(unique.map((id) => [id, []]));
+    if (unique.length === 0) return result;
+    const rows = await this.uow.run((tx) =>
+      this.exercises.findAlternativeIds(tx, unique, [null, approverId]),
+    );
+    for (const row of rows) result.get(row.exerciseId)?.push(row.alternativeId);
+    return result;
+  }
 }

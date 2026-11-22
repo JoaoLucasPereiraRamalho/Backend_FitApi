@@ -21,6 +21,17 @@ const studentStatusSettingsSchema = z.object({
   endedLinksVisibleDays: z.number().int().positive(),
 });
 
+/** Parâmetros da execução do treino (system_settings). */
+export interface ExecutionSettings {
+  sessionEditWindowHours: number;
+  sessionAutoCloseInactivityHours: number;
+}
+
+const executionSettingsSchema = z.object({
+  sessionEditWindowHours: z.number().int().positive(),
+  sessionAutoCloseInactivityHours: z.number().int().positive(),
+});
+
 /** Quem fez algo, para exibição (auditoria, autor da versão). */
 export interface UserSummary {
   id: string;
@@ -73,6 +84,18 @@ export class IdentityQueries {
     const keys = Object.keys(studentStatusSettingsSchema.shape);
     const values = await this.uow.run((tx) => this.settings.getValues(tx, keys));
     const parsed = studentStatusSettingsSchema.safeParse(values);
+    if (!parsed.success) {
+      throw new MissingSystemSettingError(
+        parsed.error.issues[0]?.path.join('.') ?? keys.join(', '),
+      );
+    }
+    return parsed.data;
+  }
+
+  async getExecutionSettings(): Promise<ExecutionSettings> {
+    const keys = Object.keys(executionSettingsSchema.shape);
+    const values = await this.uow.run((tx) => this.settings.getValues(tx, keys));
+    const parsed = executionSettingsSchema.safeParse(values);
     if (!parsed.success) {
       throw new MissingSystemSettingError(
         parsed.error.issues[0]?.path.join('.') ?? keys.join(', '),

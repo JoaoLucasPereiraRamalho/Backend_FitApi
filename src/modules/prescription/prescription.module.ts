@@ -20,6 +20,7 @@ import { CreateTemplateUseCase } from './application/create-template.use-case.js
 import { DeleteTemplateUseCase } from './application/delete-template.use-case.js';
 import { InstantiateTemplateUseCase } from './application/instantiate-template.use-case.js';
 import { TEMPLATE_REPOSITORY } from './application/ports/template.repository.js';
+import { PrescribedSessionQuery } from './application/prescribed-session.query.js';
 import { StudentWorkoutsQuery } from './application/student-workouts.query.js';
 import { TemplateViews } from './application/template-view.js';
 import { TemplateQueries } from './application/template.queries.js';
@@ -51,7 +52,8 @@ import { PrismaTemplateRepository } from './infrastructure/prisma-template.repos
     DeleteTemplateUseCase,
     InstantiateTemplateUseCase,
     StudentWorkoutsQuery,
+    PrescribedSessionQuery,
   ],
-  exports: [ExerciseUsageQuery],
+  exports: [ExerciseUsageQuery, PrescribedSessionQuery],
 })
 export class PrescriptionModule {}

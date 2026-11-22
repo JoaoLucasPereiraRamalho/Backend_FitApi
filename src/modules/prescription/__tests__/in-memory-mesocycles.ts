@@ -11,6 +11,16 @@ export class InMemoryMesocycles implements MesocycleRepository {
     return Promise.resolve(row ? Mesocycle.restore(structuredClone(row)) : null);
   }
 
+  findByPrescribedSessionId(
+    _tx: TransactionContext,
+    prescribedSessionId: string,
+  ): Promise<Mesocycle | null> {
+    const row = [...this.rows.values()].find((item) =>
+      item.sessions.some((session) => session.id === prescribedSessionId),
+    );
+    return Promise.resolve(row ? Mesocycle.restore(structuredClone(row)) : null);
+  }
+
   findByIdForUpdate(tx: TransactionContext, id: string): Promise<Mesocycle | null> {
     return this.findById(tx, id);
   }

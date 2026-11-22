@@ -108,6 +108,7 @@ export class InMemoryIdentity implements Tables {
     sessionEditWindowHours: 24,
     inviteExpiresInDays: 7,
     studentInactiveAfterDays: 7,
+    sessionAutoCloseInactivityHours: 4,
     endedLinksVisibleDays: 90,
     minAppVersion: '1.0.0',
     loginMaxFailedAttempts: 5,

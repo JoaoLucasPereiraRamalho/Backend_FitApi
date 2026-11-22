@@ -11,6 +11,17 @@ export class PrismaMesocycleRepository implements MesocycleRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findByPrescribedSessionId(
+    tx: TransactionContext,
+    prescribedSessionId: string,
+  ): Promise<Mesocycle | null> {
+    const row = await tx.mesocycle.findFirst({
+      where: { sessions: { some: { id: prescribedSessionId } } },
+      include: mesocycleTree,
+    });
+    return row ? toDomain(row) : null;
+  }
+
   async findByIdForUpdate(tx: TransactionContext, id: string): Promise<Mesocycle | null> {
     await tx.$queryRaw`SELECT id FROM mesocycles WHERE id = ${id}::uuid FOR UPDATE`;
     return this.findById(tx, id);

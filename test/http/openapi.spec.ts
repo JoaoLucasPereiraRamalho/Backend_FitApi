@@ -87,6 +87,7 @@ describe('contrato OpenAPI', () => {
         'POST /v1/mesocycles/{mesocycleId}/archive',
         'POST /v1/mesocycles/{mesocycleId}/clone',
         'GET /v1/templates',
+        'POST /v1/sync/push',
         'GET /v1/me/mesocycle/active',
         'GET /v1/me/workouts',
         'GET /v1/me/workouts/{prescribedSessionId}',

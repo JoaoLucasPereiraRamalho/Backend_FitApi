@@ -107,6 +107,21 @@ export class InMemoryLibrary {
           .map((link) => this.exercises.find((row) => row.id === link.alternativeId))
           .filter((row): row is ExerciseRow => row !== undefined && row.deletedAt === null),
       ),
+    findAlternativeIds: (
+      _tx: TransactionContext,
+      exerciseIds: string[],
+      approvers: (string | null)[],
+    ) =>
+      Promise.resolve(
+        this.alternatives
+          .filter(
+            (link) =>
+              exerciseIds.includes(link.exerciseId) &&
+              approvers.includes(link.approvedById) &&
+              this.exercises.some((row) => row.id === link.alternativeId && row.deletedAt === null),
+          )
+          .map((link) => ({ exerciseId: link.exerciseId, alternativeId: link.alternativeId })),
+      ),
     create: (_tx: TransactionContext, input: NewExercise): Promise<ExerciseRow> => {
       this.assertNameFree(input.ownerId, input.name);
       const row = exercise(input.name, { ...input, updatedAt: input.createdAt });
