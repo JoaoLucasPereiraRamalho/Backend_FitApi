@@ -1,5 +1,10 @@
 import type { ExecutedSession } from '../domain/executed-session.js';
-import { SESSION_FINISHED, type SessionFinishedPayload } from '../domain/events.js';
+import {
+  SESSION_CORRECTED,
+  SESSION_FINISHED,
+  type SessionCorrectedPayload,
+  type SessionFinishedPayload,
+} from '../domain/events.js';
 
 /** O evento carrega só ids e fatos (ESTRUTURA.md, "Eventos entre módulos"). */
 export function sessionFinishedEvent(session: ExecutedSession): {
@@ -17,6 +22,22 @@ export function sessionFinishedEvent(session: ExecutedSession): {
       localDate: s.localDate,
       finishedAt: s.finishedAt.toISOString(),
       closedBy: s.closedBy,
+    },
+  };
+}
+
+export function sessionCorrectedEvent(session: ExecutedSession): {
+  type: typeof SESSION_CORRECTED;
+  payload: SessionCorrectedPayload;
+} {
+  const s = session.snapshot;
+  return {
+    type: SESSION_CORRECTED,
+    payload: {
+      sessionId: s.id,
+      studentId: s.studentId,
+      localDate: s.localDate,
+      deleted: s.deletedAt !== null,
     },
   };
 }

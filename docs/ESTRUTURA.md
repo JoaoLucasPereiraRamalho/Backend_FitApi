@@ -135,6 +135,7 @@ Para efeitos que **não** precisam estar na mesma transação, o módulo publica
 | `WeekClosed` | `gamification` (worker) | `notifications`, `realtime` (`gamification.updated`) |
 | `BadgeUnlocked` | `gamification` | `notifications` |
 | `SessionFinished` | `execution` (finalizada pelo aluno ou fechada pelo servidor) | `gamification` (enfileira o job `gamification-recalculate` do aluno, que repete o recálculo do gancho e cobre a falha dele) |
+| `SessionCorrected` | `execution` (série corrigida ou apagada, ou sessão excluída, numa sessão já finalizada, dentro da janela de edição) | `gamification` (enfileira `gamification-recalculate`) |
 | `SessionLateSynced` | `execution` | `gamification` (recálculo de semana antiga, até 7 dias) |
 
 Regra: evento carrega **ids e fatos**, nunca entidades inteiras, e o consumidor lê o que precisa pela interface pública.

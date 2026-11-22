@@ -196,13 +196,13 @@ export function pushWorld(
   };
   const handlers: MutationHandler[] = [
     new StartSessionUseCase(sessions, plans),
-    new LogSetUseCase(sessions, access),
-    new DeleteSetUseCase(sessions, access),
+    new LogSetUseCase(sessions, access, outbox),
+    new DeleteSetUseCase(sessions, access, outbox),
     new NoteExerciseUseCase(sessions, access),
     new SkipExerciseUseCase(sessions, access),
     new SwapExerciseUseCase(sessions, access),
     new FinishSessionUseCase(sessions, access, hook, outbox),
-    new DeleteSessionUseCase(sessions),
+    new DeleteSessionUseCase(sessions, outbox),
   ];
   const push = new PushMutationsUseCase(uow, keys, handlers, identity, clock);
   return { ...deps, keys, push };

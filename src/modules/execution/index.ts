@@ -7,7 +7,12 @@ export {
   type SessionFinishedHook,
 } from './application/ports/session-finished.hook.js';
 export { SessionAutoCloseJob } from './session-auto-close.job.js';
-export { SESSION_FINISHED, type SessionFinishedPayload } from './domain/events.js';
+export {
+  SESSION_CORRECTED,
+  SESSION_FINISHED,
+  type SessionCorrectedPayload,
+  type SessionFinishedPayload,
+} from './domain/events.js';
 export { PULL_SOURCES, type PullSources } from './application/ports/pull-sources.port.js';
 export { WorkoutActivityQuery } from './application/workout-activity.query.js';
 export type { WorkoutActivity } from './application/ports/session-history.repository.js';

@@ -7,6 +7,8 @@ import {
   type ExecutedSessionRepository,
 } from './ports/executed-session.repository.js';
 import { SessionAccess } from './session-access.js';
+import { OutboxWriter } from '../../../platform/outbox/index.js';
+import { sessionCorrectedEvent } from './session-finished-event.js';
 
 const payload = z.object({
   sessionId: z.uuid(),
@@ -33,6 +35,7 @@ export class LogSetUseCase implements MutationHandler<typeof payload> {
   constructor(
     @Inject(EXECUTED_SESSION_REPOSITORY) private readonly sessions: ExecutedSessionRepository,
     private readonly access: SessionAccess,
+    private readonly outbox: OutboxWriter,
   ) {}
 
   async apply(ctx: MutationContext, input: z.infer<typeof payload>): Promise<MutationEffect> {
@@ -55,6 +58,7 @@ export class LogSetUseCase implements MutationHandler<typeof payload> {
       ctx,
     );
     await this.sessions.save(ctx.tx, session);
+    if (!session.inProgress) await this.outbox.append(ctx.tx, sessionCorrectedEvent(session));
     return {};
   }
 }

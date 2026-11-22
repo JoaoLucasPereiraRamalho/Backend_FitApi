@@ -1,6 +1,9 @@
 import type { StoredEvent } from '../../../platform/outbox/index.js';
 import type { JobSender } from '../../../platform/queue/index.js';
-import { recalculateOnSessionFinished } from '../infrastructure/recalculation-requests.js';
+import {
+  recalculateOnSessionCorrected,
+  recalculateOnSessionFinished,
+} from '../infrastructure/recalculation-requests.js';
 
 const STUDENT = '00000000-0000-7000-8000-000000000003';
 
@@ -19,6 +22,20 @@ describe('SessionFinished → recálculo da gamificação', () => {
     await handler.handle(sessionFinished({ sessionId: STUDENT, studentId: STUDENT }));
 
     expect(handler.eventType).toBe('SessionFinished');
+    expect(sender.send).toHaveBeenCalledWith(
+      'gamification-recalculate',
+      { studentId: STUDENT },
+      { singletonKey: STUDENT },
+    );
+  });
+
+  it('SessionCorrected (série corrigida, sessão excluída) também pede o recálculo', async () => {
+    const sender: JobSender = { send: vi.fn().mockResolvedValue(null) };
+    const handler = recalculateOnSessionCorrected(sender);
+
+    await handler.handle({ ...sessionFinished({ studentId: STUDENT }), type: 'SessionCorrected' });
+
+    expect(handler.eventType).toBe('SessionCorrected');
     expect(sender.send).toHaveBeenCalledWith(
       'gamification-recalculate',
       { studentId: STUDENT },

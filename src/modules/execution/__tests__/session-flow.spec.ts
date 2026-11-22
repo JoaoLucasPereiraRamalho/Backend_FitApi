@@ -180,6 +180,35 @@ describe('fluxo da sessão: iniciar → registrar → finalizar', () => {
     expect(events.map((event) => event.type)).toEqual(['SessionFinished']);
   });
 
+  it('corrigir ou excluir sessão finalizada grava SessionCorrected; em andamento, não', async () => {
+    const { push, events } = pushWorld();
+    const id = newSessionId();
+    const first = m.set(id);
+
+    await push.execute(STUDENT, batch(m.start(id), first, m.finish(id)));
+    await push.execute(
+      STUDENT,
+      batch(
+        { ...m.set(id), payload: { ...first.payload, reps: 7 } },
+        m.of('SET_DELETE', { sessionId: id, setId: (first.payload as { setId: string }).setId }),
+        m.of('SESSION_DELETE', { sessionId: id }),
+      ),
+    );
+
+    expect(events.map((event) => [event.type, event.payload.deleted ?? null])).toEqual([
+      ['SessionFinished', null],
+      ['SessionCorrected', false],
+      ['SessionCorrected', false],
+      ['SessionCorrected', true],
+    ]);
+    expect(events[1]?.payload).toEqual({
+      sessionId: id,
+      studentId: STUDENT,
+      localDate: '2026-11-22',
+      deleted: false,
+    });
+  });
+
   it('finalizar grava o evento SessionFinished com ids e fatos, uma vez só', async () => {
     const { push, events } = pushWorld();
     const id = newSessionId();

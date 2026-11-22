@@ -11,6 +11,8 @@ import {
   EXECUTED_SESSION_REPOSITORY,
   type ExecutedSessionRepository,
 } from './ports/executed-session.repository.js';
+import { OutboxWriter } from '../../../platform/outbox/index.js';
+import { sessionCorrectedEvent } from './session-finished-event.js';
 
 const payload = z.object({ sessionId: z.uuid() });
 
@@ -22,6 +24,7 @@ export class DeleteSessionUseCase implements MutationHandler<typeof payload> {
 
   constructor(
     @Inject(EXECUTED_SESSION_REPOSITORY) private readonly sessions: ExecutedSessionRepository,
+    private readonly outbox: OutboxWriter,
   ) {}
 
   async apply(ctx: MutationContext, input: z.infer<typeof payload>): Promise<MutationEffect> {
@@ -31,6 +34,9 @@ export class DeleteSessionUseCase implements MutationHandler<typeof payload> {
     if (session.snapshot.deletedAt) return {};
     session.delete(ctx);
     await this.sessions.save(ctx.tx, session);
+    if (session.snapshot.status === 'FINISHED') {
+      await this.outbox.append(ctx.tx, sessionCorrectedEvent(session));
+    }
     return {};
   }
 }

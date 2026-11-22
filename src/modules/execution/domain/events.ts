@@ -11,3 +11,17 @@ export interface SessionFinishedPayload {
   finishedAt: string;
   closedBy: 'STUDENT' | 'SYSTEM';
 }
+
+/**
+ * Sessão já finalizada mudou dentro da janela de edição (série corrigida ou apagada, sessão
+ * excluída). Quem decidiu algo a partir dela recalcula.
+ */
+export const SESSION_CORRECTED = 'SessionCorrected';
+
+export interface SessionCorrectedPayload {
+  [key: string]: string | boolean;
+  sessionId: string;
+  studentId: string;
+  localDate: string;
+  deleted: boolean;
+}

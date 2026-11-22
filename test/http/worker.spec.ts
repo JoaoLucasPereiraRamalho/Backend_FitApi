@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { FilesCleanupJob } from '../../src/modules/files/index.js';
+import { GamificationRecalculateJob } from '../../src/modules/gamification/index.js';
 import { PrismaService } from '../../src/platform/database/index.js';
 import {
   JOB_QUEUE,
@@ -29,5 +30,6 @@ describe('processo worker', () => {
     expect(jobs[0]).toBeInstanceOf(FilesCleanupJob);
     const queues = moduleRef.get<QueueDefinition[]>(QUEUE_DEFINITIONS);
     expect(queues.map((queue) => queue.name)).toEqual(['gamification-recalculate']);
+    expect(queues[0]).toBeInstanceOf(GamificationRecalculateJob);
   });
 });

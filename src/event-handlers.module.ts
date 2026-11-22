@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { z } from 'zod';
-import { BADGE_UNLOCKED, recalculateOnSessionFinished } from './modules/gamification/index.js';
+import {
+  BADGE_UNLOCKED,
+  recalculateOnSessionCorrected,
+  recalculateOnSessionFinished,
+} from './modules/gamification/index.js';
 import { NotificationsModule, Notifier } from './modules/notifications/index.js';
 import { MESOCYCLE_ACTIVATED } from './modules/prescription/index.js';
 import {
@@ -69,6 +73,7 @@ export function badgeUnlockedNotice(notifier: Notifier): OutboxHandler {
       useFactory: (notifier: Notifier, jobs: JobSender): OutboxHandler[] => [
         newWorkoutNotice(notifier),
         recalculateOnSessionFinished(jobs),
+        recalculateOnSessionCorrected(jobs),
         badgeUnlockedNotice(notifier),
       ],
     },
