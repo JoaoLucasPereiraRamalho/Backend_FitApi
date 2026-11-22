@@ -41,6 +41,7 @@ import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js'
 import { createFastifyAdapter } from '../../src/platform/logging/index.js';
 import { MAILER } from '../../src/platform/mail/index.js';
 import { OBJECT_STORAGE } from '../../src/platform/storage/index.js';
+import { OutboxWriter, type DomainEvent } from '../../src/platform/outbox/index.js';
 import { setupDocs } from '../../src/platform/openapi/index.js';
 
 /**
@@ -64,6 +65,7 @@ export async function startIdentityApi(
   const library = new InMemoryLibrary();
   const students = new InMemoryStudents();
   const mesocycles = new InMemoryMesocycles();
+  const outbox: DomainEvent[] = [];
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
     controllers: options.controllers ?? [],
@@ -110,6 +112,13 @@ export async function startIdentityApi(
     .useValue(students.trainerNotesRepository)
     .overrideProvider(MESOCYCLE_REPOSITORY)
     .useValue(mesocycles)
+    .overrideProvider(OutboxWriter)
+    .useValue({
+      append: (_tx: unknown, event: DomainEvent) => {
+        outbox.push(event);
+        return Promise.resolve(`evento-${outbox.length}`);
+      },
+    })
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
@@ -124,7 +133,7 @@ export async function startIdentityApi(
   if (options.docs) setupDocs(app);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
-  return { app, db, invites, links, files, storage, library, students, mesocycles };
+  return { app, db, invites, links, files, storage, library, students, mesocycles, outbox };
 }
 
 /** Token do último link enviado com esse modelo. */

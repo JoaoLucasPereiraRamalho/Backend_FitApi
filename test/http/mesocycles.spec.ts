@@ -9,6 +9,7 @@ import { startIdentityApi } from './identity-app.js';
 describe('fichas (HTTP)', () => {
   let app: NestFastifyApplication;
   let library: InMemoryLibrary;
+  let outbox: { type: string }[];
   const http = () => request(app.getHttpServer());
   const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
   const login = async (email: string) =>
@@ -21,7 +22,7 @@ describe('fichas (HTTP)', () => {
   const bench = exercise('Supino reto');
 
   beforeEach(async () => {
-    ({ app, library } = await startIdentityApi());
+    ({ app, library, outbox } = await startIdentityApi());
     library.exercises = [bench];
     await http()
       .post('/v1/auth/register/trainer')
@@ -115,5 +116,60 @@ describe('fichas (HTTP)', () => {
     expect(res.body.error.details).toEqual([
       expect.objectContaining({ field: 'sessions[0].items[0].sets', rule: 'range' }),
     ]);
+  });
+
+  it('ativa, arquiva a anterior e grava o evento; exercício em ficha ativa não arquiva', async () => {
+    const first = await http()
+      .post('/v1/mesocycles')
+      .set(bearer(trainerToken))
+      .send(body('A'))
+      .expect(201);
+    const second = await http()
+      .post('/v1/mesocycles')
+      .set(bearer(trainerToken))
+      .send(body('B'))
+      .expect(201);
+
+    await http()
+      .post(`/v1/mesocycles/${first.body.data.id as string}/activate`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    const activated = await http()
+      .post(`/v1/mesocycles/${second.body.data.id as string}/activate`)
+      .set(bearer(trainerToken))
+      .expect(200);
+
+    expect(activated.body.data.status).toBe('ACTIVE');
+    const first2 = await http()
+      .get(`/v1/mesocycles/${first.body.data.id as string}`)
+      .set(bearer(trainerToken));
+    expect(first2.body.data.status).toBe('ARCHIVED');
+    expect(outbox.map((event) => event.type)).toEqual(['MesocycleActivated', 'MesocycleActivated']);
+
+    library.exercises[0] = { ...library.exercises[0]!, ownerId: null };
+    const custom = await http()
+      .post('/v1/exercises')
+      .set(bearer(trainerToken))
+      .send({ name: 'Remada no TRX', muscleGroupKey: 'BACK', equipmentKey: 'MACHINE' })
+      .expect(201);
+    const withCustom = body('C');
+    withCustom.sessions[0]!.items[0]!.exerciseId = custom.body.data.id as string;
+    const third = await http()
+      .post('/v1/mesocycles')
+      .set(bearer(trainerToken))
+      .send(withCustom)
+      .expect(201);
+    await http()
+      .post(`/v1/mesocycles/${third.body.data.id as string}/activate`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    const blocked = await http()
+      .delete(`/v1/exercises/${custom.body.data.id as string}`)
+      .set(bearer(trainerToken))
+      .expect(409);
+    expect(blocked.body.error.details[0]).toMatchObject({
+      mesocycleName: 'C',
+      studentName: 'Ana Souza',
+    });
   });
 });

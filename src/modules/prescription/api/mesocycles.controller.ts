@@ -22,6 +22,8 @@ import {
   ApiZodQuery,
   ZodValidationPipe,
 } from '../../../shared-kernel/http/index.js';
+import { ActivateMesocycleUseCase } from '../application/activate-mesocycle.use-case.js';
+import { ArchiveMesocycleUseCase } from '../application/archive-mesocycle.use-case.js';
 import { CreateMesocycleUseCase } from '../application/create-mesocycle.use-case.js';
 import { DeleteMesocycleUseCase } from '../application/delete-mesocycle.use-case.js';
 import { GetMesocycleQuery } from '../application/get-mesocycle.query.js';
@@ -50,6 +52,8 @@ export class MesocyclesController {
     private readonly deleteMesocycle: DeleteMesocycleUseCase,
     private readonly getMesocycle: GetMesocycleQuery,
     private readonly listMesocycles: ListMesocyclesQuery,
+    private readonly activateMesocycle: ActivateMesocycleUseCase,
+    private readonly archiveMesocycle: ArchiveMesocycleUseCase,
   ) {}
 
   /** GET /v1/mesocycles?studentId=&status= */
@@ -119,5 +123,35 @@ export class MesocyclesController {
     @Param('mesocycleId', mesocycleId) id: string,
   ): Promise<void> {
     await this.deleteMesocycle.execute(user, id);
+  }
+
+  /** POST /v1/mesocycles/:mesocycleId/activate */
+  @ApiOperation({
+    summary: 'Ativa a ficha para o aluno (arquiva a ativa anterior; notifica o aluno)',
+  })
+  @ApiZodParam('mesocycleId', mesocycleIdSchema)
+  @ApiData(200, 'Ficha ativa (ativar de novo devolve a mesma)', mesocycleResponse)
+  @ApiErrors('NOT_FOUND', 'MESOCYCLE_INVALID_TRANSITION')
+  @Post(':mesocycleId/activate')
+  @HttpCode(HttpStatus.OK)
+  activate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('mesocycleId', mesocycleId) id: string,
+  ): Promise<MesocycleView> {
+    return this.activateMesocycle.execute(user, id);
+  }
+
+  /** POST /v1/mesocycles/:mesocycleId/archive */
+  @ApiOperation({ summary: 'Arquiva a ficha ativa (o aluno fica sem treino ativo)' })
+  @ApiZodParam('mesocycleId', mesocycleIdSchema)
+  @ApiData(200, 'Ficha arquivada (arquivar de novo devolve a mesma)', mesocycleResponse)
+  @ApiErrors('NOT_FOUND', 'MESOCYCLE_INVALID_TRANSITION')
+  @Post(':mesocycleId/archive')
+  @HttpCode(HttpStatus.OK)
+  archive(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('mesocycleId', mesocycleId) id: string,
+  ): Promise<MesocycleView> {
+    return this.archiveMesocycle.execute(user, id);
   }
 }

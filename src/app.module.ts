@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ClockAndIdsModule } from './platform/clock-and-ids/index.js';
 import { ConfigModule } from './platform/config/index.js';
 import { CryptoModule } from './platform/crypto/index.js';
+import { OutboxModule } from './platform/outbox/index.js';
 import { DatabaseModule, HealthController } from './platform/database/index.js';
 import { LoggingModule } from './platform/logging/index.js';
 import { MailModule } from './platform/mail/index.js';
@@ -34,6 +35,7 @@ import { AppPortsModule } from './app-ports.module.js';
     RateLimitModule,
     StorageModule,
     CryptoModule,
+    OutboxModule,
     IdentityModule,
     LinkingModule,
     FilesModule,

@@ -52,4 +52,19 @@ export class PrismaMesocycleRepository implements MesocycleRepository {
   async delete(tx: TransactionContext, id: string): Promise<void> {
     await tx.mesocycle.delete({ where: { id } });
   }
+
+  async activeUsingExercise(
+    tx: TransactionContext,
+    exerciseId: string,
+  ): Promise<{ mesocycleId: string; mesocycleName: string; studentId: string }[]> {
+    const rows = await tx.mesocycle.findMany({
+      where: { status: 'ACTIVE', sessions: { some: { items: { some: { exerciseId } } } } },
+      select: { id: true, name: true, studentId: true },
+    });
+    return rows.map((row) => ({
+      mesocycleId: row.id,
+      mesocycleName: row.name,
+      studentId: row.studentId,
+    }));
+  }
 }

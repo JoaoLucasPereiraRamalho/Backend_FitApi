@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { IdentityModule, IdentityQueries } from './modules/identity/index.js';
 import { LinkingModule, LinkingQueries } from './modules/linking/index.js';
 import {
   EXERCISE_USAGE,
@@ -6,6 +7,12 @@ import {
   type ExerciseUsage,
   type StudentTrainerLookup,
 } from './modules/library/index.js';
+import {
+  ExerciseUsageQuery,
+  PrescriptionModule,
+  STUDENT_CALENDAR,
+  type StudentCalendar,
+} from './modules/prescription/index.js';
 
 /**
  * Liga as portas entre módulos (ESTRUTURA.md, seção 5): quem está abaixo na hierarquia define a
@@ -14,7 +21,7 @@ import {
  */
 @Global()
 @Module({
-  imports: [LinkingModule],
+  imports: [IdentityModule, LinkingModule, PrescriptionModule],
   providers: [
     {
       provide: STUDENT_TRAINER_LOOKUP,
@@ -24,11 +31,31 @@ import {
       }),
     },
     {
-      // A prescrição (Sprint 4) implementa esta porta; até lá nenhuma ficha usa exercício.
+      // Fichas ativas vêm da prescrição; o nome do aluno, de identity.
       provide: EXERCISE_USAGE,
-      useValue: { activeUsages: () => Promise.resolve([]) } satisfies ExerciseUsage,
+      inject: [ExerciseUsageQuery, IdentityQueries],
+      useFactory: (usage: ExerciseUsageQuery, identity: IdentityQueries): ExerciseUsage => ({
+        activeUsages: async (exerciseId) => {
+          const rows = await usage.execute(exerciseId);
+          const names = await identity.getUserSummaries(rows.map((row) => row.studentId));
+          return rows.map((row) => ({
+            mesocycleId: row.mesocycleId,
+            mesocycleName: row.mesocycleName,
+            studentName: names.get(row.studentId)?.name ?? 'Aluno',
+          }));
+        },
+      }),
+    },
+    {
+      provide: STUDENT_CALENDAR,
+      inject: [IdentityQueries],
+      useFactory: (identity: IdentityQueries): StudentCalendar => ({
+        timezoneOf: async (studentId) =>
+          (await identity.getStudentCards([studentId])).get(studentId)?.timezone ??
+          'America/Sao_Paulo',
+      }),
     },
   ],
-  exports: [STUDENT_TRAINER_LOOKUP, EXERCISE_USAGE],
+  exports: [STUDENT_TRAINER_LOOKUP, EXERCISE_USAGE, STUDENT_CALENDAR],
 })
 export class AppPortsModule {}

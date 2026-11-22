@@ -55,4 +55,18 @@ export class InMemoryMesocycles implements MesocycleRepository {
     this.rows.delete(id);
     return Promise.resolve();
   }
+
+  activeUsingExercise(_tx: TransactionContext, exerciseId: string) {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter(
+          (row) =>
+            row.status === 'ACTIVE' &&
+            row.sessions.some((session) =>
+              session.items.some((item) => item.exerciseId === exerciseId),
+            ),
+        )
+        .map((row) => ({ mesocycleId: row.id, mesocycleName: row.name, studentId: row.studentId })),
+    );
+  }
 }

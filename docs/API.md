@@ -546,6 +546,7 @@ Um **mesociclo** é a ficha: um conjunto de **sessões prescritas** (Treino A, B
 | DELETE | `/mesocycles/{id}` | Dono | Exclui um `DRAFT` |
 | POST | `/mesocycles/{id}/activate` | Dono | Valida, arquiva a ativa anterior, ativa esta e notifica o aluno |
 | POST | `/mesocycles/{id}/clone` | Dono | Cria novo `DRAFT` a partir de qualquer mesociclo |
+| POST | `/mesocycles/{id}/archive` | Dono | Encerra a ficha ativa sem outra no lugar (o aluno fica sem treino ativo) |
 
 `POST /mesocycles` e `PUT /mesocycles/{id}` usam o mesmo corpo:
 
@@ -595,6 +596,8 @@ Para aluno autônomo, `studentId` é omitido (a ficha é dele). `group.key` liga
 **Validações (RF-W05):** `sets` 1 a 20; `repsMin <= repsMax`; `restSeconds` 0 a 600 (padrão 60); `cadence` com 4 caracteres, cada um de `0` a `9` ou `X`; `note` até 300 caracteres. A **ativação** exige ainda que nenhuma sessão esteja vazia (`422 VALIDATION_ERROR`). `DRAFT` aceita ficha incompleta.
 
 Resposta de leitura (`GET /mesocycles/{id}`): o corpo acima mais `id`, `status`, `studentId`, `createdAt`, e em cada sessão e item o `id` gerado (`prescribedSessionId`, `prescribedItemId`) e o objeto `exercise` resumido (`id`, `name`, `thumbnailUrl`, `muscleGroup`, `equipment`) para a tela não precisar de uma chamada por exercício.
+
+**Ativação:** numa transação só, arquiva a ficha ativa anterior do aluno, ativa esta e grava o evento `MesocycleActivated` (outbox; o worker entrega e a notificação "novo treino" é criada para o aluno). Sem `startsOn`, o início é a data de hoje no fuso do aluno. A linha ativa fica travada e o índice parcial `mesocycles_one_active_per_student` garante um ativo por aluno mesmo com duas ativações ao mesmo tempo. Ativar de novo uma ficha já ativa responde `200` sem mudar nada nem gerar outro evento; ficha arquivada não volta (`409 MESOCYCLE_INVALID_TRANSITION`); ficha incompleta é `422`. Arquivar rascunho que nunca ativou também é `409 MESOCYCLE_INVALID_TRANSITION`.
 
 **Rascunho e salvamento automático:** a resposta traz também `version`, `ownerId`, `clonedFromId`, `updatedAt`, `activatedAt`, `archivedAt` e, em cada sessão, `estimatedMinutes`. O `PUT` exige o campo `version` com a versão lida: se outra aba salvou antes, a resposta é `409 VERSION_CONFLICT` e nada muda (o cliente recarrega). Cada `PUT` troca a árvore inteira numa transação e gera ids novos para sessões e itens do rascunho. `PUT` em ficha que não é `DRAFT` responde `409 MESOCYCLE_NOT_EDITABLE`; `DELETE` fora de rascunho, `409 MESOCYCLE_INVALID_TRANSITION`. Cada `exerciseId` precisa ser um exercício não arquivado e visível ao dono da ficha (base ou dele); senão, `422` no item (`sessions[0].items[1].exerciseId`). `GET /mesocycles?studentId=` devolve o resumo (`sessionCount`, `itemCount`) das fichas que o treinador prescreveu para o aluno, mais novas primeiro.
 

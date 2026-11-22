@@ -24,6 +24,11 @@ export interface MesocycleRepository {
    */
   save(tx: TransactionContext, mesocycle: Mesocycle): Promise<void>;
   delete(tx: TransactionContext, id: string): Promise<void>;
+  /** Fichas ACTIVE que usam o exercício (impede arquivá-lo na biblioteca, RN05). */
+  activeUsingExercise(
+    tx: TransactionContext,
+    exerciseId: string,
+  ): Promise<{ mesocycleId: string; mesocycleName: string; studentId: string }[]>;
 }
 
 export const MESOCYCLE_REPOSITORY = Symbol('MESOCYCLE_REPOSITORY');
