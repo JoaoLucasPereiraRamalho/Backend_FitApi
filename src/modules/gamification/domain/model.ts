@@ -27,9 +27,7 @@ export interface StrengthSet {
 
 /** Por que uma sessão não conta para a gamificação. */
 export type NotCountedReason =
-  | 'NO_PRESCRIBED_SETS'
-  | 'LESS_THAN_50_PERCENT_SETS'
-  | 'SHORTER_THAN_15_MINUTES';
+  'NO_PRESCRIBED_SETS' | 'LESS_THAN_50_PERCENT_SETS' | 'SHORTER_THAN_15_MINUTES';
 
 export interface SessionEvaluation {
   sessionId: string;
@@ -85,8 +83,7 @@ export interface BadgeDefinition {
 
 /** De onde veio a conquista: a sessão ou a semana que fez o critério ser atingido. */
 export type BadgeOrigin =
-  | { type: 'SESSION'; sessionId: string }
-  | { type: 'WEEK'; weekStart: LocalDate };
+  { type: 'SESSION'; sessionId: string } | { type: 'WEEK'; weekStart: LocalDate };
 
 /** Badge conquistado. Nunca é removido (RN09). */
 export interface BadgeAward {

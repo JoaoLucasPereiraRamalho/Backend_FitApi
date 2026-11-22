@@ -1,11 +1,6 @@
 import type { TransactionContext } from '../../../../platform/database/index.js';
 import type { LocalDate } from '../../../../shared-kernel/types/index.js';
-import type {
-  BadgeAward,
-  BadgeDefinition,
-  TrainingDay,
-  WeekProgress,
-} from '../../domain/model.js';
+import type { BadgeAward, BadgeDefinition, TrainingDay, WeekProgress } from '../../domain/model.js';
 
 /** Semana gravada (week_progress). closedAt: quando o weekly-close fechou a semana. */
 export interface StoredWeek {
