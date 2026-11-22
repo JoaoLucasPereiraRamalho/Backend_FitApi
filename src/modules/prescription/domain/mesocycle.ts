@@ -1,4 +1,5 @@
 import type { LocalDate } from '../../../shared-kernel/types/index.js';
+import { InvalidMesocycleTransitionError, MesocycleNotEditableError } from './errors.js';
 import { PRESCRIPTION_LIMITS as L } from './limits.js';
 import { checkPositions, checkSession, type PrescribedSession } from './prescribed-session.js';
 import { Issues } from './validation.js';
@@ -80,7 +81,15 @@ export function checkReadyToActivate(content: MesocycleContent, issues: Issues):
   });
 }
 
-/** Ficha (mesociclo). As transições de estado entram em `mesocycle-status.ts`. */
+/**
+ * Ficha (mesociclo) e a máquina de estados DRAFT → ACTIVE → ARCHIVED:
+ * - só DRAFT é editado e excluído;
+ * - DRAFT ativa (se estiver completo); ativar de novo um ACTIVE não muda nada;
+ * - ACTIVE arquiva (ao ser substituído ou encerrado); arquivar de novo não muda nada;
+ * - DRAFT que nunca ativou não vai direto a ARCHIVED, e nada volta a DRAFT nem sai de ARCHIVED.
+ * "Um ativo por aluno" é decidido no caso de uso (`planActivation`) e garantido no banco pelo
+ * índice parcial mesocycles_one_active_per_student.
+ */
 export class Mesocycle {
   private constructor(private props: MesocycleProps) {}
 
@@ -133,7 +142,69 @@ export class Mesocycle {
     return this.props.sessions.reduce((total, session) => total + session.items.length, 0);
   }
 
-  protected set(changes: Partial<MesocycleProps>): void {
-    this.props = { ...this.props, ...changes };
+  get isActive(): boolean {
+    return this.props.status === 'ACTIVE';
   }
+
+  /** Troca o conteúdo de um rascunho (PUT); valida a estrutura de novo. */
+  edit(content: MesocycleContent, now: Date): void {
+    if (this.props.status !== 'DRAFT') throw new MesocycleNotEditableError(this.props.status);
+    const issues = new Issues();
+    checkContent(content, issues);
+    issues.throwIfAny();
+    this.props = { ...this.props, ...content, name: content.name.trim(), updatedAt: now };
+  }
+
+  /**
+   * Publica para o aluno. Devolve `false` quando já estava ativa (idempotente). `today` é a data
+   * local do aluno, usada como início quando a ficha não tem data de início.
+   */
+  activate(now: Date, today: LocalDate): boolean {
+    if (this.props.status === 'ACTIVE') return false;
+    if (this.props.status === 'ARCHIVED') {
+      throw new InvalidMesocycleTransitionError('ARCHIVED', 'ACTIVE');
+    }
+    const issues = new Issues();
+    checkContent(this.props, issues);
+    checkReadyToActivate(this.props, issues);
+    issues.throwIfAny('A ficha ainda não pode ser ativada.');
+    this.props = {
+      ...this.props,
+      status: 'ACTIVE',
+      startsOn: this.props.startsOn ?? today,
+      activatedAt: now,
+      updatedAt: now,
+    };
+    return true;
+  }
+
+  /** Encerra uma ficha ativa. Devolve `false` quando já estava arquivada (idempotente). */
+  archive(now: Date): boolean {
+    if (this.props.status === 'ARCHIVED') return false;
+    if (this.props.status === 'DRAFT')
+      throw new InvalidMesocycleTransitionError('DRAFT', 'ARCHIVED');
+    this.props = { ...this.props, status: 'ARCHIVED', archivedAt: now, updatedAt: now };
+    return true;
+  }
+
+  /** Só rascunho pode ser excluído; o resto é histórico do aluno. */
+  assertDeletable(): void {
+    if (this.props.status !== 'DRAFT') {
+      throw new InvalidMesocycleTransitionError(this.props.status, 'DELETED');
+    }
+  }
+}
+
+/**
+ * O que ativar `target` faz: a ficha ativa atual do aluno (se houver outra) é arquivada no mesmo
+ * passo. Garante um ativo por aluno sem depender de quem chama lembrar a ordem.
+ */
+export function planActivation(
+  target: Mesocycle,
+  currentActive: Mesocycle | null,
+): { toArchive: Mesocycle | null } {
+  if (currentActive && currentActive.snapshot.studentId !== target.snapshot.studentId) {
+    throw new Error('A ficha ativa informada é de outro aluno.');
+  }
+  return { toArchive: currentActive && currentActive.id !== target.id ? currentActive : null };
 }

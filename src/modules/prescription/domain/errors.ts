@@ -1,0 +1,17 @@
+import { DomainError } from '../../../shared-kernel/errors/index.js';
+import type { MesocycleStatus } from './mesocycle.js';
+
+/** RN05: ficha ativa ou arquivada não muda; alterar é criar nova versão (clone) e ativar. */
+export class MesocycleNotEditableError extends DomainError {
+  constructor(status: MesocycleStatus) {
+    super('MESOCYCLE_NOT_EDITABLE', 'Só rascunhos podem ser editados.', [{ status }]);
+  }
+}
+
+export class InvalidMesocycleTransitionError extends DomainError {
+  constructor(from: MesocycleStatus, to: MesocycleStatus | 'DELETED') {
+    super('MESOCYCLE_INVALID_TRANSITION', `A ficha ${from} não pode ir para ${to}.`, [
+      { from, to },
+    ]);
+  }
+}
