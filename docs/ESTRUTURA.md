@@ -218,7 +218,7 @@ modules/execution/
 | --- | --- | --- | --- |
 | `api/` | Receber HTTP, validar com o schema Zod, chamar **um** caso de uso, montar o envelope de resposta. Sem regra de negócio | `application`, `shared-kernel` | `infrastructure`, Prisma |
 | `application/` | Orquestrar: abrir transação, carregar entidades pelas portas, chamar o domínio, salvar, publicar eventos | `domain`, portas, `shared-kernel`, interfaces públicas de outros módulos | `api`, Prisma, NestJS HTTP |
-| `domain/` | Regras de negócio e invariantes, funções puras sempre que possível | `shared-kernel/types`, outros arquivos do próprio `domain` | Qualquer outra camada, NestJS, Prisma, `new Date()` |
+| `domain/` | Regras de negócio e invariantes, funções puras sempre que possível | `shared-kernel/types`, as funções puras de calendário de `shared-kernel/time` (sem relógio), `shared-kernel/errors` e outros arquivos do próprio `domain` | Qualquer outra camada, NestJS, Prisma, `new Date()` |
 | `infrastructure/` | Implementar portas (repositório com Prisma, adaptadores) | `domain`, `application/ports`, `platform` | `api` |
 
 ### Fluxo de uma requisição (exemplo: `SESSION_FINISH`)
