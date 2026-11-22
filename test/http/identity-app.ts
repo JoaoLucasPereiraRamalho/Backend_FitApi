@@ -30,6 +30,8 @@ import {
 import { EXECUTED_SESSION_REPOSITORY } from '../../src/modules/execution/application/ports/executed-session.repository.js';
 import { SYNCED_MUTATION_REPOSITORY } from '../../src/modules/execution/application/ports/synced-mutation.repository.js';
 import { SESSION_HISTORY_REPOSITORY } from '../../src/modules/execution/application/ports/session-history.repository.js';
+import { InMemoryTimelineReader } from '../../src/modules/progress/__tests__/in-memory-timeline.js';
+import { TIMELINE_READER } from '../../src/modules/progress/application/ports/timeline.reader.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -135,6 +137,8 @@ export async function startIdentityApi(
     .useValue(syncedMutations)
     .overrideProvider(SESSION_HISTORY_REPOSITORY)
     .useValue(executedSessions)
+    .overrideProvider(TIMELINE_READER)
+    .useValue(new InMemoryTimelineReader(executedSessions, mesocycles))
     .overrideProvider(NotificationsRepository)
     .useValue(notifications.repository)
     .overrideProvider(OutboxWriter)

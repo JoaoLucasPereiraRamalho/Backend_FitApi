@@ -952,7 +952,7 @@ Filtros: `studentId` (opcional), `cursor`. Paginação de 20 itens, mais recente
 }
 ```
 
-`highRpe` é `true` para RPE 9 ou 10 (destaque de atenção).
+`highRpe` é `true` para RPE 9 ou 10 (destaque de atenção). Só treinador (`403` para aluno); `studentId` de aluno sem vínculo ativo com ele é `404`, e sem `studentId` o feed junta só os alunos com vínculo ativo. Cada item traz também `localDate`, o dia local do aluno em que a sessão começou. `limit` vai de 1 a 100 (padrão 20). O aluno vê o próprio histórico em `GET /me/sessions` (seção 6). Nesta versão a timeline só tem sessões finalizadas; medidas, mudanças de ficha e marcos ficam para quando houver tela que os use.
 
 ### `GET /sessions/{sessionId}/audit`
 

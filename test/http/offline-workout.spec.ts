@@ -192,6 +192,22 @@ describe('treino offline de ponta a ponta (HTTP)', () => {
         ],
       }),
     ]);
+    const timeline = await http()
+      .get(`/v1/sessions/timeline?studentId=${studentId}`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    expect(timeline.body.data).toEqual([
+      expect.objectContaining({
+        sessionId: SESSION,
+        student: { id: studentId, name: 'Ana Souza' },
+        workoutName: 'Treino A',
+        localDate: '2026-11-01',
+        rpe: 9,
+        highRpe: true,
+        hasNotes: true,
+      }),
+    ]);
+    await http().get('/v1/sessions/timeline').set(bearer(studentToken)).expect(403);
     expect(executedSessions.list()).toHaveLength(1);
     expect(outbox.filter((event) => event.type === 'SessionFinished')).toEqual([
       expect.objectContaining({ payload: expect.objectContaining({ sessionId: SESSION }) }),
