@@ -21,3 +21,14 @@ export interface WeekClosedPayload {
   /** Sequência que acabou de ser perdida (0 quando a semana foi concluída ou não havia sequência). */
   brokenStreak: number;
 }
+
+/** Sequência ativa em risco nesta semana (no máximo um aviso por dia). */
+export const STREAK_AT_RISK = 'StreakAtRisk';
+
+export interface StreakAtRiskPayload {
+  [key: string]: string | number;
+  studentId: string;
+  weekStart: string;
+  currentStreak: number;
+  missingDays: number;
+}

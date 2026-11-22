@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { z } from 'zod';
 import {
   BADGE_UNLOCKED,
+  STREAK_AT_RISK,
   WEEK_CLOSED,
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
@@ -81,6 +82,29 @@ export function streakBrokenNotice(notifier: Notifier): OutboxHandler {
   };
 }
 
+const streakAtRiskEvent = z.object({ studentId: z.uuid(), missingDays: z.number().int() });
+
+/** StreakAtRisk → lembrete de treinar hoje (no app; push na Sprint 8). */
+export function streakAtRiskNotice(notifier: Notifier): OutboxHandler {
+  return {
+    eventType: STREAK_AT_RISK,
+    async handle(event) {
+      const payload = streakAtRiskEvent.parse(event.payload);
+      await notifier.notify({
+        userId: payload.studentId,
+        type: 'STREAK_AT_RISK',
+        title: 'Sua sequência está em risco',
+        body:
+          payload.missingDays === 1
+            ? 'Falta 1 treino para fechar a semana. Treine hoje para manter a sequência.'
+            : `Faltam ${payload.missingDays} treinos para fechar a semana. Treine hoje para manter a sequência.`,
+        target: { screen: 'ACHIEVEMENTS', params: {} },
+        sourceEventId: event.id,
+      });
+    },
+  };
+}
+
 /**
  * Quem consome cada evento de domínio (ESTRUTURA.md, "Eventos entre módulos"). Fica na
  * composição porque liga módulos que não se importam: prescription publica, notifications avisa;
@@ -98,6 +122,7 @@ export function streakBrokenNotice(notifier: Notifier): OutboxHandler {
         recalculateOnSessionCorrected(jobs),
         badgeUnlockedNotice(notifier),
         streakBrokenNotice(notifier),
+        streakAtRiskNotice(notifier),
       ],
     },
     OutboxDispatcher,

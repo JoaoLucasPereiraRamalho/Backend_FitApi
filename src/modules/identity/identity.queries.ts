@@ -55,13 +55,21 @@ export interface GamificationSettings {
   validDayMinCompletedSetsPercent: number;
   validDayMinDurationMinutes: number;
   lateSyncWindowDays: number;
+  streakAtRiskHour: number;
+  quietHoursStartHour: number;
+  quietHoursEndHour: number;
 }
+
+const hour = z.number().int().min(0).max(23);
 
 const gamificationSettingsSchema = z.object({
   weeklyGoalDays: z.number().int().min(1).max(7),
   validDayMinCompletedSetsPercent: z.number().int().min(0).max(100),
   validDayMinDurationMinutes: z.number().int().nonnegative(),
   lateSyncWindowDays: z.number().int().nonnegative(),
+  streakAtRiskHour: hour,
+  quietHoursStartHour: hour,
+  quietHoursEndHour: hour,
 });
 
 /** Quem fez algo, para exibição (auditoria, autor da versão). */

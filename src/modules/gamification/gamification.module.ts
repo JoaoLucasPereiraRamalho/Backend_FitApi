@@ -10,6 +10,8 @@ import { ExecutionSessionFacts } from './infrastructure/execution-session-facts.
 import { PrismaGamificationRepository } from './infrastructure/prisma-gamification.repository.js';
 import { BackfillGamificationUseCase } from './application/backfill-gamification.use-case.js';
 import { CloseWeeksUseCase } from './application/close-weeks.use-case.js';
+import { DetectStreaksAtRiskUseCase } from './application/detect-streaks-at-risk.use-case.js';
+import { StreakAtRiskJob } from './streak-at-risk.job.js';
 import { WeeklyCloseJob } from './weekly-close.job.js';
 import { GamificationBackfillJob } from './gamification-backfill.job.js';
 import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
@@ -28,11 +30,14 @@ import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
     GamificationBackfillJob,
     CloseWeeksUseCase,
     WeeklyCloseJob,
+    DetectStreaksAtRiskUseCase,
+    StreakAtRiskJob,
   ],
   exports: [
     GamificationRecalculateJob,
     GamificationBackfillJob,
     WeeklyCloseJob,
+    StreakAtRiskJob,
     GamificationSessionHook,
   ],
 })

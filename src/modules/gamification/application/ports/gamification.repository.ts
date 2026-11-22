@@ -53,6 +53,12 @@ export interface GamificationRepository {
     after: string | null,
     limit: number,
   ): Promise<{ studentId: string; closedThrough: LocalDate | null }[]>;
+  /** Alunos com sequência ativa, em ordem de id, depois de `after`. */
+  statesWithStreak(
+    tx: TransactionContext,
+    after: string | null,
+    limit: number,
+  ): Promise<{ studentId: string; streakAtRiskNotifiedOn: LocalDate | null }[]>;
   stateOf(tx: TransactionContext, studentId: string): Promise<GamificationState | null>;
   saveState(tx: TransactionContext, studentId: string, state: GamificationState): Promise<void>;
   weeksOf(tx: TransactionContext, studentId: string): Promise<StoredWeek[]>;

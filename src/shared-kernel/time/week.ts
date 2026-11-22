@@ -124,6 +124,11 @@ export function weekBoundsFromStart(weekStart: LocalDate, timezone: string): Wee
   };
 }
 
+/** Hora local (0 a 23) de um instante no fuso. */
+export function localHourOf(instant: Date, timezone: string): number {
+  return DateTime.fromJSDate(instant, { zone: zone(timezone) }).hour;
+}
+
 /** Dias que faltam na semana contando hoje (usado em streakAtRisk). Domingo = 1. */
 export function remainingDaysInWeek(today: LocalDate): number {
   return 8 - calendarDate(today).weekday;

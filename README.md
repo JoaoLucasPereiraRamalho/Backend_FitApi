@@ -66,11 +66,12 @@ Anamnese (saúde, estilo de vida e histórico de treino) é cifrada antes de gra
 
 O worker (`pnpm dev:worker`) sobe o pg-boss, que guarda as filas no schema `pgboss` do mesmo PostgreSQL e o cria na primeira subida. Cada job periódico agenda pelo cron (UTC) e precisa ser idempotente, porque a entrega é pelo menos uma vez.
 
-| Job               | Quando                  | O que faz                                                                                                  |
-| ----------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `files-cleanup`   | A cada hora             | Remove do armazenamento e do banco os envios não confirmados após 24 h                                     |
-| `outbox-dispatch` | A cada minuto           | Entrega os eventos de domínio do outbox aos consumidores (ex.: ficha ativada → notificação "novo treino")  |
-| `weekly-close`    | A cada hora (aos 5 min) | Fecha a semana de quem já passou de domingo para segunda no próprio fuso e registra o marco (`WeekClosed`) |
+| Job               | Quando                  | O que faz                                                                                                                                           |
+| ----------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `files-cleanup`   | A cada hora             | Remove do armazenamento e do banco os envios não confirmados após 24 h                                                                              |
+| `outbox-dispatch` | A cada minuto           | Entrega os eventos de domínio do outbox aos consumidores (ex.: ficha ativada → notificação "novo treino")                                           |
+| `weekly-close`    | A cada hora (aos 5 min) | Fecha a semana de quem já passou de domingo para segunda no próprio fuso e registra o marco (`WeekClosed`)                                          |
+| `streak-at-risk`  | A cada hora             | A partir das 18 h locais (fora do horário silencioso), avisa quem tem sequência ativa e está na última chance da semana; no máximo um aviso por dia |
 
 Filas sob demanda (chegam por evento ou comando, não pelo cron). Por chave, no máximo um job esperando e um rodando; falha tenta de novo com espera crescente e, esgotadas as tentativas, o job vai para a fila `<nome>-failed`.
 

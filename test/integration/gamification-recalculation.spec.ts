@@ -121,6 +121,9 @@ describe('recálculo da gamificação (PostgreSQL)', () => {
           validDayMinCompletedSetsPercent: 50,
           validDayMinDurationMinutes: 15,
           lateSyncWindowDays: 7,
+          streakAtRiskHour: 18,
+          quietHoursStartHour: 22,
+          quietHoursEndHour: 8,
         }),
       getStudentCards: (studentIds: string[]) =>
         Promise.resolve(new Map(studentIds.map((id) => [id, { id, timezone: TIMEZONE }]))),

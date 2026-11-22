@@ -148,6 +148,25 @@ export class PrismaGamificationRepository implements GamificationRepository {
     }));
   }
 
+  async statesWithStreak(
+    tx: TransactionContext,
+    after: string | null,
+    limit: number,
+  ): Promise<{ studentId: string; streakAtRiskNotifiedOn: LocalDate | null }[]> {
+    const rows = await tx.gamificationState.findMany({
+      where: { currentStreak: { gt: 0 }, ...(after && { studentId: { gt: after } }) },
+      select: { studentId: true, streakAtRiskNotifiedOn: true },
+      orderBy: { studentId: 'asc' },
+      take: limit,
+    });
+    return rows.map((row) => ({
+      studentId: row.studentId,
+      streakAtRiskNotifiedOn: row.streakAtRiskNotifiedOn
+        ? toLocalDate(row.streakAtRiskNotifiedOn)
+        : null,
+    }));
+  }
+
   async stateOf(tx: TransactionContext, studentId: string): Promise<GamificationState | null> {
     const row = await tx.gamificationState.findUnique({ where: { studentId } });
     if (!row) return null;

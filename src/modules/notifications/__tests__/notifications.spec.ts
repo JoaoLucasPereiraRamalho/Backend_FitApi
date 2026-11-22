@@ -6,6 +6,7 @@ import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import {
   badgeUnlockedNotice,
   newWorkoutNotice,
+  streakAtRiskNotice,
   streakBrokenNotice,
 } from '../../../event-handlers.module.js';
 import { NotificationsService } from '../notifications.service.js';
@@ -144,6 +145,21 @@ describe('notificação de novo treino', () => {
     expect(db.rows[0]).toMatchObject({
       type: 'STREAK_BROKEN',
       body: 'Você chegou a 4 semana(s) seguidas. Que tal começar outra hoje?',
+    });
+  });
+
+  it('StreakAtRisk vira lembrete de treinar hoje', async () => {
+    const { db, notifier } = setup();
+    await streakAtRiskNotice(notifier).handle({
+      id: '00000000-0000-7000-c000-0000000000d1',
+      type: 'StreakAtRisk',
+      payload: { studentId: STUDENT, weekStart: '2026-11-16', currentStreak: 3, missingDays: 1 },
+      occurredAt: NOW,
+    });
+    expect(db.rows[0]).toMatchObject({
+      type: 'STREAK_AT_RISK',
+      title: 'Sua sequência está em risco',
+      body: 'Falta 1 treino para fechar a semana. Treine hoje para manter a sequência.',
     });
   });
 

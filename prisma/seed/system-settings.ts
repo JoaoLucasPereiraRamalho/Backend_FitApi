@@ -8,6 +8,11 @@ export const SYSTEM_SETTINGS_SEED = {
   validDayMinCompletedSetsPercent: 50,
   validDayMinDurationMinutes: 15,
   lateSyncWindowDays: 7,
+  // Aviso de sequência em risco (no máximo um por dia), a partir desta hora local e fora do
+  // horário silencioso padrão; a preferência de cada aluno chega com as notificações (FT-52).
+  streakAtRiskHour: 18,
+  quietHoursStartHour: 22,
+  quietHoursEndHour: 8,
   sessionEditWindowHours: 24,
   inviteExpiresInDays: 7,
   // Status do aluno (ERS): ACTIVE treinou nos últimos 3 dias, ALERT de 4 a 6 dias ou RPE alto

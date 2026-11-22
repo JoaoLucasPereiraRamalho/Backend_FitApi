@@ -6,6 +6,7 @@ import {
   InvalidTimezoneError,
   isValidTimezone,
   localDateOf,
+  localHourOf,
   parseLocalDate,
   remainingDaysInWeek,
   weekBoundsFromStart,
@@ -141,5 +142,13 @@ describe('validação', () => {
     expect(() => parseLocalDate('12/11/2026')).toThrow(InvalidLocalDateError);
     expect(() => parseLocalDate('2026-02-30')).toThrow(InvalidLocalDateError);
     expect(() => weekBoundsFromStart(d('2026-13-01'), SP)).toThrow(InvalidLocalDateError);
+  });
+});
+
+describe('localHourOf', () => {
+  it('dá a hora local no fuso, inclusive na troca de horário de verão', () => {
+    expect(localHourOf(new Date('2026-11-22T21:30:00Z'), 'America/Sao_Paulo')).toBe(18);
+    expect(localHourOf(new Date('2026-11-22T21:30:00Z'), 'Europe/Lisbon')).toBe(21);
+    expect(localHourOf(new Date('2026-03-29T01:30:00Z'), 'Europe/Lisbon')).toBe(2);
   });
 });

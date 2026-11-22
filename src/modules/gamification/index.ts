@@ -10,8 +10,11 @@ export {
 } from './infrastructure/recalculation-requests.js';
 export {
   BADGE_UNLOCKED,
+  STREAK_AT_RISK,
   WEEK_CLOSED,
   type BadgeUnlockedPayload,
+  type StreakAtRiskPayload,
   type WeekClosedPayload,
 } from './domain/events.js';
+export { StreakAtRiskJob } from './streak-at-risk.job.js';
 export { WeeklyCloseJob } from './weekly-close.job.js';

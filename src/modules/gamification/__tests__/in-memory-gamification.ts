@@ -84,6 +84,23 @@ export class InMemoryGamification implements GamificationRepository {
     );
   }
 
+  statesWithStreak(
+    _tx: TransactionContext,
+    after: string | null,
+    limit: number,
+  ): Promise<{ studentId: string; streakAtRiskNotifiedOn: LocalDate | null }[]> {
+    return Promise.resolve(
+      [...this.states.entries()]
+        .filter(([id, state]) => state.currentStreak > 0 && (after === null || id > after))
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(0, limit)
+        .map(([studentId, state]) => ({
+          studentId,
+          streakAtRiskNotifiedOn: state.streakAtRiskNotifiedOn,
+        })),
+    );
+  }
+
   stateOf(_tx: TransactionContext, studentId: string): Promise<GamificationState | null> {
     const state = this.states.get(studentId);
     return Promise.resolve(state ? structuredClone(state) : null);
@@ -214,6 +231,9 @@ export const SETTINGS: GamificationSettings = {
   validDayMinCompletedSetsPercent: 50,
   validDayMinDurationMinutes: 15,
   lateSyncWindowDays: 7,
+  streakAtRiskHour: 18,
+  quietHoursStartHour: 22,
+  quietHoursEndHour: 8,
 };
 
 export const STUDENT = '00000000-0000-7000-8000-000000000003';

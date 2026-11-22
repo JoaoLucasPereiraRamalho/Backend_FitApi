@@ -5,6 +5,7 @@ export {
   InvalidTimezoneError,
   isValidTimezone,
   localDateOf,
+  localHourOf,
   parseLocalDate,
   remainingDaysInWeek,
   weekBoundsFromStart,
