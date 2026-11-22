@@ -2,6 +2,8 @@ import { FixedClock } from '../../../platform/clock-and-ids/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import type { IdentityQueries, StudentCard } from '../../identity/index.js';
 import type { LinkingQueries } from '../../linking/index.js';
+import type { WorkoutActivityQuery } from '../../execution/index.js';
+import { StudentRoster } from '../student-roster.js';
 import { StudentsListService } from '../students-list.service.js';
 
 const trainer: AuthenticatedUser = {
@@ -59,12 +61,36 @@ function setup() {
     getStudentCards: (ids: string[]) =>
       Promise.resolve(new Map(cards.filter((c) => ids.includes(c.id)).map((c) => [c.id, c]))),
     getStudentStatusSettings: () =>
-      Promise.resolve({ studentInactiveAfterDays: 7, endedLinksVisibleDays: 90 }),
+      Promise.resolve({
+        studentActiveMaxDays: 3,
+        studentInactiveAfterDays: 7,
+        highRpeAlertDays: 7,
+        endedLinksVisibleDays: 90,
+      }),
   } as unknown as IdentityQueries;
+  const clock = new FixedClock(new Date('2026-11-21T12:00:00Z'));
+  // Último treino (e RPE alto) de cada aluno, como a execução devolve.
+  const activity = {
+    activityOf: () =>
+      Promise.resolve(
+        new Map([
+          [id(1), { lastWorkoutAt: new Date('2026-11-20T22:00:00Z'), lastHighRpeAt: null }],
+          [id(3), { lastWorkoutAt: new Date('2026-11-16T12:00:00Z'), lastHighRpeAt: null }],
+          [
+            id(4),
+            {
+              lastWorkoutAt: new Date('2026-11-19T12:00:00Z'),
+              lastHighRpeAt: new Date('2026-11-19T12:00:00Z'),
+            },
+          ],
+        ]),
+      ),
+  } as unknown as WorkoutActivityQuery;
   return new StudentsListService(
     linking,
     identity,
-    new FixedClock(new Date('2026-11-21T12:00:00Z')),
+    new StudentRoster(linking, identity, activity, clock),
+    clock,
   );
 }
 
@@ -107,19 +133,31 @@ describe('StudentsListService', () => {
     ]);
   });
 
-  it('status provisório: sem acesso há mais de 7 dias fica INACTIVE', async () => {
+  it('status pela regra única: último treino e RPE alto recente', async () => {
     const service = setup();
     const all = (await service.list(trainer, { limit: 20, sort: 'name' })).data;
 
-    expect(Object.fromEntries(all.map((item) => [item.name, item.status]))).toEqual({
-      'Álvaro Souza': 'INACTIVE',
-      'Bruna Lima': 'ACTIVE',
-      'Carlos Eduardo': 'ACTIVE',
-      'João Pedro': 'ACTIVE',
-    });
     expect(
-      names((await service.list(trainer, { limit: 20, sort: 'name', status: 'ACTIVE' })).data),
-    ).toEqual(['Bruna Lima', 'Carlos Eduardo', 'João Pedro']);
+      Object.fromEntries(all.map((item) => [item.name, [item.status, item.statusReason]])),
+    ).toEqual({
+      // Nunca treinou desde o vínculo de agosto.
+      'Álvaro Souza': ['INACTIVE', 'NO_WORKOUT_7_DAYS'],
+      'Bruna Lima': ['ACTIVE', null],
+      'Carlos Eduardo': ['ALERT', 'NO_WORKOUT_4_6_DAYS'],
+      'João Pedro': ['ALERT', 'HIGH_RPE'],
+    });
+    expect(all.find((item) => item.name === 'Bruna Lima')?.lastWorkoutAt).toBe(
+      '2026-11-20T22:00:00.000Z',
+    );
+    expect(
+      names((await service.list(trainer, { limit: 20, sort: 'name', status: 'ALERT' })).data),
+    ).toEqual(['Carlos Eduardo', 'João Pedro']);
+    expect(names((await service.list(trainer, { limit: 20, sort: 'status' })).data)).toEqual([
+      'Carlos Eduardo',
+      'João Pedro',
+      'Álvaro Souza',
+      'Bruna Lima',
+    ]);
   });
 
   it('inativos incluem o vínculo encerrado recente, marcado como ENDED', async () => {

@@ -49,7 +49,11 @@ export const studentOverviewResponse = z.object({
   heightCm: z.number().int().nullable(),
   goal: z.string().nullable(),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).nullable(),
-  status: z.enum(['ACTIVE', 'INACTIVE']).meta({ description: 'Provisório até a Sprint 6' }),
+  status: z.enum(['ACTIVE', 'ALERT', 'INACTIVE']).meta({ description: 'Calculado no servidor' }),
+  statusReason: z
+    .enum(['HIGH_RPE', 'NO_WORKOUT_4_6_DAYS', 'NO_WORKOUT_7_DAYS', 'LINK_ENDED'])
+    .nullable(),
+  lastWorkoutAt: timestamp.nullable(),
   lastAccessAt: timestamp.nullable(),
   link: z.object({ since: z.iso.date() }),
   latestMeasurement: z.object({ weightKg: z.number(), measuredAt: timestamp }).nullable(),
@@ -67,7 +71,11 @@ export const studentListItemResponse = z.object({
   name: z.string(),
   avatarUrl: z.url().nullable(),
   goal: z.string().nullable(),
-  status: z.enum(['ACTIVE', 'INACTIVE']).meta({ description: 'Provisório até a Sprint 6' }),
+  status: z.enum(['ACTIVE', 'ALERT', 'INACTIVE']).meta({ description: 'Calculado no servidor' }),
+  statusReason: z
+    .enum(['HIGH_RPE', 'NO_WORKOUT_4_6_DAYS', 'NO_WORKOUT_7_DAYS', 'LINK_ENDED'])
+    .nullable(),
+  lastWorkoutAt: timestamp.nullable(),
   lastAccessAt: timestamp.nullable(),
   linkedSince: timestamp,
   linkStatus: z.enum(['ACTIVE', 'ENDED']).meta({ description: 'ENDED só no filtro de inativos' }),

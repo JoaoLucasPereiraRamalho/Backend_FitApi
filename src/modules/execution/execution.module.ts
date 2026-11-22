@@ -20,6 +20,7 @@ import { SessionAccess } from './application/session-access.js';
 import { SessionHistoryQuery } from './application/session-history.query.js';
 import { SessionPlans } from './application/session-plans.js';
 import { SyncPullQuery } from './application/sync-pull.query.js';
+import { WorkoutActivityQuery } from './application/workout-activity.query.js';
 import { SkipExerciseUseCase } from './application/skip-exercise.use-case.js';
 import { StartSessionUseCase } from './application/start-session.use-case.js';
 import { SwapExerciseUseCase } from './application/swap-exercise.use-case.js';
@@ -58,9 +59,10 @@ const HANDLERS = [
     GetTodayWorkoutQuery,
     SessionHistoryQuery,
     SyncPullQuery,
+    WorkoutActivityQuery,
     AutoCloseSessionsUseCase,
     SessionAutoCloseJob,
   ],
-  exports: [SessionAutoCloseJob],
+  exports: [SessionAutoCloseJob, WorkoutActivityQuery],
 })
 export class ExecutionModule {}

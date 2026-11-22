@@ -1,6 +1,6 @@
 import { FixedClock } from '../../../platform/clock-and-ids/index.js';
 import type { PrescribedSessionQuery } from '../../prescription/index.js';
-import type { StudentRoster } from '../../students/index.js';
+import { studentStatus, type StudentRoster } from '../../students/index.js';
 import { GetDashboardQuery } from '../application/get-dashboard.query.js';
 import type { RecentSessionRow } from '../application/ports/dashboard.reader.js';
 import type { TimelineReader } from '../application/ports/timeline.reader.js';
@@ -68,6 +68,33 @@ function setup() {
   const roster = {
     activeStudentsOf: () => Promise.resolve(students),
     trainerTimezone: () => Promise.resolve('America/Sao_Paulo'),
+    // A regra real de status, com o último treino de cada aluno do cenário.
+    statusesOf: (list: typeof students) =>
+      Promise.resolve(
+        new Map(
+          list.map((s) => {
+            const last = sessions
+              .filter((x) => x.studentId === s.id)
+              .map((x) => x.finishedAt)
+              .sort((a, b) => b.getTime() - a.getTime())[0];
+            return [
+              s.id,
+              {
+                ...studentStatus({
+                  linkActive: true,
+                  linkedSince: s.linkedSince,
+                  lastWorkoutAt: last ?? null,
+                  lastHighRpeAt: null,
+                  now: NOW,
+                  timezone: s.timezone,
+                  rules: { activeMaxDays: 3, inactiveAfterDays: 7, highRpeAlertDays: 7 },
+                }),
+                lastWorkoutAt: last ?? null,
+              },
+            ];
+          }),
+        ),
+      ),
   } as unknown as StudentRoster;
   const prescriptions = {
     activeMesocyclesOf: () =>
@@ -120,7 +147,8 @@ describe('painel do treinador', () => {
     const { alerts } = await setup().execute('t1');
     expect(alerts).toEqual([
       expect.objectContaining({ type: 'HIGH_RPE', student: { id: ANA, name: 'Ana' }, rpe: 9 }),
-      { type: 'INACTIVE_4_DAYS', student: { id: BRUNO, name: 'Bruno' }, daysSinceLastWorkout: 8 },
+      // Bruno treinou em 12/11: 9 dias de calendário no fuso dele.
+      { type: 'INACTIVE_4_DAYS', student: { id: BRUNO, name: 'Bruno' }, daysSinceLastWorkout: 9 },
       { type: 'NO_MESOCYCLE_NEXT_WEEK', student: { id: BRUNO, name: 'Bruno' } },
       { type: 'NO_MESOCYCLE_NEXT_WEEK', student: { id: DANI, name: 'Dani' } },
     ]);

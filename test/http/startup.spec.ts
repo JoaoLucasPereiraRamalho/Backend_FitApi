@@ -1,6 +1,8 @@
 // ConfigModule.forRoot valida o ambiente quando o módulo raiz é carregado, então um
-// processo sem DATABASE_URL não chega a criar a aplicação.
-describe('subida do processo sem configuração válida', () => {
+// processo sem DATABASE_URL não chega a criar a aplicação. Cada teste reimporta o grafo inteiro
+// de módulos (vi.resetModules), que cresce a cada sprint: o limite padrão de 5 s não basta com a
+// suíte toda rodando em paralelo.
+describe('subida do processo sem configuração válida', { timeout: 30_000 }, () => {
   const original = process.env.DATABASE_URL;
 
   beforeEach(() => {

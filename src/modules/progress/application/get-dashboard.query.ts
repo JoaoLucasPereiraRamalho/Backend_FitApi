@@ -10,7 +10,6 @@ import { TIMELINE_READER, type TimelineReader } from './ports/timeline.reader.js
 const DAY_MS = 86_400_000;
 /** Janelas do painel (docs/API.md, seção 7). */
 export const DASHBOARD_WINDOWS = {
-  inactiveDays: 4,
   highRpeDays: 7,
   expiringWithinDays: 7,
   agendaDays: 14,
@@ -72,9 +71,9 @@ export class GetDashboardQuery {
     const ids = students.map((s) => s.id);
     const ref = (s: RosterStudent): StudentRef => ({ id: s.id, name: s.name });
     const byId = new Map(students.map((s) => [s.id, s]));
-    const [active, last, recent, latest] = await Promise.all([
+    const [active, statuses, recent, latest] = await Promise.all([
       this.prescriptions.activeMesocyclesOf(ids),
-      this.reader.lastWorkouts(ids),
+      this.roster.statusesOf(students),
       this.reader.recentSessions(ids, new Date(now.getTime() - 14 * DAY_MS)),
       this.timeline.timeline(ids, null, DASHBOARD_WINDOWS.recentActivities),
     ]);
@@ -121,12 +120,15 @@ export class GetDashboardQuery {
             ]
           : [];
       });
+    // Mesma regra do status da carteira (student-status.ts): alerta por dias sem treinar.
     const inactive = students
-      .map((s) => {
-        const since = last.get(s.id) ?? s.linkedSince;
-        return { s, days: Math.floor((now.getTime() - since.getTime()) / DAY_MS) };
+      .flatMap((s) => {
+        const status = statuses.get(s.id);
+        return status &&
+          (status.reason === 'NO_WORKOUT_4_6_DAYS' || status.reason === 'NO_WORKOUT_7_DAYS')
+          ? [{ s, days: status.daysWithoutWorkout }]
+          : [];
       })
-      .filter((x) => x.days >= DASHBOARD_WINDOWS.inactiveDays)
       .sort((a, b) => b.days - a.days)
       .map((x): DashboardAlert => ({
         type: 'INACTIVE_4_DAYS',

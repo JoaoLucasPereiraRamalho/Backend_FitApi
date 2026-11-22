@@ -6,6 +6,8 @@ import type {
   SessionChange,
   SessionChangesRepository,
   SessionHistoryRepository,
+  WorkoutActivity,
+  WorkoutActivityRepository,
 } from '../application/ports/session-history.repository.js';
 import type {
   MutationKey,
@@ -16,7 +18,11 @@ import { ExecutedSession, type ExecutedSessionProps } from '../domain/executed-s
 
 /** Sessões executadas em memória, com cópias (o teste não compartilha referência com o fake). */
 export class InMemoryExecutedSessions
-  implements ExecutedSessionRepository, SessionHistoryRepository, SessionChangesRepository
+  implements
+    ExecutedSessionRepository,
+    SessionHistoryRepository,
+    SessionChangesRepository,
+    WorkoutActivityRepository
 {
   rows = new Map<string, ExecutedSessionProps>();
 
@@ -103,6 +109,31 @@ export class InMemoryExecutedSessions
   latestChange(_tx: TransactionContext, studentId: string, until: Date) {
     const last = this.byChange(studentId, until).at(-1);
     return Promise.resolve(last ? { updatedAt: last.updatedAt, id: last.id } : null);
+  }
+
+  activityOf(
+    _tx: TransactionContext,
+    studentIds: string[],
+    highRpe: { minRpe: number; since: Date },
+  ): Promise<Map<string, WorkoutActivity>> {
+    const result = new Map<string, WorkoutActivity>();
+    for (const studentId of studentIds) {
+      const done = this.finished(studentId).filter((r) => r.finishedAt);
+      if (done.length === 0) continue;
+      const max = (rows: ExecutedSessionProps[]) =>
+        rows.length === 0
+          ? null
+          : new Date(Math.max(...rows.map((r) => r.finishedAt?.getTime() ?? 0)));
+      result.set(studentId, {
+        lastWorkoutAt: max(done),
+        lastHighRpeAt: max(
+          done.filter(
+            (r) => (r.rpe ?? 0) >= highRpe.minRpe && (r.finishedAt ?? new Date(0)) >= highRpe.since,
+          ),
+        ),
+      });
+    }
+    return Promise.resolve(result);
   }
 
   list(): ExecutedSessionProps[] {

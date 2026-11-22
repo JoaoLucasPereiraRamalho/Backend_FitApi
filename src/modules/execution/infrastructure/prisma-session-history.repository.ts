@@ -6,6 +6,8 @@ import type {
   SessionChange,
   SessionChangesRepository,
   SessionHistoryRepository,
+  WorkoutActivity,
+  WorkoutActivityRepository,
 } from '../application/ports/session-history.repository.js';
 import type { ExecutedSession } from '../domain/executed-session.js';
 import { executedSessionTree, toDomain } from './mappers/executed-session.mapper.js';
@@ -19,7 +21,7 @@ const finished = (studentId: string) => ({
 
 @Injectable()
 export class PrismaSessionHistoryRepository
-  implements SessionHistoryRepository, SessionChangesRepository
+  implements SessionHistoryRepository, SessionChangesRepository, WorkoutActivityRepository
 {
   async listFinished(
     tx: TransactionContext,
@@ -158,5 +160,28 @@ export class PrismaSessionHistoryRepository
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
     });
     return row;
+  }
+
+  async activityOf(
+    tx: TransactionContext,
+    studentIds: string[],
+    highRpe: { minRpe: number; since: Date },
+  ): Promise<Map<string, WorkoutActivity>> {
+    if (studentIds.length === 0) return new Map();
+    const rows = await tx.$queryRaw<
+      { student_id: string; last_workout_at: Date | null; last_high_rpe_at: Date | null }[]
+    >`
+      SELECT student_id, MAX(finished_at) AS last_workout_at,
+        MAX(finished_at) FILTER (WHERE rpe >= ${highRpe.minRpe} AND finished_at >= ${highRpe.since})
+          AS last_high_rpe_at
+      FROM executed_sessions
+      WHERE student_id = ANY(${studentIds}::uuid[]) AND status = 'FINISHED' AND deleted_at IS NULL
+      GROUP BY student_id`;
+    return new Map(
+      rows.map((row) => [
+        row.student_id,
+        { lastWorkoutAt: row.last_workout_at, lastHighRpeAt: row.last_high_rpe_at },
+      ]),
+    );
   }
 }

@@ -19,16 +19,6 @@ export class InMemoryDashboardReader implements DashboardReader {
       }));
   }
 
-  lastWorkouts(studentIds: string[]): Promise<Map<string, Date>> {
-    const last = new Map<string, Date>();
-    for (const row of this.rows()) {
-      if (!studentIds.includes(row.studentId)) continue;
-      const previous = last.get(row.studentId);
-      if (!previous || row.finishedAt > previous) last.set(row.studentId, row.finishedAt);
-    }
-    return Promise.resolve(last);
-  }
-
   recentSessions(studentIds: string[], since: Date): Promise<RecentSessionRow[]> {
     return Promise.resolve(
       this.rows()

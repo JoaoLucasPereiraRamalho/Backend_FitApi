@@ -9,7 +9,9 @@ import { protectContent } from '../anamnesis-storage.js';
 import { HealthDataAudit } from '../health-data-audit.js';
 import { anamnesisContentSchema } from '../schemas/anamnesis.schema.js';
 import { ageOn } from '../student-age.js';
+import type { WorkoutActivityQuery } from '../../execution/index.js';
 import { StudentOverviewService } from '../student-overview.service.js';
+import { StudentRoster } from '../student-roster.js';
 import { TrainerNotesService } from '../trainer-notes.service.js';
 import { InMemoryStudents } from './in-memory-students.js';
 
@@ -61,8 +63,16 @@ function setup() {
     getStudentCards: (requested: string[]) =>
       Promise.resolve(new Map(requested.includes(STUDENT) ? [[STUDENT, card]] : [])),
     getStudentStatusSettings: () =>
-      Promise.resolve({ studentInactiveAfterDays: 7, endedLinksVisibleDays: 90 }),
+      Promise.resolve({
+        studentActiveMaxDays: 3,
+        studentInactiveAfterDays: 7,
+        highRpeAlertDays: 7,
+        endedLinksVisibleDays: 90,
+      }),
   } as unknown as IdentityQueries;
+  const activity = {
+    activityOf: () => Promise.resolve(new Map()),
+  } as unknown as WorkoutActivityQuery;
   const overview = new StudentOverviewService(
     uow,
     identity,
@@ -70,6 +80,7 @@ function setup() {
     db.anamnesisRepository,
     db.bodyMeasurementsRepository,
     new HealthDataAudit(db.healthDataAccessRepository, new FixedClock(NOW), ids('9000')),
+    new StudentRoster(linking, identity, activity, new FixedClock(NOW)),
     cipher,
     new FixedClock(NOW),
   );
@@ -91,7 +102,10 @@ describe('resumo do aluno', () => {
       name: 'Carlos Eduardo',
       age: 27,
       heightCm: 178,
-      status: 'ACTIVE',
+      // Vinculado em agosto e sem nenhum treino registrado.
+      status: 'INACTIVE',
+      statusReason: 'NO_WORKOUT_7_DAYS',
+      lastWorkoutAt: null,
       link: { since: '2026-08-03' },
       latestMeasurement: null,
       anamnesisSummary: { hasAnamnesis: false, painAlerts: [] },

@@ -11,15 +11,18 @@ import {
 import { IdentityQueries } from '../identity/index.js';
 import { LinkingQueries } from '../linking/index.js';
 import type { ListStudentsQuery } from './schemas/students-list.schema.js';
-import { provisionalStudentStatus } from './student-status.js';
+import { StudentRoster } from './student-roster.js';
+import type { StudentStatus, StudentStatusReason } from './student-status.js';
 
 export interface StudentListItem {
   id: string;
   name: string;
   avatarUrl: string | null;
   goal: string | null;
-  /** Provisório nesta sprint (vínculo e último acesso); a regra por treino entra na Sprint 6. */
-  status: 'ACTIVE' | 'INACTIVE';
+  /** Regra única do status (student-status.ts), pelo último treino e RPE alto recente. */
+  status: StudentStatus;
+  statusReason: StudentStatusReason;
+  lastWorkoutAt: string | null;
   lastAccessAt: string | null;
   linkedSince: string;
   /** ENDED: vínculo encerrado recentemente; aparece só no filtro de inativos, sem perfil. */
@@ -28,7 +31,7 @@ export interface StudentListItem {
 }
 
 const cursorSchema = z.object({
-  sort: z.enum(['name', 'lastAccessAt']),
+  sort: z.enum(['name', 'lastAccessAt', 'lastWorkoutAt', 'status']),
   key: z.string(),
   id: z.uuid(),
 });
@@ -44,9 +47,14 @@ const normalize = (text: string) =>
  * Chave de ordenação comparável como texto: nome normalizado, ou último acesso do mais recente
  * para o mais antigo (quem nunca entrou fica no fim).
  */
+const STATUS_ORDER: Record<StudentStatus, string> = { ALERT: '0', INACTIVE: '1', ACTIVE: '2' };
+
 function sortKey(item: StudentListItem, sort: ListStudentsQuery['sort']): string {
   if (sort === 'name') return normalize(item.name);
-  const time = item.lastAccessAt ? Date.parse(item.lastAccessAt) : 0;
+  // Alertas primeiro, depois inativos e ativos; dentro de cada um, por nome.
+  if (sort === 'status') return `${STATUS_ORDER[item.status]}${normalize(item.name)}`;
+  const instant = sort === 'lastWorkoutAt' ? item.lastWorkoutAt : item.lastAccessAt;
+  const time = instant ? Date.parse(instant) : 0;
   return String(9_999_999_999_999 - time).padStart(13, '0');
 }
 
@@ -61,6 +69,7 @@ export class StudentsListService {
   constructor(
     private readonly linking: LinkingQueries,
     private readonly identity: IdentityQueries,
+    private readonly roster: StudentRoster,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -81,6 +90,21 @@ export class StudentsListService {
     const links = [...active.map((link) => ({ ...link, endedAt: null as Date | null })), ...ended];
     const cards = await this.identity.getStudentCards(links.map((link) => link.studentId));
     const search = query.search ? normalize(query.search) : '';
+    const statuses = await this.roster.statusesOf(
+      links.flatMap((link) => {
+        const card = cards.get(link.studentId);
+        return card
+          ? [
+              {
+                id: card.id,
+                timezone: card.timezone,
+                linkedSince: link.since,
+                linkActive: link.endedAt === null,
+              },
+            ]
+          : [];
+      }),
+    );
 
     const items = links
       .flatMap((link): StudentListItem[] => {
@@ -92,13 +116,9 @@ export class StudentsListService {
             name: card.name,
             avatarUrl: null,
             goal: card.goal,
-            status: provisionalStudentStatus({
-              linkActive: link.endedAt === null,
-              linkedSince: link.since,
-              lastAccessAt: card.lastAccessAt,
-              now,
-              inactiveAfterDays: settings.studentInactiveAfterDays,
-            }),
+            status: statuses.get(card.id)?.status ?? 'INACTIVE',
+            statusReason: statuses.get(card.id)?.reason ?? null,
+            lastWorkoutAt: statuses.get(card.id)?.lastWorkoutAt?.toISOString() ?? null,
             lastAccessAt: card.lastAccessAt?.toISOString() ?? null,
             linkedSince: link.since.toISOString(),
             linkStatus: link.endedAt === null ? 'ACTIVE' : 'ENDED',

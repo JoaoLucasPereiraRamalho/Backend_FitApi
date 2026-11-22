@@ -23948,6 +23948,7 @@
             "schema": {
               "enum": [
                 "ACTIVE",
+                "ALERT",
                 "INACTIVE"
               ],
               "type": "string"
@@ -23961,7 +23962,9 @@
               "default": "name",
               "enum": [
                 "name",
-                "lastAccessAt"
+                "lastAccessAt",
+                "lastWorkoutAt",
+                "status"
               ],
               "type": "string"
             }
@@ -24011,6 +24014,18 @@
                               }
                             ]
                           },
+                          "lastWorkoutAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "linkEndedAt": {
                             "anyOf": [
                               {
@@ -24040,12 +24055,29 @@
                             "type": "string"
                           },
                           "status": {
-                            "description": "Provisório até a Sprint 6",
+                            "description": "Calculado no servidor",
                             "enum": [
                               "ACTIVE",
+                              "ALERT",
                               "INACTIVE"
                             ],
                             "type": "string"
+                          },
+                          "statusReason": {
+                            "anyOf": [
+                              {
+                                "enum": [
+                                  "HIGH_RPE",
+                                  "NO_WORKOUT_4_6_DAYS",
+                                  "NO_WORKOUT_7_DAYS",
+                                  "LINK_ENDED"
+                                ],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -24054,6 +24086,8 @@
                           "avatarUrl",
                           "goal",
                           "status",
+                          "statusReason",
+                          "lastWorkoutAt",
                           "lastAccessAt",
                           "linkedSince",
                           "linkStatus",
@@ -24447,6 +24481,18 @@
                           "description": "Sprint 5 (execução)",
                           "type": "null"
                         },
+                        "lastWorkoutAt": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "latestMeasurement": {
                           "anyOf": [
                             {
@@ -24505,12 +24551,29 @@
                           "type": "string"
                         },
                         "status": {
-                          "description": "Provisório até a Sprint 6",
+                          "description": "Calculado no servidor",
                           "enum": [
                             "ACTIVE",
+                            "ALERT",
                             "INACTIVE"
                           ],
                           "type": "string"
+                        },
+                        "statusReason": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "HIGH_RPE",
+                                "NO_WORKOUT_4_6_DAYS",
+                                "NO_WORKOUT_7_DAYS",
+                                "LINK_ENDED"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -24521,6 +24584,8 @@
                         "goal",
                         "level",
                         "status",
+                        "statusReason",
+                        "lastWorkoutAt",
                         "lastAccessAt",
                         "link",
                         "latestMeasurement",

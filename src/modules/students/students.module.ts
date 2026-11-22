@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ExecutionModule } from '../execution/index.js';
 import { IdentityModule } from '../identity/index.js';
 import { LinkingModule } from '../linking/index.js';
 import { AnamnesisController } from './anamnesis.controller.js';
@@ -21,7 +22,7 @@ import { TrainerNotesRepository } from './trainer-notes.repository.js';
 import { TrainerNotesService } from './trainer-notes.service.js';
 
 @Module({
-  imports: [IdentityModule, LinkingModule],
+  imports: [IdentityModule, LinkingModule, ExecutionModule],
   controllers: [
     AnamnesisController,
     TrainerHealthController,

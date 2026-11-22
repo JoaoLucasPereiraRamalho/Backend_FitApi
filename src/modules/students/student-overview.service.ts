@@ -13,7 +13,8 @@ import { revealContent } from './anamnesis-storage.js';
 import { BodyMeasurementsRepository } from './body-measurements.repository.js';
 import { HealthDataAudit } from './health-data-audit.js';
 import { ageOn } from './student-age.js';
-import { provisionalStudentStatus } from './student-status.js';
+import { StudentRoster } from './student-roster.js';
+import type { StudentStatus, StudentStatusReason } from './student-status.js';
 
 export interface StudentOverviewResponse {
   id: string;
@@ -22,8 +23,9 @@ export interface StudentOverviewResponse {
   heightCm: number | null;
   goal: string | null;
   level: StudentCard['level'];
-  /** Provisório nesta sprint (student-status.ts); a regra por treino entra na Sprint 6. */
-  status: 'ACTIVE' | 'INACTIVE';
+  status: StudentStatus;
+  statusReason: StudentStatusReason;
+  lastWorkoutAt: string | null;
   lastAccessAt: string | null;
   link: { since: string };
   latestMeasurement: { weightKg: number; measuredAt: string } | null;
@@ -46,6 +48,7 @@ export class StudentOverviewService {
     private readonly anamneses: AnamnesisRepository,
     private readonly measurements: BodyMeasurementsRepository,
     private readonly audit: HealthDataAudit,
+    private readonly roster: StudentRoster,
     @Inject(FIELD_CIPHER) private readonly cipher: FieldCipher,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -73,7 +76,11 @@ export class StudentOverviewService {
       return { anamnesis: current, latest: measurement };
     });
     const content = anamnesis ? revealContent(anamnesis.content, this.cipher, studentId) : null;
-    const settings = await this.identity.getStudentStatusSettings();
+    const status = (
+      await this.roster.statusesOf([
+        { id: student.id, timezone: student.timezone, linkedSince: since },
+      ])
+    ).get(student.id);
 
     return {
       id: student.id,
@@ -82,13 +89,9 @@ export class StudentOverviewService {
       heightCm: student.heightCm,
       goal: student.goal ?? content?.objective.goal ?? null,
       level: student.level ?? content?.experience.level ?? null,
-      status: provisionalStudentStatus({
-        linkActive: true,
-        linkedSince: since,
-        lastAccessAt: student.lastAccessAt,
-        now: this.clock.now(),
-        inactiveAfterDays: settings.studentInactiveAfterDays,
-      }),
+      status: status?.status ?? 'INACTIVE',
+      statusReason: status?.reason ?? null,
+      lastWorkoutAt: status?.lastWorkoutAt?.toISOString() ?? null,
       lastAccessAt: student.lastAccessAt?.toISOString() ?? null,
       link: { since: localDateOf(since, student.timezone) },
       latestMeasurement: latest

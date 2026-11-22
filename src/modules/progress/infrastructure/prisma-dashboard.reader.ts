@@ -6,16 +6,6 @@ import type { DashboardReader, RecentSessionRow } from '../application/ports/das
 export class PrismaDashboardReader implements DashboardReader {
   constructor(private readonly prisma: PrismaService) {}
 
-  async lastWorkouts(studentIds: string[]): Promise<Map<string, Date>> {
-    if (studentIds.length === 0) return new Map();
-    const rows = await this.prisma.$queryRaw<{ student_id: string; finished_at: Date }[]>`
-      SELECT DISTINCT ON (student_id) student_id, finished_at
-      FROM executed_sessions
-      WHERE student_id = ANY(${studentIds}::uuid[]) AND status = 'FINISHED' AND deleted_at IS NULL
-      ORDER BY student_id, finished_at DESC`;
-    return new Map(rows.map((row) => [row.student_id, row.finished_at]));
-  }
-
   async recentSessions(studentIds: string[], since: Date): Promise<RecentSessionRow[]> {
     if (studentIds.length === 0) return [];
     const rows = await this.prisma.executedSession.findMany({

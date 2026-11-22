@@ -10,9 +10,12 @@ export const SYSTEM_SETTINGS_SEED = {
   lateSyncWindowDays: 7,
   sessionEditWindowHours: 24,
   inviteExpiresInDays: 7,
-  // Status provisório do aluno (Sprint 3): sem acessar o app há mais dias que isso, INATIVO; e por
-  // quantos dias um vínculo encerrado continua na lista de inativos do treinador.
+  // Status do aluno (ERS): ACTIVE treinou nos últimos 3 dias, ALERT de 4 a 6 dias ou RPE alto
+  // recente, INACTIVE com 7 dias ou mais sem treinar; e por quantos dias um vínculo encerrado
+  // continua na lista de inativos do treinador.
+  studentActiveMaxDays: 3,
   studentInactiveAfterDays: 7,
+  highRpeAlertDays: 7,
   endedLinksVisibleDays: 90,
   sessionAutoCloseInactivityHours: 4,
   // RN03: 1RM estimado só com execuções válidas suficientes na janela, séries de até N repetições.

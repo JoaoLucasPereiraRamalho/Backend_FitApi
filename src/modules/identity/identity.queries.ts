@@ -12,12 +12,16 @@ export type { StudentCard, TrainerCard } from './users.repository.js';
 
 /** Parâmetros do status provisório do aluno (system_settings). */
 export interface StudentStatusSettings {
+  studentActiveMaxDays: number;
   studentInactiveAfterDays: number;
+  highRpeAlertDays: number;
   endedLinksVisibleDays: number;
 }
 
 const studentStatusSettingsSchema = z.object({
+  studentActiveMaxDays: z.number().int().positive(),
   studentInactiveAfterDays: z.number().int().positive(),
+  highRpeAlertDays: z.number().int().positive(),
   endedLinksVisibleDays: z.number().int().positive(),
 });
 

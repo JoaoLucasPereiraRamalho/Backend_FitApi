@@ -69,4 +69,19 @@ export interface SessionChangesRepository {
   ): Promise<{ updatedAt: Date; id: string } | null>;
 }
 
+/** Atividade de treino de cada aluno, para o status da carteira. */
+export interface WorkoutActivity {
+  lastWorkoutAt: Date | null;
+  /** Última sessão com RPE ≥ `minRpe` desde o instante pedido. */
+  lastHighRpeAt: Date | null;
+}
+
+export interface WorkoutActivityRepository {
+  activityOf(
+    tx: TransactionContext,
+    studentIds: string[],
+    highRpe: { minRpe: number; since: Date },
+  ): Promise<Map<string, WorkoutActivity>>;
+}
+
 export const SESSION_HISTORY_REPOSITORY = Symbol('SESSION_HISTORY_REPOSITORY');

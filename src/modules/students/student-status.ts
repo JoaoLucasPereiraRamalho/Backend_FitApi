@@ -1,23 +1,62 @@
+import { localDateOf } from '../../shared-kernel/time/index.js';
+
 /**
- * Status PROVISÓRIO do aluno (Sprint 3): ativo enquanto houver vínculo e o aluno tiver acessado o
- * app nos últimos `inactiveAfterDays` dias (contando do vínculo, para quem acabou de entrar).
- *
- * TODO(sprint-6): trocar pela regra definitiva da ERS, por treino executado (ACTIVE treinou nos
- * últimos 3 dias, ALERT de 4 a 6 dias ou RPE alto, INACTIVE com 7 dias ou mais), calculada em
- * progress a partir das sessões. Esta função some quando ela existir.
+ * Status do aluno (ERS; docs/API.md, carteira): ACTIVE treinou nos últimos `activeMaxDays` dias;
+ * ALERT de `activeMaxDays + 1` até `inactiveAfterDays - 1` dias sem treinar, ou com RPE 9 ou 10
+ * nos últimos `highRpeAlertDays` dias; INACTIVE com `inactiveAfterDays` dias ou mais. Dias
+ * contados no calendário do fuso do aluno; quem nunca treinou conta a partir do vínculo. É a
+ * única regra de status: lista, perfil e painel usam esta função.
  */
-export type ProvisionalStatus = 'ACTIVE' | 'INACTIVE';
+export type StudentStatus = 'ACTIVE' | 'ALERT' | 'INACTIVE';
+export type StudentStatusReason =
+  'HIGH_RPE' | 'NO_WORKOUT_4_6_DAYS' | 'NO_WORKOUT_7_DAYS' | 'LINK_ENDED' | null;
+
+export interface StudentStatusRules {
+  activeMaxDays: number;
+  inactiveAfterDays: number;
+  highRpeAlertDays: number;
+}
+
+export interface StudentStatusResult {
+  status: StudentStatus;
+  reason: StudentStatusReason;
+  /** Dias de calendário sem treinar (desde o vínculo, se nunca treinou). */
+  daysWithoutWorkout: number;
+}
 
 const DAY_MS = 86_400_000;
+const calendarDays = (from: Date, to: Date, timezone: string) =>
+  Math.round(
+    (Date.parse(`${localDateOf(to, timezone)}T00:00:00Z`) -
+      Date.parse(`${localDateOf(from, timezone)}T00:00:00Z`)) /
+      DAY_MS,
+  );
 
-export function provisionalStudentStatus(input: {
+export function studentStatus(input: {
   linkActive: boolean;
   linkedSince: Date;
-  lastAccessAt: Date | null;
+  lastWorkoutAt: Date | null;
+  lastHighRpeAt: Date | null;
   now: Date;
-  inactiveAfterDays: number;
-}): ProvisionalStatus {
-  if (!input.linkActive) return 'INACTIVE';
-  const lastSeen = Math.max(input.lastAccessAt?.getTime() ?? 0, input.linkedSince.getTime());
-  return input.now.getTime() - lastSeen > input.inactiveAfterDays * DAY_MS ? 'INACTIVE' : 'ACTIVE';
+  timezone: string;
+  rules: StudentStatusRules;
+}): StudentStatusResult {
+  const reference = input.lastWorkoutAt ?? input.linkedSince;
+  const days = Math.max(0, calendarDays(reference, input.now, input.timezone));
+  if (!input.linkActive)
+    return { status: 'INACTIVE', reason: 'LINK_ENDED', daysWithoutWorkout: days };
+  if (days >= input.rules.inactiveAfterDays) {
+    return { status: 'INACTIVE', reason: 'NO_WORKOUT_7_DAYS', daysWithoutWorkout: days };
+  }
+  const highRpe =
+    input.lastHighRpeAt !== null &&
+    calendarDays(input.lastHighRpeAt, input.now, input.timezone) < input.rules.highRpeAlertDays;
+  if (highRpe) return { status: 'ALERT', reason: 'HIGH_RPE', daysWithoutWorkout: days };
+  if (days > input.rules.activeMaxDays) {
+    return { status: 'ALERT', reason: 'NO_WORKOUT_4_6_DAYS', daysWithoutWorkout: days };
+  }
+  return { status: 'ACTIVE', reason: null, daysWithoutWorkout: days };
 }
+
+/** RPE a partir do qual a sessão acende o alerta (9 ou 10, ERS). */
+export const HIGH_RPE_MIN = 9;
