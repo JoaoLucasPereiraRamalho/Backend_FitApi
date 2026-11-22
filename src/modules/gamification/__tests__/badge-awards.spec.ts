@@ -107,6 +107,28 @@ describe('concessão de badges no recálculo', () => {
     expect(w.owned()).toEqual(['FIRST_WORKOUT', 'BENCH_100']);
   });
 
+  it('sessão anterior que chega depois vira a origem; a data da conquista fica', async () => {
+    const w = setup();
+    const later = fact('2026-11-18');
+    w.facts.add(STUDENT, later);
+    await w.useCase.execute(STUDENT);
+
+    const earlier = fact('2026-11-16');
+    w.facts.add(STUDENT, earlier);
+    w.clock.set(new Date('2026-11-22T23:00:00Z'));
+    await w.useCase.execute(STUDENT);
+
+    expect(w.store.awards.get(STUDENT)).toEqual([
+      {
+        badgeKey: 'FIRST_WORKOUT',
+        unlockedAt: NOW,
+        origin: { type: 'SESSION', sessionId: earlier.sessionId },
+        evidence: { sessions: 1 },
+      },
+    ]);
+    expect(w.events).toHaveLength(1);
+  });
+
   it('backfill (notify: false) concede sem avisar', async () => {
     const w = setup();
     w.facts.add(STUDENT, fact('2026-11-16'));

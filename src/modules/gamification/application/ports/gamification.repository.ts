@@ -34,6 +34,15 @@ export interface GamificationRepository {
   awardsOf(tx: TransactionContext, studentId: string): Promise<BadgeAward[]>;
   /** Insere só os que o aluno ainda não tem; devolve as chaves gravadas agora. */
   insertAwards(tx: TransactionContext, studentId: string, awards: BadgeAward[]): Promise<string[]>;
+  /**
+   * Atualiza origem e evidência de badges que o aluno já tem (a data da conquista não muda). Assim
+   * a origem é sempre o primeiro fato que atingiu o critério, seja qual for a ordem de chegada.
+   */
+  refreshAwardOrigins(
+    tx: TransactionContext,
+    studentId: string,
+    awards: Pick<BadgeAward, 'badgeKey' | 'origin' | 'evidence'>[],
+  ): Promise<void>;
   stateOf(tx: TransactionContext, studentId: string): Promise<GamificationState | null>;
   saveState(tx: TransactionContext, studentId: string, state: GamificationState): Promise<void>;
   weeksOf(tx: TransactionContext, studentId: string): Promise<StoredWeek[]>;

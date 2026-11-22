@@ -109,6 +109,24 @@ export class PrismaGamificationRepository implements GamificationRepository {
     return inserted;
   }
 
+  async refreshAwardOrigins(
+    tx: TransactionContext,
+    studentId: string,
+    awards: Pick<BadgeAward, 'badgeKey' | 'origin' | 'evidence'>[],
+  ): Promise<void> {
+    for (const award of awards) {
+      await tx.studentBadge.updateMany({
+        where: { studentId, badgeKey: award.badgeKey },
+        data: {
+          originType: award.origin.type,
+          originSessionId: award.origin.type === 'SESSION' ? award.origin.sessionId : null,
+          originWeekStart: award.origin.type === 'WEEK' ? toDbDate(award.origin.weekStart) : null,
+          evidence: award.evidence,
+        },
+      });
+    }
+  }
+
   async stateOf(tx: TransactionContext, studentId: string): Promise<GamificationState | null> {
     const row = await tx.gamificationState.findUnique({ where: { studentId } });
     if (!row) return null;

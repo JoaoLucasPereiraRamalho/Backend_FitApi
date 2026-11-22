@@ -54,6 +54,19 @@ export class InMemoryGamification implements GamificationRepository {
     return Promise.resolve(inserted);
   }
 
+  refreshAwardOrigins(
+    _tx: TransactionContext,
+    studentId: string,
+    awards: Pick<BadgeAward, 'badgeKey' | 'origin' | 'evidence'>[],
+  ): Promise<void> {
+    for (const award of this.awards.get(studentId) ?? []) {
+      const fresh = awards.find((item) => item.badgeKey === award.badgeKey);
+      if (fresh)
+        Object.assign(award, structuredClone({ origin: fresh.origin, evidence: fresh.evidence }));
+    }
+    return Promise.resolve();
+  }
+
   stateOf(_tx: TransactionContext, studentId: string): Promise<GamificationState | null> {
     const state = this.states.get(studentId);
     return Promise.resolve(state ? structuredClone(state) : null);

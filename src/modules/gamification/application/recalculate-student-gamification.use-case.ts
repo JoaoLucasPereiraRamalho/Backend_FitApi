@@ -4,7 +4,7 @@ import { UnitOfWork, type TransactionContext } from '../../../platform/database/
 import { OutboxWriter } from '../../../platform/outbox/index.js';
 import { addDays, localDateOf, weekStartOf } from '../../../shared-kernel/time/index.js';
 import { IdentityQueries } from '../../identity/index.js';
-import { newAwards } from '../domain/awards.js';
+import { changedOrigins, newAwards } from '../domain/awards.js';
 import { evaluateBadges, type BadgeEvaluation } from '../domain/badge-rules/index.js';
 import { BADGE_UNLOCKED, type BadgeUnlockedPayload } from '../domain/events.js';
 import type { BadgeDefinition } from '../domain/model.js';
@@ -109,6 +109,7 @@ export class RecalculateStudentGamificationUseCase {
       weeks: result.weeks,
       currentStreak: result.streak.current,
     });
+    await this.store.refreshAwardOrigins(tx, studentId, changedOrigins(badges, owned));
     const candidates = newAwards(badges, new Set(owned.map((award) => award.badgeKey)), now);
     const inserted = new Set(await this.store.insertAwards(tx, studentId, candidates));
     const unlocked = candidates
