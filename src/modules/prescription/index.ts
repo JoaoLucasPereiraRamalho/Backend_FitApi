@@ -1,2 +1,2 @@
 // API pública do módulo prescription: só o que outros módulos podem usar.
-export {};
+export { PrescriptionModule } from './prescription.module.js';

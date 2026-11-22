@@ -16,6 +16,7 @@ import { LinkingModule } from './modules/linking/index.js';
 import { FilesModule } from './modules/files/index.js';
 import { LibraryModule } from './modules/library/index.js';
 import { StudentsModule } from './modules/students/index.js';
+import { PrescriptionModule } from './modules/prescription/index.js';
 import { AppPortsModule } from './app-ports.module.js';
 
 /**
@@ -38,6 +39,7 @@ import { AppPortsModule } from './app-ports.module.js';
     FilesModule,
     LibraryModule,
     StudentsModule,
+    PrescriptionModule,
     AppPortsModule,
   ],
   controllers: [HealthController],

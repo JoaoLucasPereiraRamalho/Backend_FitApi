@@ -409,6 +409,9 @@ model Mesocycle {
   updatedAt    DateTime        @map("updated_at") @db.Timestamptz
   activatedAt  DateTime?       @map("activated_at") @db.Timestamptz
   archivedAt   DateTime?       @map("archived_at") @db.Timestamptz
+  // Controle otimista: cada PUT do rascunho manda a versão que leu; outra aba que salvou antes
+  // faz a versão subir e o PUT atrasado recebe 409 VERSION_CONFLICT.
+  version      Int             @default(1)
 
   owner      User                @relation("MesocycleOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   student    User                @relation("MesocycleStudent", fields: [studentId], references: [id], onDelete: Restrict)

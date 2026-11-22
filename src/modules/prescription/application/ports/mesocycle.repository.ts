@@ -1,5 +1,5 @@
 import type { TransactionContext } from '../../../../platform/database/index.js';
-import type { Mesocycle } from '../../domain/mesocycle.js';
+import type { Mesocycle, MesocycleStatus } from '../../domain/mesocycle.js';
 
 /**
  * Persistência da ficha inteira (mesociclo + sessões + itens). Porta porque os casos de uso são
@@ -7,6 +7,14 @@ import type { Mesocycle } from '../../domain/mesocycle.js';
  */
 export interface MesocycleRepository {
   findById(tx: TransactionContext, id: string): Promise<Mesocycle | null>;
+  /** Igual a `findById`, mas trava a linha até o fim da transação (edição e ativação). */
+  findByIdForUpdate(tx: TransactionContext, id: string): Promise<Mesocycle | null>;
+  /** Fichas do aluno (todas as versões), mais novas primeiro; sem as sessões. */
+  listForStudent(
+    tx: TransactionContext,
+    studentId: string,
+    status?: MesocycleStatus,
+  ): Promise<Mesocycle[]>;
   /** A ficha ACTIVE do aluno, travada para atualização (ativações simultâneas esperam). */
   findActiveForStudent(tx: TransactionContext, studentId: string): Promise<Mesocycle | null>;
   /**

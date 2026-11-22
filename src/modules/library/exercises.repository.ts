@@ -189,4 +189,9 @@ export class ExercisesRepository {
       })),
     });
   }
+
+  /** Por id, inclusive arquivados: fichas antigas continuam mostrando o exercício (RN05). */
+  findByIdsIncludingArchived(tx: TransactionContext, ids: string[]): Promise<ExerciseRow[]> {
+    return tx.exercise.findMany({ where: { id: { in: ids } }, include: withCatalogs });
+  }
 }

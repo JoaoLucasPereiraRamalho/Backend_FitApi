@@ -140,6 +140,8 @@ export class InMemoryLibrary {
             (row.ownerId === null || row.ownerId === viewerId),
         ),
       ),
+    findByIdsIncludingArchived: (_tx: TransactionContext, ids: string[]) =>
+      Promise.resolve(this.exercises.filter((row) => ids.includes(row.id))),
     replaceAlternatives: (
       _tx: TransactionContext,
       input: {

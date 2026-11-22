@@ -19,6 +19,8 @@ import { AnamnesisRepository } from '../../src/modules/students/anamnesis.reposi
 import { HealthDataAccessRepository } from '../../src/modules/students/health-data-access.repository.js';
 import { BodyMeasurementsRepository } from '../../src/modules/students/body-measurements.repository.js';
 import { TrainerNotesRepository } from '../../src/modules/students/trainer-notes.repository.js';
+import { InMemoryMesocycles } from '../../src/modules/prescription/__tests__/in-memory-mesocycles.js';
+import { MESOCYCLE_REPOSITORY } from '../../src/modules/prescription/application/ports/mesocycle.repository.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -61,6 +63,7 @@ export async function startIdentityApi(
   const storage = new FakeObjectStorage();
   const library = new InMemoryLibrary();
   const students = new InMemoryStudents();
+  const mesocycles = new InMemoryMesocycles();
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
     controllers: options.controllers ?? [],
@@ -105,6 +108,8 @@ export async function startIdentityApi(
     .useValue(students.bodyMeasurementsRepository)
     .overrideProvider(TrainerNotesRepository)
     .useValue(students.trainerNotesRepository)
+    .overrideProvider(MESOCYCLE_REPOSITORY)
+    .useValue(mesocycles)
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
@@ -119,7 +124,7 @@ export async function startIdentityApi(
   if (options.docs) setupDocs(app);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
-  return { app, db, invites, links, files, storage, library, students };
+  return { app, db, invites, links, files, storage, library, students, mesocycles };
 }
 
 /** Token do último link enviado com esse modelo. */

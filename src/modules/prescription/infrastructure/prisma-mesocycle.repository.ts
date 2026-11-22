@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { TransactionContext } from '../../../platform/database/index.js';
 import type { MesocycleRepository } from '../application/ports/mesocycle.repository.js';
-import type { Mesocycle } from '../domain/mesocycle.js';
+import type { Mesocycle, MesocycleStatus } from '../domain/mesocycle.js';
 import { mesocycleTree, toDomain, toRootRow, toTreeRows } from './mappers/mesocycle.mapper.js';
 
 @Injectable()
@@ -9,6 +9,24 @@ export class PrismaMesocycleRepository implements MesocycleRepository {
   async findById(tx: TransactionContext, id: string): Promise<Mesocycle | null> {
     const row = await tx.mesocycle.findUnique({ where: { id }, include: mesocycleTree });
     return row ? toDomain(row) : null;
+  }
+
+  async findByIdForUpdate(tx: TransactionContext, id: string): Promise<Mesocycle | null> {
+    await tx.$queryRaw`SELECT id FROM mesocycles WHERE id = ${id}::uuid FOR UPDATE`;
+    return this.findById(tx, id);
+  }
+
+  async listForStudent(
+    tx: TransactionContext,
+    studentId: string,
+    status?: MesocycleStatus,
+  ): Promise<Mesocycle[]> {
+    const rows = await tx.mesocycle.findMany({
+      where: { studentId, ...(status && { status }) },
+      include: mesocycleTree,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    return rows.map(toDomain);
   }
 
   async findActiveForStudent(tx: TransactionContext, studentId: string): Promise<Mesocycle | null> {

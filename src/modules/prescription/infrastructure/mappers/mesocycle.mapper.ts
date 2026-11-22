@@ -31,6 +31,7 @@ export function toDomain(row: MesocycleRow): Mesocycle {
     updatedAt: row.updatedAt,
     activatedAt: row.activatedAt,
     archivedAt: row.archivedAt,
+    version: row.version,
     sessions: row.sessions.map((session) => ({
       id: session.id,
       name: session.name,
@@ -69,6 +70,7 @@ export function toRootRow(mesocycle: Mesocycle): Prisma.MesocycleUncheckedCreate
     updatedAt: m.updatedAt,
     activatedAt: m.activatedAt,
     archivedAt: m.archivedAt,
+    version: m.version,
   };
 }
 

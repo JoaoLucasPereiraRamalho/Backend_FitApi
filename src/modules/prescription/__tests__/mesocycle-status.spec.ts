@@ -111,3 +111,17 @@ describe('máquina de estados do mesociclo', () => {
     expect(planActivation(next, null).toArchive).toBeNull();
   });
 });
+
+describe('versão otimista do rascunho', () => {
+  it('cada edição sobe a versão; editar sobre versão antiga é 409', () => {
+    const mesocycle = draft();
+    expect(mesocycle.snapshot.version).toBe(1);
+
+    mesocycle.edit(content(undefined, { name: 'Aba 1' }), LATER, 1);
+    expect(mesocycle.snapshot.version).toBe(2);
+    expect(() => mesocycle.edit(content(undefined, { name: 'Aba 2' }), LATER, 1)).toThrow(
+      expect.objectContaining({ code: 'VERSION_CONFLICT' }) as Error,
+    );
+    expect(mesocycle.snapshot.name).toBe('Aba 1');
+  });
+});

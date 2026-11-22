@@ -596,6 +596,8 @@ Para aluno autônomo, `studentId` é omitido (a ficha é dele). `group.key` liga
 
 Resposta de leitura (`GET /mesocycles/{id}`): o corpo acima mais `id`, `status`, `studentId`, `createdAt`, e em cada sessão e item o `id` gerado (`prescribedSessionId`, `prescribedItemId`) e o objeto `exercise` resumido (`id`, `name`, `thumbnailUrl`, `muscleGroup`, `equipment`) para a tela não precisar de uma chamada por exercício.
 
+**Rascunho e salvamento automático:** a resposta traz também `version`, `ownerId`, `clonedFromId`, `updatedAt`, `activatedAt`, `archivedAt` e, em cada sessão, `estimatedMinutes`. O `PUT` exige o campo `version` com a versão lida: se outra aba salvou antes, a resposta é `409 VERSION_CONFLICT` e nada muda (o cliente recarrega). Cada `PUT` troca a árvore inteira numa transação e gera ids novos para sessões e itens do rascunho. `PUT` em ficha que não é `DRAFT` responde `409 MESOCYCLE_NOT_EDITABLE`; `DELETE` fora de rascunho, `409 MESOCYCLE_INVALID_TRANSITION`. Cada `exerciseId` precisa ser um exercício não arquivado e visível ao dono da ficha (base ou dele); senão, `422` no item (`sessions[0].items[1].exerciseId`). `GET /mesocycles?studentId=` devolve o resumo (`sessionCount`, `itemCount`) das fichas que o treinador prescreveu para o aluno, mais novas primeiro.
+
 ### Templates
 
 | Método | Caminho | Descrição |
@@ -1268,6 +1270,7 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 409 | `SESSION_EDIT_WINDOW_EXPIRED` | Passaram mais de 24 horas da finalização |
 | 409 | `MESOCYCLE_NOT_EDITABLE` | Tentativa de editar ficha que não é `DRAFT` |
 | 409 | `MESOCYCLE_INVALID_TRANSITION` | Mudança de estado proibida: arquivar rascunho que nunca foi ativado, ativar ficha arquivada ou excluir ficha que não é `DRAFT` |
+| 409 | `VERSION_CONFLICT` | Rascunho alterado por outra aba ou dispositivo depois da leitura; recarregue antes de salvar |
 | 410 | `INVITE_EXPIRED` | Convite passou de 7 dias |
 | 410 | `INVITE_REVOKED` | Convite revogado |
 | 410 | `LINK_TOKEN_INVALID` | Link de verificação de e-mail ou de redefinição de senha inexistente, vencido ou já usado |

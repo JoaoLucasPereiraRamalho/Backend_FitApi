@@ -5,6 +5,7 @@ import { CatalogRepository } from './catalog.repository.js';
 import { CatalogService } from './catalog.service.js';
 import { ExerciseAlternativesService } from './exercise-alternatives.service.js';
 import { ExerciseAuthoringService } from './exercise-authoring.service.js';
+import { ExerciseQueries } from './exercise.queries.js';
 import { ExercisesController } from './exercises.controller.js';
 import { ExercisesRepository } from './exercises.repository.js';
 import { ExercisesService } from './exercises.service.js';
@@ -20,6 +21,8 @@ import { ExercisesService } from './exercises.service.js';
     ExercisesService,
     ExerciseAuthoringService,
     ExerciseAlternativesService,
+    ExerciseQueries,
   ],
+  exports: [ExerciseQueries],
 })
 export class LibraryModule {}

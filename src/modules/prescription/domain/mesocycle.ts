@@ -1,5 +1,9 @@
 import type { LocalDate } from '../../../shared-kernel/types/index.js';
-import { InvalidMesocycleTransitionError, MesocycleNotEditableError } from './errors.js';
+import {
+  InvalidMesocycleTransitionError,
+  MesocycleNotEditableError,
+  VersionConflictError,
+} from './errors.js';
 import { PRESCRIPTION_LIMITS as L } from './limits.js';
 import { checkPositions, checkSession, type PrescribedSession } from './prescribed-session.js';
 import { Issues } from './validation.js';
@@ -26,6 +30,8 @@ export interface MesocycleProps extends MesocycleContent {
   updatedAt: Date;
   activatedAt: Date | null;
   archivedAt: Date | null;
+  /** Controle otimista de edição do rascunho. */
+  version: number;
 }
 
 const DAY_MS = 86_400_000;
@@ -122,6 +128,7 @@ export class Mesocycle {
       updatedAt: input.now,
       activatedAt: null,
       archivedAt: null,
+      version: 1,
     });
   }
 
@@ -146,13 +153,25 @@ export class Mesocycle {
     return this.props.status === 'ACTIVE';
   }
 
-  /** Troca o conteúdo de um rascunho (PUT); valida a estrutura de novo. */
-  edit(content: MesocycleContent, now: Date): void {
+  /**
+   * Troca o conteúdo de um rascunho (PUT); valida a estrutura de novo. Com `expectedVersion`,
+   * recusa a edição feita sobre uma versão antiga (outra aba salvou antes).
+   */
+  edit(content: MesocycleContent, now: Date, expectedVersion?: number): void {
     if (this.props.status !== 'DRAFT') throw new MesocycleNotEditableError(this.props.status);
+    if (expectedVersion !== undefined && expectedVersion !== this.props.version) {
+      throw new VersionConflictError(this.props.version);
+    }
     const issues = new Issues();
     checkContent(content, issues);
     issues.throwIfAny();
-    this.props = { ...this.props, ...content, name: content.name.trim(), updatedAt: now };
+    this.props = {
+      ...this.props,
+      ...content,
+      name: content.name.trim(),
+      updatedAt: now,
+      version: this.props.version + 1,
+    };
   }
 
   /**

@@ -39,6 +39,7 @@ export const ERROR_CATALOG = {
   SESSION_EDIT_WINDOW_EXPIRED: { status: 409, kind: 'CONFLICT' },
   MESOCYCLE_NOT_EDITABLE: { status: 409, kind: 'CONFLICT' },
   MESOCYCLE_INVALID_TRANSITION: { status: 409, kind: 'CONFLICT' },
+  VERSION_CONFLICT: { status: 409, kind: 'CONFLICT' },
   INVITE_EXPIRED: { status: 410, kind: 'GONE' },
   INVITE_REVOKED: { status: 410, kind: 'GONE' },
   LINK_TOKEN_INVALID: { status: 410, kind: 'GONE' },

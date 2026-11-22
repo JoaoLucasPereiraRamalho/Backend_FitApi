@@ -15,3 +15,12 @@ export class InvalidMesocycleTransitionError extends DomainError {
     ]);
   }
 }
+
+/** Outra aba salvou o rascunho depois da leitura: quem chegou depois recarrega. */
+export class VersionConflictError extends DomainError {
+  constructor(current: number) {
+    super('VERSION_CONFLICT', 'A ficha foi alterada em outro lugar; recarregue antes de salvar.', [
+      { currentVersion: current },
+    ]);
+  }
+}

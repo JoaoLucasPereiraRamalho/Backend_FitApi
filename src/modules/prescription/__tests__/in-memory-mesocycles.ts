@@ -1,6 +1,6 @@
 import type { TransactionContext } from '../../../platform/database/index.js';
 import type { MesocycleRepository } from '../application/ports/mesocycle.repository.js';
-import { Mesocycle, type MesocycleProps } from '../domain/mesocycle.js';
+import { Mesocycle, type MesocycleProps, type MesocycleStatus } from '../domain/mesocycle.js';
 
 /** Fichas em memória; guarda cópias para o teste não depender de referência compartilhada. */
 export class InMemoryMesocycles implements MesocycleRepository {
@@ -9,6 +9,23 @@ export class InMemoryMesocycles implements MesocycleRepository {
   findById(_tx: TransactionContext, id: string): Promise<Mesocycle | null> {
     const row = this.rows.get(id);
     return Promise.resolve(row ? Mesocycle.restore(structuredClone(row)) : null);
+  }
+
+  findByIdForUpdate(tx: TransactionContext, id: string): Promise<Mesocycle | null> {
+    return this.findById(tx, id);
+  }
+
+  listForStudent(
+    _tx: TransactionContext,
+    studentId: string,
+    status?: MesocycleStatus,
+  ): Promise<Mesocycle[]> {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter((row) => row.studentId === studentId && (!status || row.status === status))
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
+        .map((row) => Mesocycle.restore(structuredClone(row))),
+    );
   }
 
   findActiveForStudent(_tx: TransactionContext, studentId: string): Promise<Mesocycle | null> {
