@@ -21,6 +21,7 @@ export interface StudentCard {
 export interface TrainerCard {
   id: string;
   name: string;
+  timezone: string;
   cref: string;
   specialties: string[];
 }
@@ -89,6 +90,7 @@ export class UsersRepository {
       select: {
         id: true,
         name: true,
+        timezone: true,
         trainerProfile: { select: { cref: true, specialties: true } },
       },
     });
@@ -96,6 +98,7 @@ export class UsersRepository {
     return {
       id: user.id,
       name: user.name,
+      timezone: user.timezone,
       cref: user.trainerProfile.cref,
       specialties: user.trainerProfile.specialties,
     };

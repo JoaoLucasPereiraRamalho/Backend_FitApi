@@ -226,6 +226,12 @@ describe('treino offline de ponta a ponta (HTTP)', () => {
       .expect(200);
     expect((load.body.data.points as unknown[])[0]).toMatchObject({ value: 77.5 });
     await http().get('/v1/me/progress?metric=LOAD').set(bearer(studentToken)).expect(422);
+    const dashboard = await http().get('/v1/dashboard').set(bearer(trainerToken)).expect(200);
+    expect(dashboard.body.data.cards.activeStudents).toEqual({ value: 1, variationThisMonth: 1 });
+    expect(dashboard.body.data.recentActivities).toEqual([
+      expect.objectContaining({ sessionId: SESSION, workoutName: 'Treino A' }),
+    ]);
+    await http().get('/v1/dashboard').set(bearer(studentToken)).expect(403);
     expect(executedSessions.list()).toHaveLength(1);
     expect(outbox.filter((event) => event.type === 'SessionFinished')).toEqual([
       expect.objectContaining({ payload: expect.objectContaining({ sessionId: SESSION }) }),

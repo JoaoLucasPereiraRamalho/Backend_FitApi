@@ -11,6 +11,20 @@ export class PrismaMesocycleRepository implements MesocycleRepository {
     return row ? toDomain(row) : null;
   }
 
+  async listActiveOf(
+    tx: TransactionContext,
+    studentIds: string[],
+  ): Promise<{ id: string; studentId: string; name: string; endsOn: string | null }[]> {
+    const rows = await tx.mesocycle.findMany({
+      where: { studentId: { in: studentIds }, status: 'ACTIVE' },
+      select: { id: true, studentId: true, name: true, endsOn: true },
+    });
+    return rows.map((row) => ({
+      ...row,
+      endsOn: row.endsOn ? row.endsOn.toISOString().slice(0, 10) : null,
+    }));
+  }
+
   async sessionNames(tx: TransactionContext, ids: string[]): Promise<Map<string, string>> {
     const rows = await tx.prescribedSession.findMany({
       where: { id: { in: ids } },

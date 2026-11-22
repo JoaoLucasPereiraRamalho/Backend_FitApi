@@ -22,6 +22,11 @@ export interface MesocycleRepository {
     studentId: string,
     status?: MesocycleStatus,
   ): Promise<Mesocycle[]>;
+  /** Fichas ACTIVE destes alunos, sem as sessões (painel do treinador). */
+  listActiveOf(
+    tx: TransactionContext,
+    studentIds: string[],
+  ): Promise<{ id: string; studentId: string; name: string; endsOn: string | null }[]>;
   /** A ficha ACTIVE do aluno, travada para atualização (ativações simultâneas esperam). */
   findActiveForStudent(tx: TransactionContext, studentId: string): Promise<Mesocycle | null>;
   /**

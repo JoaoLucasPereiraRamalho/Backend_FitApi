@@ -187,7 +187,13 @@ export class InMemoryIdentity implements Tables {
       const profile = this.trainerProfiles.find((row) => row.userId === id);
       return Promise.resolve(
         user && profile
-          ? { id: user.id, name: user.name, cref: profile.cref, specialties: profile.specialties }
+          ? {
+              id: user.id,
+              name: user.name,
+              timezone: user.timezone,
+              cref: profile.cref,
+              specialties: profile.specialties,
+            }
           : null,
       );
     },

@@ -98,4 +98,12 @@ export class PrescribedSessionQuery {
     if (unique.length === 0) return Promise.resolve(new Map<string, string>());
     return this.uow.run((tx) => this.mesocycles.sessionNames(tx, unique));
   }
+
+  /** Ficha ativa de cada aluno (id, nome e fim), para o painel do treinador. */
+  activeMesocyclesOf(
+    studentIds: string[],
+  ): Promise<{ id: string; studentId: string; name: string; endsOn: string | null }[]> {
+    if (studentIds.length === 0) return Promise.resolve([]);
+    return this.uow.run((tx) => this.mesocycles.listActiveOf(tx, studentIds));
+  }
 }

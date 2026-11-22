@@ -73,6 +73,13 @@ describe('POST /v1/invites/accept (HTTP)', () => {
       startedAt: expect.any(String),
       trainer: expect.objectContaining({ name: 'João Silva', cref: '123456-G/SP' }),
     });
+    // O aluno vê só o cartão público do treinador (nada de fuso nem outros dados da conta).
+    expect(Object.keys(res.body.data.trainer as object).sort()).toEqual([
+      'cref',
+      'id',
+      'name',
+      'specialties',
+    ]);
     expect(links.rows).toHaveLength(1);
     expect(invites.rows[0]?.status).toBe('USED');
   });

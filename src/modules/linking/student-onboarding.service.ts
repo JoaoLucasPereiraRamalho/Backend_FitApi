@@ -59,7 +59,12 @@ export class StudentOnboardingService {
         id: redeemed.link.id,
         status: 'ACTIVE',
         startedAt: redeemed.link.startedAt,
-        trainer: redeemed.trainer,
+        trainer: {
+          id: redeemed.trainer.id,
+          name: redeemed.trainer.name,
+          cref: redeemed.trainer.cref,
+          specialties: redeemed.trainer.specialties,
+        },
       },
     };
   }

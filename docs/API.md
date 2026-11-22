@@ -1014,6 +1014,8 @@ Tipos de `differences`: `REPS_BELOW_RANGE`, `REPS_ABOVE_RANGE`, `REST_LONGER`, `
 }
 ```
 
+**Versão atual (Sprint 6):** só treinador e só os alunos com vínculo ativo. Cartões: `activeStudents.value` é o número de alunos vinculados e `variationThisMonth` quantos se vincularam no mês (fuso do treinador); `workoutsToday.completed` conta as sessões finalizadas hoje, no dia local de cada aluno, e `expected` os alunos com ficha ativa; `expiringMesocycles` conta as fichas ativas que terminam nos próximos 7 dias; `averageWeeklyFrequency` é a média de dias treinados na semana corrente (segunda até hoje, no fuso de cada aluno); `unreadMessages` vem `null` até o chat. Alertas, nesta ordem de prioridade: `HIGH_RPE` (RPE 9 ou 10 nos últimos 7 dias, com `sessionId`, `occurredAt` e `rpe`), `INACTIVE_4_DAYS` (4 dias ou mais sem treinar, contando do vínculo para quem nunca treinou; mais dias primeiro) e `NO_MESOCYCLE_NEXT_WEEK` (sem ficha ativa ou com ficha que termina antes do fim da semana que vem). `STREAK_BROKEN` entra com a gamificação (Sprint 7). A agenda traz os vencimentos de ficha dos próximos 14 dias, em ordem de data (com `mesocycleName`), e `recentActivities` as 5 sessões mais recentes da carteira. Cada parte vem de uma consulta agregada para a carteira inteira.
+
 O alerta `STREAK_BROKEN` só aparece para sequências anteriores de 4 semanas ou mais (RF-G11). **Ponto em aberto:** a ERS cita "avaliações físicas" na agenda, mas não há entidade para elas no modelo de 17 entidades. Nesta versão a agenda só tem vencimentos de ficha (`MESOCYCLE_EXPIRING`); para agendar avaliações, seria preciso criar a entidade e os endpoints.
 
 ## 8. Gamificação

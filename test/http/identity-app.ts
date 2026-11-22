@@ -34,6 +34,8 @@ import { InMemoryTimelineReader } from '../../src/modules/progress/__tests__/in-
 import { TIMELINE_READER } from '../../src/modules/progress/application/ports/timeline.reader.js';
 import { InMemoryPerformedSetsReader } from '../../src/modules/progress/__tests__/in-memory-performed-sets.js';
 import { PERFORMED_SETS_READER } from '../../src/modules/progress/application/ports/performed-sets.reader.js';
+import { InMemoryDashboardReader } from '../../src/modules/progress/__tests__/in-memory-dashboard.js';
+import { DASHBOARD_READER } from '../../src/modules/progress/application/ports/dashboard.reader.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -141,6 +143,8 @@ export async function startIdentityApi(
     .useValue(executedSessions)
     .overrideProvider(TIMELINE_READER)
     .useValue(new InMemoryTimelineReader(executedSessions, mesocycles))
+    .overrideProvider(DASHBOARD_READER)
+    .useValue(new InMemoryDashboardReader(executedSessions))
     .overrideProvider(PERFORMED_SETS_READER)
     .useValue(
       new InMemoryPerformedSetsReader({

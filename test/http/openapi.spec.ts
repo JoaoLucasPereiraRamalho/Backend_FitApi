@@ -91,6 +91,7 @@ describe('contrato OpenAPI', () => {
         'GET /v1/sync/pull',
         'GET /v1/sessions/timeline',
         'GET /v1/me/progress',
+        'GET /v1/dashboard',
         'GET /v1/students/{studentId}/progress',
         'GET /v1/me/workouts/today',
         'GET /v1/me/sessions',

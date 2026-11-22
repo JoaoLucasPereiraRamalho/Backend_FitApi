@@ -29,7 +29,17 @@ export class LinksService {
     const { link, trainer } = await this.uow.run((tx) =>
       this.redemption.redeem(tx, { inviteId }, student.id, now),
     );
-    return { id: link.id, status: 'ACTIVE', startedAt: link.startedAt, trainer };
+    return {
+      id: link.id,
+      status: 'ACTIVE',
+      startedAt: link.startedAt,
+      trainer: {
+        id: trainer.id,
+        name: trainer.name,
+        cref: trainer.cref,
+        specialties: trainer.specialties,
+      },
+    };
   }
 
   /** O aluno encerra o próprio vínculo; a linha fica como histórico (ENDED, endedBy STUDENT). */

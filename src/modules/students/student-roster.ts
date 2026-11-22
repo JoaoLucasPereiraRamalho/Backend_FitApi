@@ -50,4 +50,9 @@ export class StudentRoster {
       maxReps: settings.oneRmMaxReps,
     };
   }
+
+  /** Fuso do treinador (cartões do painel por mês e dia dele). */
+  async trainerTimezone(trainerId: string): Promise<string> {
+    return (await this.identity.getTrainerCard(trainerId))?.timezone ?? 'America/Sao_Paulo';
+  }
 }

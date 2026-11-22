@@ -59,3 +59,49 @@ export const progressResponse = z.object({
   }),
   availableExercises: z.array(z.object({ id: z.uuid(), name: z.string() })),
 });
+
+const studentRef = z.object({ id: z.uuid(), name: z.string() });
+
+export const dashboardResponse = z.object({
+  cards: z.object({
+    activeStudents: z.object({ value: z.number().int(), variationThisMonth: z.number().int() }),
+    workoutsToday: z.object({ completed: z.number().int(), expected: z.number().int() }),
+    expiringMesocycles: z.object({ count: z.number().int(), withinDays: z.number().int() }),
+    averageWeeklyFrequency: z.object({ value: z.number(), unit: z.literal('DAYS') }),
+    unreadMessages: z.null().meta({ description: 'Preenchido quando o chat existir' }),
+  }),
+  alerts: z.array(
+    z.discriminatedUnion('type', [
+      z.object({
+        type: z.literal('HIGH_RPE'),
+        student: studentRef,
+        sessionId: z.uuid(),
+        occurredAt: z.iso.datetime(),
+        rpe: z.number().int(),
+      }),
+      z.object({
+        type: z.literal('INACTIVE_4_DAYS'),
+        student: studentRef,
+        daysSinceLastWorkout: z.number().int(),
+      }),
+      z.object({ type: z.literal('NO_MESOCYCLE_NEXT_WEEK'), student: studentRef }),
+    ]),
+  ),
+  agenda: z.array(
+    z.object({
+      type: z.literal('MESOCYCLE_EXPIRING'),
+      date: z.iso.date(),
+      student: studentRef,
+      mesocycleId: z.uuid(),
+      mesocycleName: z.string(),
+    }),
+  ),
+  recentActivities: z.array(
+    z.object({
+      sessionId: z.uuid(),
+      student: studentRef,
+      workoutName: z.string(),
+      finishedAt: z.iso.datetime(),
+    }),
+  ),
+});

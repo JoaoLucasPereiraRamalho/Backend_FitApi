@@ -37,7 +37,13 @@ function setup() {
       Promise.resolve(
         deletedTrainers.has(id)
           ? null
-          : { id, name: 'João Silva', cref: '123456-G/SP', specialties: ['Força'] },
+          : {
+              id,
+              name: 'João Silva',
+              timezone: 'America/Sao_Paulo',
+              cref: '123456-G/SP',
+              specialties: ['Força'],
+            },
       ),
     getInviteExpiresInDays: () => Promise.resolve(7),
   } as unknown as IdentityQueries;
