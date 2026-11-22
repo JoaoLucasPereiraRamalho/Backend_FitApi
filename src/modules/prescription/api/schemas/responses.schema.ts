@@ -85,3 +85,27 @@ export const versionResponse = z.object({
   archivedAt: timestamp.nullable(),
   isCurrent: z.boolean(),
 });
+
+export const templateSummaryResponse = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  description: z.string().nullable(),
+  focus: z.string().nullable(),
+  weeks: z.number().int().nullable().meta({ description: 'Duração da ficha de origem' }),
+  sessionCount: z.number().int(),
+  itemCount: z.number().int(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+export const templateResponse = templateSummaryResponse.extend({
+  sessions: z.array(
+    z.object({
+      name: z.string(),
+      subtitle: z.string().nullable(),
+      order: z.number().int(),
+      estimatedMinutes: z.number().int(),
+      items: z.array(itemResponse.omit({ prescribedItemId: true })),
+    }),
+  ),
+});

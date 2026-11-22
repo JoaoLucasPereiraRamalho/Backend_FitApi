@@ -10,7 +10,7 @@ import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import { ExerciseQueries } from '../../library/index.js';
 import { cloneContent, type RemovedItem } from '../domain/clone.js';
 import { Mesocycle } from '../domain/mesocycle.js';
-import { MesocycleAccess } from './mesocycle-access.js';
+import { isUsableBy, MesocycleAccess } from './mesocycle-access.js';
 import { MesocycleViews, type MesocycleView } from './mesocycle-view.js';
 import { MESOCYCLE_REPOSITORY, type MesocycleRepository } from './ports/mesocycle.repository.js';
 
@@ -55,12 +55,7 @@ export class CloneMesocycleUseCase {
     const { content, removed } = cloneContent(source.snapshot, {
       newId: () => this.ids.next(),
       name: input.name,
-      usable: (exerciseId) => {
-        const card = cards.get(exerciseId);
-        return (
-          !!card && !card.archived && (card.ownerId === null || card.ownerId === scope.ownerId)
-        );
-      },
+      usable: (exerciseId) => isUsableBy(cards.get(exerciseId), scope.ownerId),
     });
     const clone = Mesocycle.draft({
       id: this.ids.next(),

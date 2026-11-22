@@ -615,7 +615,11 @@ Resposta de leitura (`GET /mesocycles/{id}`): o corpo acima mais `id`, `status`,
 | DELETE | `/templates/{id}` | Exclui |
 | POST | `/templates/{id}/instantiate` | Cria um `DRAFT` independente para um aluno: `{ "studentId": "..." }` |
 
-A cópia é independente: editar a ficha não muda o template (RF-W07).
+Só treinador (`@Roles('TRAINER')`; aluno recebe `403 FORBIDDEN`); template de outro treinador é `404`. O template guarda só a estrutura (sessões, itens, blocos, objetivo e a duração em semanas da ficha de origem, `weeks`), nunca o aluno nem as datas. `fromMesocycleId` precisa ser uma ficha do treinador com vínculo ativo (senão `404`); `name` até 120 e `description` até 500 caracteres (`422`).
+
+Lista (`GET /templates`): `[{ "id", "name", "description", "focus", "weeks", "sessionCount", "itemCount", "createdAt", "updatedAt" }]`, mais novos primeiro. Detalhe: o mesmo mais `sessions` no formato da ficha (sem os ids prescritos), com o resumo de cada `exercise` e `estimatedMinutes`.
+
+Instanciar aceita também `name` opcional (padrão: o nome do template) e devolve o rascunho no formato do clone, com `removedItems` para exercícios que deixaram de estar disponíveis; `startsOn` e `endsOn` saem `null` (o início é do aluno). A cópia é independente: editar a ficha não muda o template, e excluir o template não muda as fichas criadas com ele (RF-W07).
 
 ### Fichas do ponto de vista do aluno
 

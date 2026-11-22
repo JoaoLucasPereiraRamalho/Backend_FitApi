@@ -51,6 +51,19 @@ export interface MesocycleSummaryView extends Omit<MesocycleView, 'sessions'> {
 
 const iso = (value: Date | null) => value?.toISOString() ?? null;
 
+/** O resumo do exercício que vai junto de cada item (null se não existe mais). */
+export function exerciseSummary(card: ExerciseCard | undefined): MesocycleItemView['exercise'] {
+  return card
+    ? {
+        id: card.id,
+        name: card.name,
+        thumbnailUrl: card.thumbnailUrl,
+        muscleGroup: card.muscleGroup,
+        equipment: card.equipment,
+      }
+    : null;
+}
+
 /** Monta a resposta com o resumo de cada exercício, numa consulta só à biblioteca. */
 @Injectable()
 export class MesocycleViews {
@@ -75,15 +88,7 @@ export class MesocycleViews {
             prescribedItemId: item.id,
             order: item.position,
             exerciseId: item.exerciseId,
-            exercise: card
-              ? {
-                  id: card.id,
-                  name: card.name,
-                  thumbnailUrl: card.thumbnailUrl,
-                  muscleGroup: card.muscleGroup,
-                  equipment: card.equipment,
-                }
-              : null,
+            exercise: exerciseSummary(card),
             sets: item.sets,
             repsMin: item.repsMin,
             repsMax: item.repsMax,

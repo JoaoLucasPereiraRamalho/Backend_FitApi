@@ -5,6 +5,13 @@ import { ExerciseQueries, type ExerciseCard } from '../../library/index.js';
 import { LinkingQueries } from '../../linking/index.js';
 import type { Mesocycle, MesocycleContent } from '../domain/mesocycle.js';
 
+/** Exercício que o dono da ficha pode usar: existe, não está arquivado e é da base ou dele. */
+export function isUsableBy(card: ExerciseCard | undefined, ownerId: string): boolean {
+  return (
+    card !== undefined && !card.archived && (card.ownerId === null || card.ownerId === ownerId)
+  );
+}
+
 /**
  * Quem pode o quê com uma ficha (RN04): o dono (treinador com vínculo ativo com o aluno, ou o
  * aluno autônomo) gerencia; o aluno da ficha lê. O resto é 404, nunca 403.
@@ -58,11 +65,9 @@ export class MesocycleAccess {
   async assertExercisesUsable(content: MesocycleContent, ownerId: string): Promise<void> {
     const ids = content.sessions.flatMap((session) => session.items.map((item) => item.exerciseId));
     const cards = await this.exercises.cards(ids);
-    const usable = (card: ExerciseCard | undefined) =>
-      card !== undefined && !card.archived && (card.ownerId === null || card.ownerId === ownerId);
     const issues = content.sessions.flatMap((session, s) =>
       session.items.flatMap((item, i) =>
-        usable(cards.get(item.exerciseId))
+        isUsableBy(cards.get(item.exerciseId), ownerId)
           ? []
           : [
               {

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { LibraryModule } from '../library/index.js';
 import { LinkingModule } from '../linking/index.js';
 import { MesocyclesController } from './api/mesocycles.controller.js';
+import { TemplatesController } from './api/templates.controller.js';
 import { ActivateMesocycleUseCase } from './application/activate-mesocycle.use-case.js';
 import { ArchiveMesocycleUseCase } from './application/archive-mesocycle.use-case.js';
 import { CloneMesocycleUseCase } from './application/clone-mesocycle.use-case.js';
@@ -14,12 +15,19 @@ import { ListVersionsQuery } from './application/list-versions.query.js';
 import { MesocycleAccess } from './application/mesocycle-access.js';
 import { MesocycleViews } from './application/mesocycle-view.js';
 import { MESOCYCLE_REPOSITORY } from './application/ports/mesocycle.repository.js';
+import { CreateTemplateUseCase } from './application/create-template.use-case.js';
+import { DeleteTemplateUseCase } from './application/delete-template.use-case.js';
+import { InstantiateTemplateUseCase } from './application/instantiate-template.use-case.js';
+import { TEMPLATE_REPOSITORY } from './application/ports/template.repository.js';
+import { TemplateViews } from './application/template-view.js';
+import { TemplateQueries } from './application/template.queries.js';
 import { UpdateMesocycleUseCase } from './application/update-mesocycle.use-case.js';
 import { PrismaMesocycleRepository } from './infrastructure/prisma-mesocycle.repository.js';
+import { PrismaTemplateRepository } from './infrastructure/prisma-template.repository.js';
 
 @Module({
   imports: [LinkingModule, LibraryModule],
-  controllers: [MesocyclesController],
+  controllers: [MesocyclesController, TemplatesController],
   providers: [
     { provide: MESOCYCLE_REPOSITORY, useClass: PrismaMesocycleRepository },
     MesocycleAccess,
@@ -34,6 +42,12 @@ import { PrismaMesocycleRepository } from './infrastructure/prisma-mesocycle.rep
     ExerciseUsageQuery,
     CloneMesocycleUseCase,
     ListVersionsQuery,
+    { provide: TEMPLATE_REPOSITORY, useClass: PrismaTemplateRepository },
+    TemplateViews,
+    TemplateQueries,
+    CreateTemplateUseCase,
+    DeleteTemplateUseCase,
+    InstantiateTemplateUseCase,
   ],
   exports: [ExerciseUsageQuery],
 })

@@ -21,6 +21,8 @@ import { BodyMeasurementsRepository } from '../../src/modules/students/body-meas
 import { TrainerNotesRepository } from '../../src/modules/students/trainer-notes.repository.js';
 import { InMemoryMesocycles } from '../../src/modules/prescription/__tests__/in-memory-mesocycles.js';
 import { MESOCYCLE_REPOSITORY } from '../../src/modules/prescription/application/ports/mesocycle.repository.js';
+import { InMemoryTemplates } from '../../src/modules/prescription/__tests__/in-memory-templates.js';
+import { TEMPLATE_REPOSITORY } from '../../src/modules/prescription/application/ports/template.repository.js';
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
@@ -67,6 +69,7 @@ export async function startIdentityApi(
   const library = new InMemoryLibrary();
   const students = new InMemoryStudents();
   const mesocycles = new InMemoryMesocycles();
+  const templates = new InMemoryTemplates();
   const outbox: DomainEvent[] = [];
   const notifications = new InMemoryNotifications();
   let builder = Test.createTestingModule({
@@ -115,6 +118,8 @@ export async function startIdentityApi(
     .useValue(students.trainerNotesRepository)
     .overrideProvider(MESOCYCLE_REPOSITORY)
     .useValue(mesocycles)
+    .overrideProvider(TEMPLATE_REPOSITORY)
+    .useValue(templates)
     .overrideProvider(NotificationsRepository)
     .useValue(notifications.repository)
     .overrideProvider(OutboxWriter)
@@ -148,6 +153,7 @@ export async function startIdentityApi(
     library,
     students,
     mesocycles,
+    templates,
     outbox,
     notifications,
   };
