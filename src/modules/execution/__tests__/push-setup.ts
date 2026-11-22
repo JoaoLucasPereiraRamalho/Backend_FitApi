@@ -93,6 +93,9 @@ export const students = new Map([
   [OTHER_STUDENT, { id: OTHER_STUDENT, name: 'Kenji', timezone: 'Asia/Tokyo' }],
 ]);
 
+/** O savepoint do gancho da gamificação roda SQL cru; aqui ele não tem efeito. */
+export const fakeTx = { $executeRawUnsafe: () => Promise.resolve(0) } as unknown as TransactionContext;
+
 export function pushWorld(
   hook: SessionFinishedHook = { onSessionFinished: () => Promise.resolve(NOT_EVALUATED) },
 ) {
@@ -111,7 +114,7 @@ export function pushWorld(
     run: async <T>(work: (tx: TransactionContext) => Promise<T>) => {
       const saved = { keys: new Map(keys.keys), rows: structuredClone(sessions.rows) };
       try {
-        return await work({} as TransactionContext);
+        return await work(fakeTx);
       } catch (error) {
         keys.keys = saved.keys;
         sessions.rows = saved.rows;

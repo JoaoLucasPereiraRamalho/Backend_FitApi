@@ -8,6 +8,7 @@ import {
   type ExecutedSessionRepository,
 } from './ports/executed-session.repository.js';
 import { SESSION_FINISHED_HOOK, type SessionFinishedHook } from './ports/session-finished.hook.js';
+import { sessionEffects } from './session-effects.js';
 import { sessionFinishedEvent } from './session-finished-event.js';
 import { SessionPlans } from './session-plans.js';
 
@@ -63,7 +64,7 @@ export class AutoCloseSessionsUseCase {
       if (!resolved || !session.autoClose(now, hours, resolved.plan)) return false;
       await this.sessions.save(tx, session);
       await this.outbox.append(tx, sessionFinishedEvent(session));
-      await this.finished.onSessionFinished(tx, session.id);
+      await sessionEffects(this.finished, tx, session.id);
       return true;
     });
   }

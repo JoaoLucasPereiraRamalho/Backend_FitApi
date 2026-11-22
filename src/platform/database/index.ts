@@ -3,3 +3,4 @@ export { HealthController, type HealthReport, type StatusSettable } from './heal
 export { PrismaService } from './prisma.service.js';
 export { UnitOfWork, type TransactionContext } from './unit-of-work.js';
 export { isUniqueViolation } from './unique-violation.js';
+export { withSavepoint } from './savepoint.js';

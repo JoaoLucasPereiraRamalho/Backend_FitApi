@@ -3,10 +3,15 @@ import { IdentityModule } from '../identity/index.js';
 import { ExecutionModule } from '../execution/index.js';
 import { GAMIFICATION_REPOSITORY } from './application/ports/gamification.repository.js';
 import { PrismaGamificationRepository } from './infrastructure/prisma-gamification.repository.js';
+import { GamificationRecalculateQueue } from './infrastructure/recalculation-requests.js';
 
 /** Dias válidos, semanas, sequência e badges (RN06 a RN12). Só o servidor decide (RNF06). */
 @Module({
   imports: [IdentityModule, ExecutionModule],
-  providers: [{ provide: GAMIFICATION_REPOSITORY, useClass: PrismaGamificationRepository }],
+  providers: [
+    { provide: GAMIFICATION_REPOSITORY, useClass: PrismaGamificationRepository },
+    GamificationRecalculateQueue,
+  ],
+  exports: [GamificationRecalculateQueue],
 })
 export class GamificationModule {}

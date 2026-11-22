@@ -8,13 +8,14 @@ import {
 } from './ports/executed-session.repository.js';
 import { SESSION_FINISHED_HOOK, type SessionFinishedHook } from './ports/session-finished.hook.js';
 import { SessionAccess } from './session-access.js';
+import { sessionEffects } from './session-effects.js';
 import { sessionFinishedEvent } from './session-finished-event.js';
 
 const payload = z.object({ sessionId: z.uuid(), rpe: z.number() });
 
 /**
  * SESSION_FINISH: fecha a sessão (FK para a prescrita, RN05), grava os totais calculados no
- * servidor, chama o gancho da gamificação na mesma transação e devolve o resumo.
+ * servidor, chama o gancho da gamificação na mesma transação (num savepoint) e devolve o resumo.
  */
 @Injectable()
 export class FinishSessionUseCase implements MutationHandler<typeof payload> {
@@ -33,7 +34,7 @@ export class FinishSessionUseCase implements MutationHandler<typeof payload> {
     const totals = session.finish({ at: ctx.occurredAt, rpe: input.rpe, plan, now: ctx.now });
     await this.sessions.save(ctx.tx, session);
     await this.outbox.append(ctx.tx, sessionFinishedEvent(session));
-    const effects = await this.finished.onSessionFinished(ctx.tx, session.id);
+    const effects = await sessionEffects(this.finished, ctx.tx, session.id);
     return {
       sessionSummary: { sessionId: session.id, ...totals, personalRecords: [], ...effects },
     };

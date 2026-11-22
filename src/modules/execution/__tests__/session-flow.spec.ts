@@ -156,6 +156,23 @@ describe('fluxo da sessão: iniciar → registrar → finalizar', () => {
     });
   });
 
+  it('falha da gamificação não desfaz a sessão: fica sem avaliação e o evento segue para o worker', async () => {
+    const hook: SessionFinishedHook = {
+      onSessionFinished: vi.fn().mockRejectedValue(new Error('recálculo quebrou')),
+    };
+    const { push, sessions, events } = pushWorld(hook);
+    const id = newSessionId();
+
+    const results = await push.execute(STUDENT, batch(m.start(id), m.finish(id)));
+
+    expect(codes(results)).toEqual(['APPLIED', 'APPLIED']);
+    expect(results[1]).toMatchObject({
+      sessionSummary: { countedForGamification: null, unlockedBadges: [] },
+    });
+    expect(sessions.list()[0]).toMatchObject({ status: 'FINISHED' });
+    expect(events.map((event) => event.type)).toEqual(['SessionFinished']);
+  });
+
   it('finalizar grava o evento SessionFinished com ids e fatos, uma vez só', async () => {
     const { push, events } = pushWorld();
     const id = newSessionId();

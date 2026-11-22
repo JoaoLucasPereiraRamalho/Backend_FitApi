@@ -8,7 +8,7 @@ export const JOB_QUEUE = Symbol('JOB_QUEUE');
 /** O que o worker usa do pg-boss; nos testes entra um falso com o mesmo formato. */
 export type JobQueue = Pick<
   PgBoss,
-  'start' | 'stop' | 'getQueue' | 'createQueue' | 'schedule' | 'work' | 'send' | 'on'
+  'start' | 'stop' | 'getQueue' | 'createQueue' | 'updateQueue' | 'schedule' | 'work' | 'send' | 'on'
 >;
 
 export function createJobQueue(connectionString: string): JobQueue {

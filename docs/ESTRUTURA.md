@@ -134,7 +134,7 @@ Para efeitos que **não** precisam estar na mesma transação, o módulo publica
 | `MessageCreated` | `messaging` | `notifications` (push), `realtime` |
 | `WeekClosed` | `gamification` (worker) | `notifications`, `realtime` (`gamification.updated`) |
 | `BadgeUnlocked` | `gamification` | `notifications` |
-| `SessionFinished` | `execution` (finalizada pelo aluno ou fechada pelo servidor) | ainda sem consumidor; `progress` e `notifications` a partir da Sprint 7 (o efeito na gamificação vai pelo `SessionFinishedHook`, na mesma transação) |
+| `SessionFinished` | `execution` (finalizada pelo aluno ou fechada pelo servidor) | `gamification` (enfileira o job `gamification-recalculate` do aluno, que repete o recálculo do gancho e cobre a falha dele) |
 | `SessionLateSynced` | `execution` | `gamification` (recálculo de semana antiga, até 7 dias) |
 
 Regra: evento carrega **ids e fatos**, nunca entidades inteiras, e o consumidor lê o que precisa pela interface pública.
@@ -227,7 +227,7 @@ modules/execution/
 2. O controller chama `PushMutationsUseCase.execute(userId, body)`.
 3. O caso de uso abre uma transação (`UnitOfWork`) e, para cada mutação, consulta `MutacaoSincronizada` pela chave `clientMutationId`; se já existe, devolve `DUPLICATE` sem gravar de novo.
 4. Para `SESSION_FINISH`, carrega a sessão pelo `SessionRepository`, chama o domínio (`session.finish(rpe, clock.now())`), que valida as invariantes e calcula o volume.
-5. Salva a sessão e a marca de idempotência; chama o gancho `SessionFinishedHook` (implementado por `gamification`), ainda dentro da transação.
+5. Salva a sessão e a marca de idempotência; chama o gancho `SessionFinishedHook` (implementado por `gamification`), ainda dentro da transação, isolado num `SAVEPOINT`: se a gamificação falhar, só o que ela gravou é desfeito, a sessão segue sem avaliação e o worker recalcula a partir do evento `SessionFinished`.
 6. Confirma a transação; devolve os resultados por mutação e o `sessionSummary`.
 7. O controller embrulha em `{ "data": ... }` e responde `200`.
 

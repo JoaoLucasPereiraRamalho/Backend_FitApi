@@ -1,0 +1,37 @@
+import type { StoredEvent } from '../../../platform/outbox/index.js';
+import type { JobSender } from '../../../platform/queue/index.js';
+import { recalculateOnSessionFinished } from '../infrastructure/recalculation-requests.js';
+
+const STUDENT = '00000000-0000-7000-8000-000000000003';
+
+const sessionFinished = (payload: Record<string, unknown>): StoredEvent => ({
+  id: '00000000-0000-7000-e000-000000000001',
+  type: 'SessionFinished',
+  payload: payload as StoredEvent['payload'],
+  occurredAt: new Date('2026-11-22T21:00:00Z'),
+});
+
+describe('SessionFinished → recálculo da gamificação', () => {
+  it('enfileira o recálculo do aluno com a chave dele (um por aluno por vez)', async () => {
+    const sender: JobSender = { send: vi.fn().mockResolvedValue('job-1') };
+    const handler = recalculateOnSessionFinished(sender);
+
+    await handler.handle(sessionFinished({ sessionId: STUDENT, studentId: STUDENT }));
+
+    expect(handler.eventType).toBe('SessionFinished');
+    expect(sender.send).toHaveBeenCalledWith(
+      'gamification-recalculate',
+      { studentId: STUDENT },
+      { singletonKey: STUDENT },
+    );
+  });
+
+  it('falha ao enfileirar sobe para o outbox tentar de novo', async () => {
+    const sender: JobSender = { send: vi.fn().mockRejectedValue(new Error('fila fora')) };
+    const handler = recalculateOnSessionFinished(sender);
+
+    await expect(handler.handle(sessionFinished({ studentId: STUDENT }))).rejects.toThrow(
+      'fila fora',
+    );
+  });
+});

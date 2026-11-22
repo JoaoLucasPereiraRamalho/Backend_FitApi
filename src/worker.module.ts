@@ -9,12 +9,14 @@ import { StorageModule } from './platform/storage/index.js';
 import { AppPortsModule } from './app-ports.module.js';
 import { ExecutionModule, SessionAutoCloseJob } from './modules/execution/index.js';
 import { FilesCleanupJob, FilesModule } from './modules/files/index.js';
+import { GamificationModule, GamificationRecalculateQueue } from './modules/gamification/index.js';
 import { EventHandlersModule } from './event-handlers.module.js';
 import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
 
 /**
  * Composição do processo worker: só manipuladores de jobs e o que eles precisam. Job novo: o
- * módulo exporta a classe (implementa RecurringJob) e ela entra na lista de `jobs` abaixo.
+ * módulo exporta a classe (implementa RecurringJob) e ela entra na lista de `jobs` abaixo; fila sob
+ * demanda (QueueDefinition ou QueuedJob) entra em `queues`.
  */
 @Module({
   imports: [
@@ -28,8 +30,9 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
     // As portas entre módulos (ex.: SessionFinishedHook) valem também para os jobs.
     AppPortsModule,
     QueueModule.forWorker({
-      imports: [FilesModule, EventHandlersModule, ExecutionModule],
+      imports: [FilesModule, EventHandlersModule, ExecutionModule, GamificationModule],
       jobs: [FilesCleanupJob, OutboxDispatchJob, SessionAutoCloseJob],
+      queues: [GamificationRecalculateQueue],
     }),
   ],
 })

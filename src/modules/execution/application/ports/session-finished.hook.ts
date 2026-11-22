@@ -19,7 +19,7 @@ export interface SessionFinishedHook {
 
 export const SESSION_FINISHED_HOOK = Symbol('SESSION_FINISHED_HOOK');
 
-/** Até a gamificação existir (Sprint 7): a sessão não é avaliada. */
+/** Sessão sem avaliação: a gamificação ainda não respondeu (ou falhou e o worker recalcula). */
 export const NOT_EVALUATED: SessionEffects = {
   countedForGamification: null,
   notCountedReason: null,

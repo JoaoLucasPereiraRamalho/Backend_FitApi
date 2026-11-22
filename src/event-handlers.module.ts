@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { z } from 'zod';
+import { recalculateOnSessionFinished } from './modules/gamification/index.js';
 import { NotificationsModule, Notifier } from './modules/notifications/index.js';
 import { MESOCYCLE_ACTIVATED } from './modules/prescription/index.js';
 import {
@@ -8,6 +9,7 @@ import {
   OutboxDispatchJob,
   type OutboxHandler,
 } from './platform/outbox/index.js';
+import { JOB_SENDER, type JobSender } from './platform/queue/index.js';
 
 const mesocycleActivated = z.object({ mesocycleId: z.uuid(), studentId: z.uuid() });
 
@@ -31,15 +33,19 @@ export function newWorkoutNotice(notifier: Notifier): OutboxHandler {
 
 /**
  * Quem consome cada evento de domínio (ESTRUTURA.md, "Eventos entre módulos"). Fica na
- * composição porque liga módulos que não se importam: prescription publica, notifications avisa.
+ * composição porque liga módulos que não se importam: prescription publica, notifications avisa;
+ * execution publica, gamification recalcula no worker.
  */
 @Module({
   imports: [NotificationsModule],
   providers: [
     {
       provide: OUTBOX_HANDLERS,
-      inject: [Notifier],
-      useFactory: (notifier: Notifier): OutboxHandler[] => [newWorkoutNotice(notifier)],
+      inject: [Notifier, JOB_SENDER],
+      useFactory: (notifier: Notifier, jobs: JobSender): OutboxHandler[] => [
+        newWorkoutNotice(notifier),
+        recalculateOnSessionFinished(jobs),
+      ],
     },
     OutboxDispatcher,
     OutboxDispatchJob,
