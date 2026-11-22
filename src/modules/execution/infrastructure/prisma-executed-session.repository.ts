@@ -31,6 +31,19 @@ export class PrismaExecutedSessionRepository implements ExecutedSessionRepositor
     return id ? this.findById(tx, id) : null;
   }
 
+  staleInProgress(
+    tx: TransactionContext,
+    idleSince: Date,
+    limit: number,
+  ): Promise<{ id: string; studentId: string }[]> {
+    return tx.executedSession.findMany({
+      where: { status: 'IN_PROGRESS', deletedAt: null, lastActivityAt: { lte: idleSince } },
+      select: { id: true, studentId: true },
+      orderBy: [{ lastActivityAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+    });
+  }
+
   async sessionIdOfSet(tx: TransactionContext, setId: string): Promise<string | null> {
     const row = await tx.executedSet.findUnique({
       where: { id: setId },

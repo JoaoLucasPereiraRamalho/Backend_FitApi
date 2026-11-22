@@ -33,6 +33,19 @@ export class InMemoryExecutedSessions
     return Promise.resolve(row ? ExecutedSession.restore(structuredClone(row)) : null);
   }
 
+  staleInProgress(
+    _tx: TransactionContext,
+    idleSince: Date,
+    limit: number,
+  ): Promise<{ id: string; studentId: string }[]> {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter((r) => r.status === 'IN_PROGRESS' && !r.deletedAt && r.lastActivityAt <= idleSince)
+        .slice(0, limit)
+        .map((r) => ({ id: r.id, studentId: r.studentId })),
+    );
+  }
+
   sessionIdOfSet(_tx: TransactionContext, setId: string): Promise<string | null> {
     const row = [...this.rows.values()].find((r) => r.sets.some((set) => set.id === setId));
     return Promise.resolve(row?.id ?? null);

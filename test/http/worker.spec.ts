@@ -5,7 +5,7 @@ import { JOB_QUEUE, RECURRING_JOBS, type RecurringJob } from '../../src/platform
 import { WorkerModule } from '../../src/worker.module.js';
 
 describe('processo worker', () => {
-  it('monta o worker com os jobs de limpeza de arquivos e de entrega de eventos', async () => {
+  it('monta o worker com os jobs de limpeza, entrega de eventos e fechamento de sessões', async () => {
     const moduleRef = await Test.createTestingModule({ imports: [WorkerModule] })
       .overrideProvider(PrismaService)
       .useValue({ $connect: vi.fn(), $disconnect: vi.fn() })
@@ -18,6 +18,7 @@ describe('processo worker', () => {
     expect(jobs.map((job) => [job.name, job.cron])).toEqual([
       ['files-cleanup', '0 * * * *'],
       ['outbox-dispatch', '* * * * *'],
+      ['session-auto-close', '*/15 * * * *'],
     ]);
     expect(jobs[0]).toBeInstanceOf(FilesCleanupJob);
   });

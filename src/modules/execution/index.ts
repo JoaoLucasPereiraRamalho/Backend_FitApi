@@ -6,3 +6,4 @@ export {
   type SessionEffects,
   type SessionFinishedHook,
 } from './application/ports/session-finished.hook.js';
+export { SessionAutoCloseJob } from './session-auto-close.job.js';

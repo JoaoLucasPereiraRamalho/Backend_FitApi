@@ -4,6 +4,7 @@ import { LibraryModule } from '../library/index.js';
 import { PrescriptionModule } from '../prescription/index.js';
 import { StudentSessionsController } from './api/student-sessions.controller.js';
 import { SyncController } from './api/sync.controller.js';
+import { AutoCloseSessionsUseCase } from './application/auto-close-sessions.use-case.js';
 import { DeleteSessionUseCase } from './application/delete-session.use-case.js';
 import { DeleteSetUseCase } from './application/delete-set.use-case.js';
 import { FinishSessionUseCase } from './application/finish-session.use-case.js';
@@ -24,6 +25,7 @@ import { SwapExerciseUseCase } from './application/swap-exercise.use-case.js';
 import { PrismaExecutedSessionRepository } from './infrastructure/prisma-executed-session.repository.js';
 import { PrismaSessionHistoryRepository } from './infrastructure/prisma-session-history.repository.js';
 import { PrismaSyncedMutationRepository } from './infrastructure/prisma-synced-mutation.repository.js';
+import { SessionAutoCloseJob } from './session-auto-close.job.js';
 
 const HANDLERS = [
   StartSessionUseCase,
@@ -54,6 +56,9 @@ const HANDLERS = [
     PushMutationsUseCase,
     GetTodayWorkoutQuery,
     SessionHistoryQuery,
+    AutoCloseSessionsUseCase,
+    SessionAutoCloseJob,
   ],
+  exports: [SessionAutoCloseJob],
 })
 export class ExecutionModule {}

@@ -10,6 +10,12 @@ export interface ExecutedSessionRepository {
     tx: TransactionContext,
     studentId: string,
   ): Promise<ExecutedSession | null>;
+  /** Em andamento sem atividade desde `idleSince` (candidatas ao fechamento automático). */
+  staleInProgress(
+    tx: TransactionContext,
+    idleSince: Date,
+    limit: number,
+  ): Promise<{ id: string; studentId: string }[]>;
   /** Sessão dona da série, se o id já existe (o id vem do aparelho). */
   sessionIdOfSet(tx: TransactionContext, setId: string): Promise<string | null>;
   /**

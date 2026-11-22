@@ -6,9 +6,11 @@ import { LoggingModule } from './platform/logging/index.js';
 import { MailModule } from './platform/mail/index.js';
 import { QueueModule } from './platform/queue/index.js';
 import { StorageModule } from './platform/storage/index.js';
+import { AppPortsModule } from './app-ports.module.js';
+import { ExecutionModule, SessionAutoCloseJob } from './modules/execution/index.js';
 import { FilesCleanupJob, FilesModule } from './modules/files/index.js';
 import { EventHandlersModule } from './event-handlers.module.js';
-import { OutboxDispatchJob } from './platform/outbox/index.js';
+import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
 
 /**
  * Composição do processo worker: só manipuladores de jobs e o que eles precisam. Job novo: o
@@ -22,9 +24,12 @@ import { OutboxDispatchJob } from './platform/outbox/index.js';
     DatabaseModule,
     MailModule,
     StorageModule,
+    OutboxModule,
+    // As portas entre módulos (ex.: SessionFinishedHook) valem também para os jobs.
+    AppPortsModule,
     QueueModule.forWorker({
-      imports: [FilesModule, EventHandlersModule],
-      jobs: [FilesCleanupJob, OutboxDispatchJob],
+      imports: [FilesModule, EventHandlersModule, ExecutionModule],
+      jobs: [FilesCleanupJob, OutboxDispatchJob, SessionAutoCloseJob],
     }),
   ],
 })

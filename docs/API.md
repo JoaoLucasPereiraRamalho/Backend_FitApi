@@ -761,7 +761,7 @@ O mesmo conteúdo pode ser enviado em endpoints REST isolados no futuro, mas **n
 | `BODY_MEASUREMENT_ADD` | igual à seção 3 | Registra peso/medidas feitos offline |
 | `MESSAGE_SEND` | `conversationId`, `messageId`, `text` | Mensagens escritas offline |
 
-As séries extras usam `isExtra: true` e `prescribedItemId` do exercício ao qual se somam. O servidor aceita `SET_UPSERT`, `SET_DELETE` e `SESSION_DELETE` em sessão finalizada só dentro de 24 horas (`sessionEditWindowHours`); depois disso devolve `409 SESSION_EDIT_WINDOW_EXPIRED` para aquela mutação. Uma sessão sem atividade por 4 horas é encerrada automaticamente pelo servidor com o que foi registrado.
+As séries extras usam `isExtra: true` e `prescribedItemId` do exercício ao qual se somam. O servidor aceita `SET_UPSERT`, `SET_DELETE` e `SESSION_DELETE` em sessão finalizada só dentro de 24 horas (`sessionEditWindowHours`); depois disso devolve `409 SESSION_EDIT_WINDOW_EXPIRED` para aquela mutação. Uma sessão sem atividade por 4 horas (`sessionAutoCloseInactivityHours`) é encerrada automaticamente pelo servidor com o que foi registrado: o job `session-auto-close` roda a cada 15 minutos, fecha a sessão no instante do último registro, sem `rpe` e com `closedBy: "SYSTEM"`; a janela de edição conta a partir desse fim.
 
 **Resposta `200`** (sempre `200` se o lote foi processado; o resultado de cada mutação está no corpo):
 
