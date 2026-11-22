@@ -134,6 +134,7 @@ Para efeitos que **não** precisam estar na mesma transação, o módulo publica
 | `MessageCreated` | `messaging` | `notifications` (push), `realtime` |
 | `WeekClosed` | `gamification` (worker) | `notifications`, `realtime` (`gamification.updated`) |
 | `BadgeUnlocked` | `gamification` | `notifications` |
+| `SessionFinished` | `execution` (finalizada pelo aluno ou fechada pelo servidor) | ainda sem consumidor; `progress` e `notifications` a partir da Sprint 7 (o efeito na gamificação vai pelo `SessionFinishedHook`, na mesma transação) |
 | `SessionLateSynced` | `execution` | `gamification` (recálculo de semana antiga, até 7 dias) |
 
 Regra: evento carrega **ids e fatos**, nunca entidades inteiras, e o consumidor lê o que precisa pela interface pública.

@@ -1,4 +1,5 @@
 import { FixedClock } from '../../../platform/clock-and-ids/index.js';
+import type { DomainEvent, OutboxWriter } from '../../../platform/outbox/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { IdentityQueries } from '../../identity/index.js';
 import type { ExerciseQueries } from '../../library/index.js';
@@ -98,6 +99,13 @@ export function pushWorld(
   const sessions = new InMemoryExecutedSessions();
   const keys = new InMemorySyncedMutations();
   const clock = new FixedClock(NOW);
+  const events: DomainEvent[] = [];
+  const outbox = {
+    append: (_tx: unknown, event: DomainEvent) => {
+      events.push(event);
+      return Promise.resolve(`evento-${events.length}`);
+    },
+  } as unknown as OutboxWriter;
   // Como a transação real: se o trabalho falha, nada do que ele gravou fica.
   const uow = {
     run: async <T>(work: (tx: TransactionContext) => Promise<T>) => {
@@ -169,7 +177,18 @@ export function pushWorld(
   } as unknown as IdentityQueries;
   const plans = new SessionPlans(prescriptions, exercises);
   const access = new SessionAccess(sessions, plans);
-  const deps = { sessions, plans, access, clock, uow, prescriptions, exercises, identity };
+  const deps = {
+    sessions,
+    plans,
+    access,
+    clock,
+    uow,
+    prescriptions,
+    exercises,
+    identity,
+    outbox,
+    events,
+  };
   const handlers: MutationHandler[] = [
     new StartSessionUseCase(sessions, plans),
     new LogSetUseCase(sessions, access),
@@ -177,7 +196,7 @@ export function pushWorld(
     new NoteExerciseUseCase(sessions, access),
     new SkipExerciseUseCase(sessions, access),
     new SwapExerciseUseCase(sessions, access),
-    new FinishSessionUseCase(sessions, access, hook),
+    new FinishSessionUseCase(sessions, access, hook, outbox),
     new DeleteSessionUseCase(sessions),
   ];
   const push = new PushMutationsUseCase(uow, keys, handlers, identity, clock);

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { OutboxWriter } from '../../../platform/outbox/index.js';
 import { z } from 'zod';
 import type { MutationContext, MutationEffect, MutationHandler } from './mutation.js';
 import {
@@ -7,6 +8,7 @@ import {
 } from './ports/executed-session.repository.js';
 import { SESSION_FINISHED_HOOK, type SessionFinishedHook } from './ports/session-finished.hook.js';
 import { SessionAccess } from './session-access.js';
+import { sessionFinishedEvent } from './session-finished-event.js';
 
 const payload = z.object({ sessionId: z.uuid(), rpe: z.number() });
 
@@ -23,12 +25,14 @@ export class FinishSessionUseCase implements MutationHandler<typeof payload> {
     @Inject(EXECUTED_SESSION_REPOSITORY) private readonly sessions: ExecutedSessionRepository,
     private readonly access: SessionAccess,
     @Inject(SESSION_FINISHED_HOOK) private readonly finished: SessionFinishedHook,
+    private readonly outbox: OutboxWriter,
   ) {}
 
   async apply(ctx: MutationContext, input: z.infer<typeof payload>): Promise<MutationEffect> {
     const { session, plan } = await this.access.load(ctx, input.sessionId);
     const totals = session.finish({ at: ctx.occurredAt, rpe: input.rpe, plan, now: ctx.now });
     await this.sessions.save(ctx.tx, session);
+    await this.outbox.append(ctx.tx, sessionFinishedEvent(session));
     const effects = await this.finished.onSessionFinished(ctx.tx, session.id);
     return {
       sessionSummary: { sessionId: session.id, ...totals, personalRecords: [], ...effects },

@@ -8,7 +8,7 @@ function world() {
   const hook: SessionFinishedHook = { onSessionFinished: vi.fn().mockResolvedValue(NOT_EVALUATED) };
   const w = pushWorld(hook);
   const job = new SessionAutoCloseJob(
-    new AutoCloseSessionsUseCase(w.uow, w.sessions, hook, w.plans, w.identity, w.clock),
+    new AutoCloseSessionsUseCase(w.uow, w.sessions, hook, w.plans, w.identity, w.outbox, w.clock),
   );
   return { ...w, hook, job };
 }
@@ -40,6 +40,12 @@ describe('job session-auto-close', () => {
     expect(closed.totals).toMatchObject({ durationSeconds: 20 * 60, completedSets: 1 });
     expect(w.sessions.rows.get(fresh)?.status).toBe('IN_PROGRESS');
     expect(w.hook.onSessionFinished).toHaveBeenCalledWith(expect.anything(), stale);
+    expect(w.events).toEqual([
+      {
+        type: 'SessionFinished',
+        payload: expect.objectContaining({ sessionId: stale, closedBy: 'SYSTEM' }),
+      },
+    ]);
   });
 
   it('rodar de novo não muda nada (o pg-boss entrega pelo menos uma vez)', async () => {

@@ -155,4 +155,28 @@ describe('fluxo da sessão: iniciar → registrar → finalizar', () => {
       },
     });
   });
+
+  it('finalizar grava o evento SessionFinished com ids e fatos, uma vez só', async () => {
+    const { push, events } = pushWorld();
+    const id = newSessionId();
+    const lote = batch(
+      m.start(id, '2026-11-22T20:00:00Z'),
+      m.finish(id, 8, '2026-11-22T20:45:00Z'),
+    );
+    await push.execute(STUDENT, lote);
+    await push.execute(STUDENT, lote);
+    expect(events).toEqual([
+      {
+        type: 'SessionFinished',
+        payload: {
+          sessionId: id,
+          studentId: STUDENT,
+          prescribedSessionId: expect.any(String) as string,
+          localDate: '2026-11-22',
+          finishedAt: '2026-11-22T20:45:00.000Z',
+          closedBy: 'STUDENT',
+        },
+      },
+    ]);
+  });
 });

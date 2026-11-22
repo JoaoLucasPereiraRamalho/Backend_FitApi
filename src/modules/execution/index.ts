@@ -7,3 +7,4 @@ export {
   type SessionFinishedHook,
 } from './application/ports/session-finished.hook.js';
 export { SessionAutoCloseJob } from './session-auto-close.job.js';
+export { SESSION_FINISHED, type SessionFinishedPayload } from './domain/events.js';

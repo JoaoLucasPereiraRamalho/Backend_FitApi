@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { OutboxWriter } from '../../../platform/outbox/index.js';
 import { CLOCK, type Clock } from '../../../platform/clock-and-ids/index.js';
 import { UnitOfWork } from '../../../platform/database/index.js';
 import { IdentityQueries } from '../../identity/index.js';
@@ -7,6 +8,7 @@ import {
   type ExecutedSessionRepository,
 } from './ports/executed-session.repository.js';
 import { SESSION_FINISHED_HOOK, type SessionFinishedHook } from './ports/session-finished.hook.js';
+import { sessionFinishedEvent } from './session-finished-event.js';
 import { SessionPlans } from './session-plans.js';
 
 const BATCH = 100;
@@ -26,6 +28,7 @@ export class AutoCloseSessionsUseCase {
     @Inject(SESSION_FINISHED_HOOK) private readonly finished: SessionFinishedHook,
     private readonly plans: SessionPlans,
     private readonly identity: IdentityQueries,
+    private readonly outbox: OutboxWriter,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -59,6 +62,7 @@ export class AutoCloseSessionsUseCase {
       );
       if (!resolved || !session.autoClose(now, hours, resolved.plan)) return false;
       await this.sessions.save(tx, session);
+      await this.outbox.append(tx, sessionFinishedEvent(session));
       await this.finished.onSessionFinished(tx, session.id);
       return true;
     });
