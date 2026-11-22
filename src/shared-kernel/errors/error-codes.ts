@@ -37,6 +37,7 @@ export const ERROR_CATALOG = {
   EXERCISE_NAME_TAKEN: { status: 409, kind: 'CONFLICT' },
   ACTIVE_SESSION_EXISTS: { status: 409, kind: 'CONFLICT' },
   SESSION_EDIT_WINDOW_EXPIRED: { status: 409, kind: 'CONFLICT' },
+  SESSION_NOT_IN_PROGRESS: { status: 409, kind: 'CONFLICT' },
   MESOCYCLE_NOT_EDITABLE: { status: 409, kind: 'CONFLICT' },
   MESOCYCLE_INVALID_TRANSITION: { status: 409, kind: 'CONFLICT' },
   VERSION_CONFLICT: { status: 409, kind: 'CONFLICT' },

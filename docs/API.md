@@ -1284,6 +1284,7 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 409 | `EXERCISE_NAME_TAKEN` | Nome duplicado na biblioteca do dono |
 | 409 | `ACTIVE_SESSION_EXISTS` | Já há uma sessão ativa do aluno |
 | 409 | `SESSION_EDIT_WINDOW_EXPIRED` | Passaram mais de 24 horas da finalização |
+| 409 | `SESSION_NOT_IN_PROGRESS` | Pular, trocar ou finalizar uma sessão que já foi finalizada |
 | 409 | `MESOCYCLE_NOT_EDITABLE` | Tentativa de editar ficha que não é `DRAFT` |
 | 409 | `MESOCYCLE_INVALID_TRANSITION` | Mudança de estado proibida: arquivar rascunho que nunca foi ativado, ativar ficha arquivada ou excluir ficha que não é `DRAFT` |
 | 409 | `VERSION_CONFLICT` | Rascunho alterado por outra aba ou dispositivo depois da leitura; recarregue antes de salvar |
