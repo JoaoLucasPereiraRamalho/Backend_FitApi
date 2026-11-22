@@ -94,7 +94,9 @@ export const students = new Map([
 ]);
 
 /** O savepoint do gancho da gamificação roda SQL cru; aqui ele não tem efeito. */
-export const fakeTx = { $executeRawUnsafe: () => Promise.resolve(0) } as unknown as TransactionContext;
+export const fakeTx = {
+  $executeRawUnsafe: () => Promise.resolve(0),
+} as unknown as TransactionContext;
 
 export function pushWorld(
   hook: SessionFinishedHook = { onSessionFinished: () => Promise.resolve(NOT_EVALUATED) },

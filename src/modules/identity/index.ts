@@ -4,6 +4,7 @@ export { HealthDataConsents } from './health-data-consents.js';
 export {
   IdentityQueries,
   type ExecutionSettings,
+  type GamificationSettings,
   type OneRmSettings,
   type StudentCard,
   type StudentStatusSettings,

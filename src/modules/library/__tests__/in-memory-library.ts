@@ -194,6 +194,12 @@ export class InMemoryLibrary {
       if (row) row.deletedAt = now;
       return Promise.resolve();
     },
+    findBadgeKeys: (_tx: TransactionContext, ids: string[]) =>
+      Promise.resolve(
+        this.exercises
+          .filter((row) => ids.includes(row.id) && row.badgeKey !== null)
+          .map((row) => ({ id: row.id, badgeKey: row.badgeKey })),
+      ),
   };
 
   /** Imita o índice exercises_custom_name_per_owner (nome sem maiúsculas, por dono). */

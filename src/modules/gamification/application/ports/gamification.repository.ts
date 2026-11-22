@@ -44,6 +44,14 @@ export interface GamificationRepository {
     days: TrainingDay[],
     at: Date,
   ): Promise<void>;
+  /** Grava o dia (ou o remove, quando não há mais sessão nele). */
+  saveDay(
+    tx: TransactionContext,
+    studentId: string,
+    localDate: LocalDate,
+    day: TrainingDay | null,
+    at: Date,
+  ): Promise<void>;
   daysOf(
     tx: TransactionContext,
     studentId: string,

@@ -16,6 +16,8 @@ import { EXECUTED_SESSION_REPOSITORY } from './application/ports/executed-sessio
 import { SYNCED_MUTATION_REPOSITORY } from './application/ports/synced-mutation.repository.js';
 import { PushMutationsUseCase } from './application/push-mutations.use-case.js';
 import { SESSION_HISTORY_REPOSITORY } from './application/ports/session-history.repository.js';
+import { SESSION_FACTS_READER } from './application/ports/session-facts.reader.js';
+import { SessionFactsQuery } from './application/session-facts.query.js';
 import { SessionAccess } from './application/session-access.js';
 import { SessionHistoryQuery } from './application/session-history.query.js';
 import { SessionPlans } from './application/session-plans.js';
@@ -26,6 +28,7 @@ import { StartSessionUseCase } from './application/start-session.use-case.js';
 import { SwapExerciseUseCase } from './application/swap-exercise.use-case.js';
 import { PrismaExecutedSessionRepository } from './infrastructure/prisma-executed-session.repository.js';
 import { PrismaSessionHistoryRepository } from './infrastructure/prisma-session-history.repository.js';
+import { PrismaSessionFactsReader } from './infrastructure/prisma-session-facts.reader.js';
 import { PrismaSyncedMutationRepository } from './infrastructure/prisma-synced-mutation.repository.js';
 import { SessionAutoCloseJob } from './session-auto-close.job.js';
 
@@ -47,6 +50,8 @@ const HANDLERS = [
     { provide: EXECUTED_SESSION_REPOSITORY, useClass: PrismaExecutedSessionRepository },
     { provide: SYNCED_MUTATION_REPOSITORY, useClass: PrismaSyncedMutationRepository },
     { provide: SESSION_HISTORY_REPOSITORY, useClass: PrismaSessionHistoryRepository },
+    { provide: SESSION_FACTS_READER, useClass: PrismaSessionFactsReader },
+    SessionFactsQuery,
     SessionPlans,
     SessionAccess,
     ...HANDLERS,
@@ -63,6 +68,6 @@ const HANDLERS = [
     AutoCloseSessionsUseCase,
     SessionAutoCloseJob,
   ],
-  exports: [SessionAutoCloseJob, WorkoutActivityQuery],
+  exports: [SessionAutoCloseJob, WorkoutActivityQuery, SessionFactsQuery],
 })
 export class ExecutionModule {}

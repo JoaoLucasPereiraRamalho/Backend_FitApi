@@ -173,19 +173,31 @@ export class PrismaGamificationRepository implements GamificationRepository {
     await tx.trainingDay.deleteMany({
       where: { studentId, localDate: { notIn: days.map((day) => toDbDate(day.localDate)) } },
     });
-    for (const day of days) {
-      const values = {
-        valid: day.valid,
-        sessionIds: day.sessionIds,
-        reason: day.reason,
-        updatedAt: at,
-      };
-      await tx.trainingDay.upsert({
-        where: { studentId_localDate: { studentId, localDate: toDbDate(day.localDate) } },
-        create: { id: this.ids.next(), studentId, localDate: toDbDate(day.localDate), ...values },
-        update: values,
-      });
+    for (const day of days) await this.saveDay(tx, studentId, day.localDate, day, at);
+  }
+
+  async saveDay(
+    tx: TransactionContext,
+    studentId: string,
+    localDate: LocalDate,
+    day: TrainingDay | null,
+    at: Date,
+  ): Promise<void> {
+    if (!day) {
+      await tx.trainingDay.deleteMany({ where: { studentId, localDate: toDbDate(localDate) } });
+      return;
     }
+    const values = {
+      valid: day.valid,
+      sessionIds: day.sessionIds,
+      reason: day.reason,
+      updatedAt: at,
+    };
+    await tx.trainingDay.upsert({
+      where: { studentId_localDate: { studentId, localDate: toDbDate(localDate) } },
+      create: { id: this.ids.next(), studentId, localDate: toDbDate(localDate), ...values },
+      update: values,
+    });
   }
 
   async daysOf(

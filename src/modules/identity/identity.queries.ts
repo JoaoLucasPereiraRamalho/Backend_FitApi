@@ -49,6 +49,21 @@ const oneRmSettingsSchema = z.object({
   oneRmMaxReps: z.number().int().positive(),
 });
 
+/** Parâmetros da gamificação (RN06 a RN08 e sincronização tardia, system_settings). */
+export interface GamificationSettings {
+  weeklyGoalDays: number;
+  validDayMinCompletedSetsPercent: number;
+  validDayMinDurationMinutes: number;
+  lateSyncWindowDays: number;
+}
+
+const gamificationSettingsSchema = z.object({
+  weeklyGoalDays: z.number().int().min(1).max(7),
+  validDayMinCompletedSetsPercent: z.number().int().min(0).max(100),
+  validDayMinDurationMinutes: z.number().int().nonnegative(),
+  lateSyncWindowDays: z.number().int().nonnegative(),
+});
+
 /** Quem fez algo, para exibição (auditoria, autor da versão). */
 export interface UserSummary {
   id: string;
@@ -97,34 +112,26 @@ export class IdentityQueries {
     return new Map(cards.map((card) => [card.id, card]));
   }
 
-  async getStudentStatusSettings(): Promise<StudentStatusSettings> {
-    const keys = Object.keys(studentStatusSettingsSchema.shape);
-    const values = await this.uow.run((tx) => this.settings.getValues(tx, keys));
-    const parsed = studentStatusSettingsSchema.safeParse(values);
-    if (!parsed.success) {
-      throw new MissingSystemSettingError(
-        parsed.error.issues[0]?.path.join('.') ?? keys.join(', '),
-      );
-    }
-    return parsed.data;
+  getStudentStatusSettings(): Promise<StudentStatusSettings> {
+    return this.readSettings(studentStatusSettingsSchema);
   }
 
-  async getExecutionSettings(): Promise<ExecutionSettings> {
-    const keys = Object.keys(executionSettingsSchema.shape);
-    const values = await this.uow.run((tx) => this.settings.getValues(tx, keys));
-    const parsed = executionSettingsSchema.safeParse(values);
-    if (!parsed.success) {
-      throw new MissingSystemSettingError(
-        parsed.error.issues[0]?.path.join('.') ?? keys.join(', '),
-      );
-    }
-    return parsed.data;
+  getExecutionSettings(): Promise<ExecutionSettings> {
+    return this.readSettings(executionSettingsSchema);
   }
 
-  async getOneRmSettings(): Promise<OneRmSettings> {
-    const keys = Object.keys(oneRmSettingsSchema.shape);
+  getOneRmSettings(): Promise<OneRmSettings> {
+    return this.readSettings(oneRmSettingsSchema);
+  }
+
+  getGamificationSettings(): Promise<GamificationSettings> {
+    return this.readSettings(gamificationSettingsSchema);
+  }
+
+  private async readSettings<S extends z.ZodObject>(schema: S): Promise<z.infer<S>> {
+    const keys = Object.keys(schema.shape);
     const values = await this.uow.run((tx) => this.settings.getValues(tx, keys));
-    const parsed = oneRmSettingsSchema.safeParse(values);
+    const parsed = schema.safeParse(values);
     if (!parsed.success) {
       throw new MissingSystemSettingError(
         parsed.error.issues[0]?.path.join('.') ?? keys.join(', '),

@@ -52,6 +52,14 @@ export class ExerciseQueries {
     );
   }
 
+  /** badgeKey dos exercícios base de força (RN10); exercício sem badgeKey não aparece. */
+  async badgeKeys(exerciseIds: string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(exerciseIds)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.uow.run((tx) => this.exercises.findBadgeKeys(tx, unique));
+    return new Map(rows.flatMap((row) => (row.badgeKey ? [[row.id, row.badgeKey]] : [])));
+  }
+
   /**
    * Alternativas aprovadas por exercício: as da base e as de quem prescreveu (o treinador, ou o
    * próprio aluno autônomo). É a lista que vale para a troca durante o treino.

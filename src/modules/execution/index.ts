@@ -11,3 +11,4 @@ export { SESSION_FINISHED, type SessionFinishedPayload } from './domain/events.j
 export { PULL_SOURCES, type PullSources } from './application/ports/pull-sources.port.js';
 export { WorkoutActivityQuery } from './application/workout-activity.query.js';
 export type { WorkoutActivity } from './application/ports/session-history.repository.js';
+export { SessionFactsQuery, type SessionFacts } from './application/session-facts.query.js';

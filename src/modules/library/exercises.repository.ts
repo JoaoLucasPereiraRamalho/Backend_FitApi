@@ -225,4 +225,15 @@ export class ExercisesRepository {
   findByIdsIncludingArchived(tx: TransactionContext, ids: string[]): Promise<ExerciseRow[]> {
     return tx.exercise.findMany({ where: { id: { in: ids } }, include: withCatalogs });
   }
+
+  /** Exercícios base ligados aos badges de força (RN10), entre os pedidos. */
+  findBadgeKeys(
+    tx: TransactionContext,
+    ids: string[],
+  ): Promise<{ id: string; badgeKey: string | null }[]> {
+    return tx.exercise.findMany({
+      where: { id: { in: ids }, badgeKey: { not: null } },
+      select: { id: true, badgeKey: true },
+    });
+  }
 }
