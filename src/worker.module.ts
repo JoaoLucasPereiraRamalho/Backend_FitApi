@@ -13,6 +13,7 @@ import {
   GamificationBackfillJob,
   GamificationModule,
   GamificationRecalculateJob,
+  WeeklyCloseJob,
 } from './modules/gamification/index.js';
 import { EventHandlersModule } from './event-handlers.module.js';
 import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
@@ -35,7 +36,7 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
     AppPortsModule,
     QueueModule.forWorker({
       imports: [FilesModule, EventHandlersModule, ExecutionModule, GamificationModule],
-      jobs: [FilesCleanupJob, OutboxDispatchJob, SessionAutoCloseJob],
+      jobs: [FilesCleanupJob, OutboxDispatchJob, SessionAutoCloseJob, WeeklyCloseJob],
       queues: [GamificationRecalculateJob, GamificationBackfillJob],
     }),
   ],

@@ -9,6 +9,8 @@ import { GamificationSessionHook } from './application/session-finished.hook.js'
 import { ExecutionSessionFacts } from './infrastructure/execution-session-facts.js';
 import { PrismaGamificationRepository } from './infrastructure/prisma-gamification.repository.js';
 import { BackfillGamificationUseCase } from './application/backfill-gamification.use-case.js';
+import { CloseWeeksUseCase } from './application/close-weeks.use-case.js';
+import { WeeklyCloseJob } from './weekly-close.job.js';
 import { GamificationBackfillJob } from './gamification-backfill.job.js';
 import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
 
@@ -24,7 +26,14 @@ import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
     GamificationRecalculateJob,
     BackfillGamificationUseCase,
     GamificationBackfillJob,
+    CloseWeeksUseCase,
+    WeeklyCloseJob,
   ],
-  exports: [GamificationRecalculateJob, GamificationBackfillJob, GamificationSessionHook],
+  exports: [
+    GamificationRecalculateJob,
+    GamificationBackfillJob,
+    WeeklyCloseJob,
+    GamificationSessionHook,
+  ],
 })
 export class GamificationModule {}

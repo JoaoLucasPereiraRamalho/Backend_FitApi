@@ -43,6 +43,16 @@ export interface GamificationRepository {
     studentId: string,
     awards: Pick<BadgeAward, 'badgeKey' | 'origin' | 'evidence'>[],
   ): Promise<void>;
+  /**
+   * Alunos com semana ainda não fechada antes de `before` (closedThrough menor), em ordem de id,
+   * depois de `after`.
+   */
+  statesToClose(
+    tx: TransactionContext,
+    before: LocalDate,
+    after: string | null,
+    limit: number,
+  ): Promise<{ studentId: string; closedThrough: LocalDate | null }[]>;
   stateOf(tx: TransactionContext, studentId: string): Promise<GamificationState | null>;
   saveState(tx: TransactionContext, studentId: string, state: GamificationState): Promise<void>;
   weeksOf(tx: TransactionContext, studentId: string): Promise<StoredWeek[]>;

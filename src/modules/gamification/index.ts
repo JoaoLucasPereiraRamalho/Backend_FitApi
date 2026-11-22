@@ -8,4 +8,10 @@ export {
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from './infrastructure/recalculation-requests.js';
-export { BADGE_UNLOCKED, type BadgeUnlockedPayload } from './domain/events.js';
+export {
+  BADGE_UNLOCKED,
+  WEEK_CLOSED,
+  type BadgeUnlockedPayload,
+  type WeekClosedPayload,
+} from './domain/events.js';
+export { WeeklyCloseJob } from './weekly-close.job.js';

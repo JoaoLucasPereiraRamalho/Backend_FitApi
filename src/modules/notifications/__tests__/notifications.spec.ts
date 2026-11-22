@@ -3,7 +3,11 @@ import type { TransactionContext, UnitOfWork } from '../../../platform/database/
 import type { PrismaService } from '../../../platform/database/index.js';
 import { OutboxDispatcher, type StoredEvent } from '../../../platform/outbox/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
-import { badgeUnlockedNotice, newWorkoutNotice } from '../../../event-handlers.module.js';
+import {
+  badgeUnlockedNotice,
+  newWorkoutNotice,
+  streakBrokenNotice,
+} from '../../../event-handlers.module.js';
 import { NotificationsService } from '../notifications.service.js';
 import { Notifier } from '../notifier.js';
 import { InMemoryNotifications } from './in-memory-notifications.js';
@@ -114,6 +118,32 @@ describe('notificação de novo treino', () => {
       title: 'Nova conquista',
       body: 'Você desbloqueou o badge Fera da Rotina.',
       target: { screen: 'ACHIEVEMENTS', params: { badgeKey: 'IRON_ROUTINE' } },
+    });
+  });
+
+  it('WeekClosed avisa só quando uma sequência foi perdida', async () => {
+    const { db, notifier } = setup();
+    const handler = streakBrokenNotice(notifier);
+    const closed = (id: string, brokenStreak: number): StoredEvent => ({
+      id,
+      type: 'WeekClosed',
+      payload: {
+        studentId: STUDENT,
+        weekStart: '2026-11-16',
+        completed: brokenStreak === 0,
+        currentStreak: 0,
+        brokenStreak,
+      },
+      occurredAt: NOW,
+    });
+
+    await handler.handle(closed('00000000-0000-7000-c000-0000000000c1', 0));
+    await handler.handle(closed('00000000-0000-7000-c000-0000000000c2', 4));
+
+    expect(db.rows).toHaveLength(1);
+    expect(db.rows[0]).toMatchObject({
+      type: 'STREAK_BROKEN',
+      body: 'Você chegou a 4 semana(s) seguidas. Que tal começar outra hoje?',
     });
   });
 

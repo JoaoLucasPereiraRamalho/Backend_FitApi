@@ -127,6 +127,27 @@ export class PrismaGamificationRepository implements GamificationRepository {
     }
   }
 
+  async statesToClose(
+    tx: TransactionContext,
+    before: LocalDate,
+    after: string | null,
+    limit: number,
+  ): Promise<{ studentId: string; closedThrough: LocalDate | null }[]> {
+    const rows = await tx.gamificationState.findMany({
+      where: {
+        OR: [{ closedThrough: null }, { closedThrough: { lt: toDbDate(before) } }],
+        ...(after && { studentId: { gt: after } }),
+      },
+      select: { studentId: true, closedThrough: true },
+      orderBy: { studentId: 'asc' },
+      take: limit,
+    });
+    return rows.map((row) => ({
+      studentId: row.studentId,
+      closedThrough: row.closedThrough ? toLocalDate(row.closedThrough) : null,
+    }));
+  }
+
   async stateOf(tx: TransactionContext, studentId: string): Promise<GamificationState | null> {
     const row = await tx.gamificationState.findUnique({ where: { studentId } });
     if (!row) return null;

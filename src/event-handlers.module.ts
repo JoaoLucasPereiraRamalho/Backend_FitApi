@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { z } from 'zod';
 import {
   BADGE_UNLOCKED,
+  WEEK_CLOSED,
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from './modules/gamification/index.js';
@@ -59,6 +60,27 @@ export function badgeUnlockedNotice(notifier: Notifier): OutboxHandler {
   };
 }
 
+const weekClosed = z.object({ studentId: z.uuid(), brokenStreak: z.number().int() });
+
+/** WeekClosed com sequência perdida → aviso para o aluno recomeçar (no app; push na Sprint 8). */
+export function streakBrokenNotice(notifier: Notifier): OutboxHandler {
+  return {
+    eventType: WEEK_CLOSED,
+    async handle(event) {
+      const payload = weekClosed.parse(event.payload);
+      if (payload.brokenStreak <= 0) return;
+      await notifier.notify({
+        userId: payload.studentId,
+        type: 'STREAK_BROKEN',
+        title: 'Sua sequência terminou',
+        body: `Você chegou a ${payload.brokenStreak} semana(s) seguidas. Que tal começar outra hoje?`,
+        target: { screen: 'ACHIEVEMENTS', params: {} },
+        sourceEventId: event.id,
+      });
+    },
+  };
+}
+
 /**
  * Quem consome cada evento de domínio (ESTRUTURA.md, "Eventos entre módulos"). Fica na
  * composição porque liga módulos que não se importam: prescription publica, notifications avisa;
@@ -75,6 +97,7 @@ export function badgeUnlockedNotice(notifier: Notifier): OutboxHandler {
         recalculateOnSessionFinished(jobs),
         recalculateOnSessionCorrected(jobs),
         badgeUnlockedNotice(notifier),
+        streakBrokenNotice(notifier),
       ],
     },
     OutboxDispatcher,

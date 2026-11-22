@@ -26,6 +26,7 @@ describe('processo worker', () => {
       ['files-cleanup', '0 * * * *'],
       ['outbox-dispatch', '* * * * *'],
       ['session-auto-close', '*/15 * * * *'],
+      ['weekly-close', '5 * * * *'],
     ]);
     expect(jobs[0]).toBeInstanceOf(FilesCleanupJob);
     const queues = moduleRef.get<QueueDefinition[]>(QUEUE_DEFINITIONS);

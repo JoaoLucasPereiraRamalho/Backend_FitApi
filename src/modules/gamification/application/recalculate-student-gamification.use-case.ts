@@ -97,8 +97,8 @@ export class RecalculateStudentGamificationUseCase {
       countedSessions: result.countedSessions.length,
       totalVolumeKg:
         Math.round(result.countedSessions.reduce((sum, s) => sum + s.volumeKg, 0) * 100) / 100,
-      // Aluno novo: nada antes da semana passada para o weekly-close fechar.
-      closedThrough: previous?.closedThrough ?? addDays(weekStartOf(today), -14),
+      // Aluno novo: o weekly-close começa pela semana atual (nada antes dela para fechar).
+      closedThrough: previous?.closedThrough ?? addDays(weekStartOf(today), -7),
       streakAtRiskNotifiedOn: previous?.streakAtRiskNotifiedOn ?? null,
       recalculatedAt: now,
     };

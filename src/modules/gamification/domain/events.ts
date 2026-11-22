@@ -8,3 +8,16 @@ export interface BadgeUnlockedPayload {
   badgeName: string;
   unlockedAt: string;
 }
+
+/** O worker fechou a semana do aluno (domingo já passou no fuso dele). */
+export const WEEK_CLOSED = 'WeekClosed';
+
+export interface WeekClosedPayload {
+  [key: string]: string | number | boolean;
+  studentId: string;
+  weekStart: string;
+  completed: boolean;
+  currentStreak: number;
+  /** Sequência que acabou de ser perdida (0 quando a semana foi concluída ou não havia sequência). */
+  brokenStreak: number;
+}

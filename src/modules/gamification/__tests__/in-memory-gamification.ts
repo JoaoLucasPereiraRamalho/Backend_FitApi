@@ -67,6 +67,23 @@ export class InMemoryGamification implements GamificationRepository {
     return Promise.resolve();
   }
 
+  statesToClose(
+    _tx: TransactionContext,
+    before: LocalDate,
+    after: string | null,
+    limit: number,
+  ): Promise<{ studentId: string; closedThrough: LocalDate | null }[]> {
+    return Promise.resolve(
+      [...this.states.entries()]
+        .filter(
+          ([id, state]) => (after === null || id > after) && (state.closedThrough ?? '') < before,
+        )
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(0, limit)
+        .map(([studentId, state]) => ({ studentId, closedThrough: state.closedThrough })),
+    );
+  }
+
   stateOf(_tx: TransactionContext, studentId: string): Promise<GamificationState | null> {
     const state = this.states.get(studentId);
     return Promise.resolve(state ? structuredClone(state) : null);
