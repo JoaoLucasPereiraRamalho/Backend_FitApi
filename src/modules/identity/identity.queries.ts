@@ -32,6 +32,19 @@ const executionSettingsSchema = z.object({
   sessionAutoCloseInactivityHours: z.number().int().positive(),
 });
 
+/** RN03: base mínima e teto de repetições do 1RM estimado (system_settings). */
+export interface OneRmSettings {
+  oneRmMinExecutions: number;
+  oneRmWindowDays: number;
+  oneRmMaxReps: number;
+}
+
+const oneRmSettingsSchema = z.object({
+  oneRmMinExecutions: z.number().int().positive(),
+  oneRmWindowDays: z.number().int().positive(),
+  oneRmMaxReps: z.number().int().positive(),
+});
+
 /** Quem fez algo, para exibição (auditoria, autor da versão). */
 export interface UserSummary {
   id: string;
@@ -96,6 +109,18 @@ export class IdentityQueries {
     const keys = Object.keys(executionSettingsSchema.shape);
     const values = await this.uow.run((tx) => this.settings.getValues(tx, keys));
     const parsed = executionSettingsSchema.safeParse(values);
+    if (!parsed.success) {
+      throw new MissingSystemSettingError(
+        parsed.error.issues[0]?.path.join('.') ?? keys.join(', '),
+      );
+    }
+    return parsed.data;
+  }
+
+  async getOneRmSettings(): Promise<OneRmSettings> {
+    const keys = Object.keys(oneRmSettingsSchema.shape);
+    const values = await this.uow.run((tx) => this.settings.getValues(tx, keys));
+    const parsed = oneRmSettingsSchema.safeParse(values);
     if (!parsed.success) {
       throw new MissingSystemSettingError(
         parsed.error.issues[0]?.path.join('.') ?? keys.join(', '),

@@ -17,7 +17,7 @@ export const timelineItemResponse = z.object({
 });
 
 export const progressResponse = z.object({
-  metric: z.enum(['VOLUME', 'LOAD']),
+  metric: z.enum(['VOLUME', 'LOAD', 'ONE_RM']),
   unit: z.literal('KG'),
   period: z.enum(['4W', '3M', '6M', 'ALL']),
   points: z.array(
@@ -29,8 +29,32 @@ export const progressResponse = z.object({
   ),
   variationPercent: z.number().nullable(),
   variationComparedTo: z.literal('PREVIOUS_PERIOD'),
+  estimatedOneRepMax: z
+    .object({
+      valueKg: z
+        .number()
+        .nullable()
+        .meta({ description: 'Estimativa (Epley); null sem base mínima' }),
+      reason: z.enum(['INSUFFICIENT_DATA']).nullable(),
+      basedOn: z
+        .object({ localDate: z.iso.date(), loadKg: z.number(), reps: z.number().int() })
+        .nullable(),
+      validExecutions: z.number().int(),
+      requiredExecutions: z.number().int(),
+      missingExecutions: z.number().int(),
+    })
+    .nullable()
+    .meta({ description: 'Só com exerciseId (LOAD ou ONE_RM)' }),
   cards: z.object({
-    oneRm: z.array(z.never()),
+    oneRm: z.array(
+      z.object({
+        exerciseId: z.uuid(),
+        exerciseName: z.string(),
+        valueKg: z.number().nullable(),
+        reason: z.enum(['INSUFFICIENT_DATA']).nullable(),
+        missingExecutions: z.number().int(),
+      }),
+    ),
     completedSessionsThisMonth: z.number().int(),
   }),
   availableExercises: z.array(z.object({ id: z.uuid(), name: z.string() })),

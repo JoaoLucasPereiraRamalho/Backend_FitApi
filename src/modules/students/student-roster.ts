@@ -40,4 +40,14 @@ export class StudentRoster {
     const card = (await this.identity.getStudentCards([studentId])).get(studentId);
     return card ? { id: card.id, name: card.name, timezone: card.timezone } : null;
   }
+
+  /** Regras do 1RM estimado (RN03), lidas de system_settings. */
+  async oneRmRules(): Promise<{ minExecutions: number; windowDays: number; maxReps: number }> {
+    const settings = await this.identity.getOneRmSettings();
+    return {
+      minExecutions: settings.oneRmMinExecutions,
+      windowDays: settings.oneRmWindowDays,
+      maxReps: settings.oneRmMaxReps,
+    };
+  }
 }

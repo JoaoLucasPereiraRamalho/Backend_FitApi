@@ -4,7 +4,13 @@ import { NotFoundError, ValidationError } from '../../../shared-kernel/errors/in
 import { addDays, localDateOf, weekStartOf } from '../../../shared-kernel/time/index.js';
 import type { LocalDate } from '../../../shared-kernel/types/index.js';
 import { StudentRoster } from '../../students/index.js';
-import { maxLoadByDate, volumeByDate } from '../domain/performed-set.js';
+import {
+  estimate1RM,
+  oneRepMax,
+  type OneRmEstimate,
+  type OneRmRules,
+} from '../domain/one-rep-max.js';
+import { maxLoadByDate, volumeByDate, type PerformedSet } from '../domain/performed-set.js';
 import {
   variationPercent,
   weeklySeries,
@@ -13,7 +19,7 @@ import {
 } from '../domain/weekly-series.js';
 import { PERFORMED_SETS_READER, type PerformedSetsReader } from './ports/performed-sets.reader.js';
 
-export type ProgressMetric = 'VOLUME' | 'LOAD';
+export type ProgressMetric = 'VOLUME' | 'LOAD' | 'ONE_RM';
 export type ProgressPeriod = '4W' | '3M' | '6M' | 'ALL';
 
 const PERIOD_WEEKS: Record<Exclude<ProgressPeriod, 'ALL'>, number> = {
@@ -31,6 +37,17 @@ export interface ProgressQueryInput {
   muscleGroup?: string;
 }
 
+export interface OneRmCard {
+  exerciseId: string;
+  exerciseName: string;
+  valueKg: number | null;
+  reason: 'INSUFFICIENT_DATA' | null;
+  missingExecutions: number;
+}
+
+/** Cartões de 1RM: os exercícios feitos mais recentemente. */
+const ONE_RM_CARDS = 3;
+
 export interface ProgressView {
   metric: ProgressMetric;
   unit: 'KG';
@@ -38,8 +55,10 @@ export interface ProgressView {
   points: WeeklyPoint[];
   variationPercent: number | null;
   variationComparedTo: 'PREVIOUS_PERIOD';
+  /** Com `exerciseId`: o 1RM estimado de hoje (RN03), ou null com quantos treinos faltam. */
+  estimatedOneRepMax: OneRmEstimate | null;
   cards: {
-    oneRm: never[];
+    oneRm: OneRmCard[];
     completedSessionsThisMonth: number;
   };
   /** Exercícios que o aluno já fez, para escolher o gráfico de carga. */
@@ -73,9 +92,13 @@ export class GetProgressQuery {
   }
 
   private async build(studentId: string, input: ProgressQueryInput): Promise<ProgressView> {
-    if (input.metric === 'LOAD' && !input.exerciseId) {
+    if (input.metric !== 'VOLUME' && !input.exerciseId) {
       throw new ValidationError([
-        { field: 'exerciseId', rule: 'required', message: 'Escolha o exercício para ver a carga.' },
+        {
+          field: 'exerciseId',
+          rule: 'required',
+          message: 'Escolha o exercício para ver a evolução.',
+        },
       ]);
     }
     const profile = await this.roster.profileOf(studentId);
@@ -83,7 +106,7 @@ export class GetProgressQuery {
     const today = localDateOf(this.clock.now(), profile.timezone);
     const current = weekStartOf(today);
     const filter = {
-      ...(input.metric === 'LOAD' && { exerciseId: input.exerciseId }),
+      ...(input.metric !== 'VOLUME' && { exerciseId: input.exerciseId }),
       ...(input.metric === 'VOLUME' && input.muscleGroup && { muscleGroup: input.muscleGroup }),
     };
 
@@ -92,13 +115,27 @@ export class GetProgressQuery {
     const previousWeeks = weeks.map((week) => addDays(week, -7 * count));
     const from = previousWeeks[0] ?? current;
 
-    const [sets, exercises, sessions] = await Promise.all([
+    const rules = await this.roster.oneRmRules();
+    const windowStart = addDays(today, -(rules.windowDays - 1));
+    const [sets, exercises, sessions, recent] = await Promise.all([
       this.reader.setsOf(studentId, from, filter),
       this.reader.exercisesDone(studentId, 50),
       this.reader.finishedSessions(studentId, `${today.slice(0, 7)}-01`, today),
+      this.reader.setsOf(studentId, windowStart, {}),
     ]);
     const aggregate: Aggregate = input.metric === 'VOLUME' ? 'SUM' : 'MAX';
-    const daily = input.metric === 'VOLUME' ? volumeByDate(sets) : maxLoadByDate(sets);
+    const daily =
+      input.metric === 'VOLUME'
+        ? volumeByDate(sets)
+        : input.metric === 'LOAD'
+          ? maxLoadByDate(sets)
+          : bestEstimateByDate(sets, rules);
+    const estimateOf = (exerciseId: string) =>
+      oneRepMax(
+        recent.filter((set) => set.exerciseId === exerciseId),
+        today,
+        rules,
+      );
     const weekOf = (localDate: string) => weekStartOf(localDate as LocalDate);
     const points = weeklySeries(daily, weeks, weekOf, aggregate);
     const previous = weeklySeries(daily, previousWeeks, weekOf, aggregate);
@@ -112,7 +149,21 @@ export class GetProgressQuery {
       points,
       variationPercent: variationPercent(hasData(points), hasData(previous), aggregate),
       variationComparedTo: 'PREVIOUS_PERIOD',
-      cards: { oneRm: [], completedSessionsThisMonth: sessions },
+      estimatedOneRepMax:
+        input.exerciseId && input.metric !== 'VOLUME' ? estimateOf(input.exerciseId) : null,
+      cards: {
+        oneRm: exercises.slice(0, ONE_RM_CARDS).map((exercise) => {
+          const estimate = estimateOf(exercise.id);
+          return {
+            exerciseId: exercise.id,
+            exerciseName: exercise.name,
+            valueKg: estimate.valueKg,
+            reason: estimate.reason,
+            missingExecutions: estimate.missingExecutions,
+          };
+        }),
+        completedSessionsThisMonth: sessions,
+      },
       availableExercises: exercises,
     };
   }
@@ -135,4 +186,16 @@ export class GetProgressQuery {
       ) + 1;
     return Math.min(MAX_POINTS, Math.max(1, weeks));
   }
+}
+
+/** Maior 1RM estimado por dia (Epley sobre séries dentro do teto de repetições). */
+function bestEstimateByDate(sets: readonly PerformedSet[], rules: OneRmRules) {
+  const byDate = new Map<string, number>();
+  for (const set of sets) {
+    const value = estimate1RM(set.loadKg, set.reps, rules.maxReps);
+    if (value !== null) byDate.set(set.localDate, Math.max(byDate.get(set.localDate) ?? 0, value));
+  }
+  return [...byDate]
+    .map(([localDate, value]) => ({ localDate, value }))
+    .sort((a, b) => a.localDate.localeCompare(b.localDate));
 }

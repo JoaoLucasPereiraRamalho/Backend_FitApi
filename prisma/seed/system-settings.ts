@@ -15,6 +15,10 @@ export const SYSTEM_SETTINGS_SEED = {
   studentInactiveAfterDays: 7,
   endedLinksVisibleDays: 90,
   sessionAutoCloseInactivityHours: 4,
+  // RN03: 1RM estimado só com execuções válidas suficientes na janela, séries de até N repetições.
+  oneRmMinExecutions: 3,
+  oneRmWindowDays: 28,
+  oneRmMaxReps: 10,
   suspiciousLoadIncreasePercent: 50,
   minAppVersion: '1.0.0',
   // Bloqueio da conta após falhas seguidas de login (423 ACCOUNT_LOCKED).

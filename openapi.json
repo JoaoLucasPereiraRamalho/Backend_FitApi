@@ -13286,7 +13286,8 @@
               "default": "VOLUME",
               "enum": [
                 "VOLUME",
-                "LOAD"
+                "LOAD",
+                "ONE_RM"
               ],
               "type": "string"
             }
@@ -13367,7 +13368,49 @@
                             },
                             "oneRm": {
                               "items": {
-                                "not": {}
+                                "additionalProperties": false,
+                                "properties": {
+                                  "exerciseId": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "exerciseName": {
+                                    "type": "string"
+                                  },
+                                  "missingExecutions": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "INSUFFICIENT_DATA"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "valueKg": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "exerciseId",
+                                  "exerciseName",
+                                  "valueKg",
+                                  "reason",
+                                  "missingExecutions"
+                                ],
+                                "type": "object"
                               },
                               "type": "array"
                             }
@@ -13378,10 +13421,99 @@
                           ],
                           "type": "object"
                         },
+                        "estimatedOneRepMax": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "basedOn": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "loadKg": {
+                                          "type": "number"
+                                        },
+                                        "localDate": {
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "type": "string"
+                                        },
+                                        "reps": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": -9007199254740991,
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "localDate",
+                                        "loadKg",
+                                        "reps"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "missingExecutions": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "reason": {
+                                  "anyOf": [
+                                    {
+                                      "enum": [
+                                        "INSUFFICIENT_DATA"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "requiredExecutions": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "validExecutions": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "valueKg": {
+                                  "description": "Estimativa (Epley); null sem base mínima",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "valueKg",
+                                "reason",
+                                "basedOn",
+                                "validExecutions",
+                                "requiredExecutions",
+                                "missingExecutions"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Só com exerciseId (LOAD ou ONE_RM)"
+                        },
                         "metric": {
                           "enum": [
                             "VOLUME",
-                            "LOAD"
+                            "LOAD",
+                            "ONE_RM"
                           ],
                           "type": "string"
                         },
@@ -13445,6 +13577,7 @@
                         "points",
                         "variationPercent",
                         "variationComparedTo",
+                        "estimatedOneRepMax",
                         "cards",
                         "availableExercises"
                       ],
@@ -27005,7 +27138,8 @@
               "default": "VOLUME",
               "enum": [
                 "VOLUME",
-                "LOAD"
+                "LOAD",
+                "ONE_RM"
               ],
               "type": "string"
             }
@@ -27086,7 +27220,49 @@
                             },
                             "oneRm": {
                               "items": {
-                                "not": {}
+                                "additionalProperties": false,
+                                "properties": {
+                                  "exerciseId": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  },
+                                  "exerciseName": {
+                                    "type": "string"
+                                  },
+                                  "missingExecutions": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "INSUFFICIENT_DATA"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "valueKg": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "exerciseId",
+                                  "exerciseName",
+                                  "valueKg",
+                                  "reason",
+                                  "missingExecutions"
+                                ],
+                                "type": "object"
                               },
                               "type": "array"
                             }
@@ -27097,10 +27273,99 @@
                           ],
                           "type": "object"
                         },
+                        "estimatedOneRepMax": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "basedOn": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "loadKg": {
+                                          "type": "number"
+                                        },
+                                        "localDate": {
+                                          "format": "date",
+                                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                          "type": "string"
+                                        },
+                                        "reps": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": -9007199254740991,
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "localDate",
+                                        "loadKg",
+                                        "reps"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "missingExecutions": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "reason": {
+                                  "anyOf": [
+                                    {
+                                      "enum": [
+                                        "INSUFFICIENT_DATA"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "requiredExecutions": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "validExecutions": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "valueKg": {
+                                  "description": "Estimativa (Epley); null sem base mínima",
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "valueKg",
+                                "reason",
+                                "basedOn",
+                                "validExecutions",
+                                "requiredExecutions",
+                                "missingExecutions"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Só com exerciseId (LOAD ou ONE_RM)"
+                        },
                         "metric": {
                           "enum": [
                             "VOLUME",
-                            "LOAD"
+                            "LOAD",
+                            "ONE_RM"
                           ],
                           "type": "string"
                         },
@@ -27164,6 +27429,7 @@
                         "points",
                         "variationPercent",
                         "variationComparedTo",
+                        "estimatedOneRepMax",
                         "cards",
                         "availableExercises"
                       ],

@@ -31,6 +31,7 @@ function setup(rows: PerformedSetRow[], now: string, timezone = 'America/Sao_Pau
     profileOf: (id: string) => Promise.resolve(id === ANA ? { id, name: 'Ana', timezone } : null),
     assertTrainerOwnsStudent: (_t: string, id: string) =>
       id === ANA ? Promise.resolve() : Promise.reject(new NotFoundError()),
+    oneRmRules: () => Promise.resolve({ minExecutions: 3, windowDays: 28, maxReps: 10 }),
   } as unknown as StudentRoster;
   return new GetProgressQuery(
     new InMemoryPerformedSetsReader({ rows }),
@@ -118,5 +119,41 @@ describe('evolução por semana', () => {
     expect(
       (await query.forTrainer('t1', ANA, { metric: 'VOLUME', period: '4W' })).points,
     ).toHaveLength(4);
+  });
+
+  it('1RM: com 3 treinos nas últimas 4 semanas mostra o valor e a data-base; com menos, quantos faltam', async () => {
+    const view = await setup(rows, '2026-11-22T20:00:00Z').forStudent(ANA, {
+      metric: 'ONE_RM',
+      period: '4W',
+      exerciseId: BENCH,
+    });
+    // Supino nos dias 27/10, 03/11, 04/11 e 17/11: 4 execuções; maior Epley 85 × (1 + 6/30).
+    expect(view.estimatedOneRepMax).toEqual({
+      valueKg: 102,
+      reason: null,
+      basedOn: { localDate: '2026-11-17', loadKg: 85, reps: 6 },
+      validExecutions: 4,
+      requiredExecutions: 3,
+      missingExecutions: 0,
+    });
+    expect(view.points.map((p) => p.value)).toEqual([100, 101.3, null, 102]);
+    expect(view.cards.oneRm).toEqual([
+      expect.objectContaining({ exerciseName: 'Supino reto', valueKg: 102 }),
+      expect.objectContaining({
+        exerciseName: 'Remada',
+        valueKg: null,
+        reason: 'INSUFFICIENT_DATA',
+        // A remada foi de 12 repetições: acima do teto de 10, não conta.
+        missingExecutions: 3,
+      }),
+    ]);
+  });
+
+  it('volume não traz 1RM do exercício', async () => {
+    const view = await setup(rows, '2026-11-22T20:00:00Z').forStudent(ANA, {
+      metric: 'VOLUME',
+      period: '4W',
+    });
+    expect(view.estimatedOneRepMax).toBeNull();
   });
 });
