@@ -13,6 +13,7 @@ function setup() {
     world.store,
     world.facts,
     world.identity,
+    world.outbox,
     world.clock,
   );
   const weeks = () =>

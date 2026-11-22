@@ -6,3 +6,4 @@ export {
   GamificationRecalculateQueue,
   recalculateOnSessionFinished,
 } from './infrastructure/recalculation-requests.js';
+export { BADGE_UNLOCKED, type BadgeUnlockedPayload } from './domain/events.js';

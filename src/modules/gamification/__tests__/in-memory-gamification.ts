@@ -1,5 +1,6 @@
 import { FixedClock } from '../../../platform/clock-and-ids/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
+import type { DomainEvent, OutboxWriter } from '../../../platform/outbox/index.js';
 import type { LocalDate } from '../../../shared-kernel/types/index.js';
 import type { GamificationSettings, IdentityQueries } from '../../identity/index.js';
 import type {
@@ -206,7 +207,14 @@ export function gamificationWorld(now = new Date('2026-11-22T21:30:00Z')) {
         ),
       ),
   } as unknown as IdentityQueries;
-  return { store, facts, clock, settings, uow, identity };
+  const events: DomainEvent[] = [];
+  const outbox = {
+    append: (_tx: unknown, event: DomainEvent) => {
+      events.push(event);
+      return Promise.resolve(`evento-${events.length}`);
+    },
+  } as unknown as OutboxWriter;
+  return { store, facts, clock, settings, uow, identity, events, outbox };
 }
 
 let counter = 0;

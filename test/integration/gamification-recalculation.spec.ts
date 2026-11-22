@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { FixedClock, UuidV7Generator } from '../../src/platform/clock-and-ids/index.js';
 import { loadConfig } from '../../src/platform/config/index.js';
 import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js';
+import { OutboxWriter } from '../../src/platform/outbox/index.js';
 import type { IdentityQueries } from '../../src/modules/identity/index.js';
 import type { ExerciseQueries } from '../../src/modules/library/index.js';
 import { SessionFactsQuery } from '../../src/modules/execution/application/session-facts.query.js';
@@ -130,11 +131,17 @@ describe('recálculo da gamificação (PostgreSQL)', () => {
       new PrismaGamificationRepository(ids),
       new ExecutionSessionFacts(new SessionFactsQuery(new PrismaSessionFactsReader(), exercises)),
       identity,
+      new OutboxWriter(clock, ids),
       clock,
     );
   });
 
   afterAll(async () => {
+    for (const id of users) {
+      await prisma.outboxEvent.deleteMany({
+        where: { payload: { path: ['studentId'], equals: id } },
+      });
+    }
     await prisma.executedSession.deleteMany({ where: { studentId: { in: users } } });
     await prisma.mesocycle.deleteMany({ where: { ownerId: trainerId } });
     await prisma.exercise.deleteMany({ where: { muscleGroupKey: MUSCLE } });

@@ -20,7 +20,12 @@ export class GamificationSessionHook implements SessionFinishedHook {
     return {
       countedForGamification: evaluation?.counted ?? null,
       notCountedReason: evaluation?.reason ?? null,
-      unlockedBadges: [],
+      unlockedBadges: outcome.unlocked.map((badge) => ({
+        key: badge.key,
+        name: badge.name,
+        icon: badge.icon,
+        unlockedAt: badge.unlockedAt.toISOString(),
+      })),
       pendingConfirmations: [],
     };
   }

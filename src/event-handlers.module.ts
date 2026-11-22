@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { z } from 'zod';
-import { recalculateOnSessionFinished } from './modules/gamification/index.js';
+import { BADGE_UNLOCKED, recalculateOnSessionFinished } from './modules/gamification/index.js';
 import { NotificationsModule, Notifier } from './modules/notifications/index.js';
 import { MESOCYCLE_ACTIVATED } from './modules/prescription/index.js';
 import {
@@ -31,6 +31,30 @@ export function newWorkoutNotice(notifier: Notifier): OutboxHandler {
   };
 }
 
+const badgeUnlocked = z.object({
+  studentId: z.uuid(),
+  badgeKey: z.string(),
+  badgeName: z.string(),
+});
+
+/** BadgeUnlocked → aviso de conquista para o aluno (no app; push na Sprint 8). */
+export function badgeUnlockedNotice(notifier: Notifier): OutboxHandler {
+  return {
+    eventType: BADGE_UNLOCKED,
+    async handle(event) {
+      const payload = badgeUnlocked.parse(event.payload);
+      await notifier.notify({
+        userId: payload.studentId,
+        type: 'BADGE_UNLOCKED',
+        title: 'Nova conquista',
+        body: `Você desbloqueou o badge ${payload.badgeName}.`,
+        target: { screen: 'ACHIEVEMENTS', params: { badgeKey: payload.badgeKey } },
+        sourceEventId: event.id,
+      });
+    },
+  };
+}
+
 /**
  * Quem consome cada evento de domínio (ESTRUTURA.md, "Eventos entre módulos"). Fica na
  * composição porque liga módulos que não se importam: prescription publica, notifications avisa;
@@ -45,6 +69,7 @@ export function newWorkoutNotice(notifier: Notifier): OutboxHandler {
       useFactory: (notifier: Notifier, jobs: JobSender): OutboxHandler[] => [
         newWorkoutNotice(notifier),
         recalculateOnSessionFinished(jobs),
+        badgeUnlockedNotice(notifier),
       ],
     },
     OutboxDispatcher,

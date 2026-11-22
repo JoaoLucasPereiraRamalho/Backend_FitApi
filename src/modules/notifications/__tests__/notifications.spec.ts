@@ -3,7 +3,7 @@ import type { TransactionContext, UnitOfWork } from '../../../platform/database/
 import type { PrismaService } from '../../../platform/database/index.js';
 import { OutboxDispatcher, type StoredEvent } from '../../../platform/outbox/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
-import { newWorkoutNotice } from '../../../event-handlers.module.js';
+import { badgeUnlockedNotice, newWorkoutNotice } from '../../../event-handlers.module.js';
 import { NotificationsService } from '../notifications.service.js';
 import { Notifier } from '../notifier.js';
 import { InMemoryNotifications } from './in-memory-notifications.js';
@@ -86,6 +86,34 @@ describe('notificação de novo treino', () => {
       type: 'NEW_MESOCYCLE',
       title: 'Novo treino disponível',
       target: { screen: 'WORKOUTS', params: { mesocycleId: MESOCYCLE } },
+    });
+  });
+
+  it('BadgeUnlocked vira aviso de conquista, uma vez só por evento', async () => {
+    const { db, notifier } = setup();
+    const handler = badgeUnlockedNotice(notifier);
+    const event: StoredEvent = {
+      id: '00000000-0000-7000-c000-0000000000b1',
+      type: 'BadgeUnlocked',
+      payload: {
+        studentId: STUDENT,
+        badgeKey: 'IRON_ROUTINE',
+        badgeName: 'Fera da Rotina',
+        unlockedAt: NOW.toISOString(),
+      },
+      occurredAt: NOW,
+    };
+
+    await handler.handle(event);
+    await handler.handle(event);
+
+    expect(db.rows).toHaveLength(1);
+    expect(db.rows[0]).toMatchObject({
+      userId: STUDENT,
+      type: 'BADGE_UNLOCKED',
+      title: 'Nova conquista',
+      body: 'Você desbloqueou o badge Fera da Rotina.',
+      target: { screen: 'ACHIEVEMENTS', params: { badgeKey: 'IRON_ROUTINE' } },
     });
   });
 
