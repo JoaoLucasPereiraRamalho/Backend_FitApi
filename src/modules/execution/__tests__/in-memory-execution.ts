@@ -3,6 +3,8 @@ import type { LocalDate } from '../../../shared-kernel/types/index.js';
 import type { ExecutedSessionRepository } from '../application/ports/executed-session.repository.js';
 import type {
   PreviousSet,
+  SessionChange,
+  SessionChangesRepository,
   SessionHistoryRepository,
 } from '../application/ports/session-history.repository.js';
 import type {
@@ -14,7 +16,7 @@ import { ExecutedSession, type ExecutedSessionProps } from '../domain/executed-s
 
 /** Sessões executadas em memória, com cópias (o teste não compartilha referência com o fake). */
 export class InMemoryExecutedSessions
-  implements ExecutedSessionRepository, SessionHistoryRepository
+  implements ExecutedSessionRepository, SessionHistoryRepository, SessionChangesRepository
 {
   rows = new Map<string, ExecutedSessionProps>();
 
@@ -65,6 +67,42 @@ export class InMemoryExecutedSessions
     if (clash) return Promise.reject(new ActiveSessionExistsError(null));
     this.rows.set(next.id, next);
     return Promise.resolve();
+  }
+
+  private byChange(studentId: string, until: Date): ExecutedSessionProps[] {
+    return [...this.rows.values()]
+      .filter((r) => r.studentId === studentId && r.updatedAt <= until)
+      .sort((a, b) => a.updatedAt.getTime() - b.updatedAt.getTime() || (a.id < b.id ? -1 : 1));
+  }
+
+  changesSince(
+    _tx: TransactionContext,
+    studentId: string,
+    after: { updatedAt: Date; id: string } | null,
+    until: Date,
+    limit: number,
+  ): Promise<SessionChange[]> {
+    const rows = this.byChange(studentId, until).filter(
+      (r) =>
+        !after ||
+        r.updatedAt > after.updatedAt ||
+        (r.updatedAt.getTime() === after.updatedAt.getTime() && r.id > after.id),
+    );
+    return Promise.resolve(
+      rows.slice(0, limit + 1).map((r) => ({
+        sessionId: r.id,
+        status: r.status,
+        closedBy: r.closedBy,
+        finishedAt: r.finishedAt,
+        deleted: r.deletedAt !== null,
+        updatedAt: r.updatedAt,
+      })),
+    );
+  }
+
+  latestChange(_tx: TransactionContext, studentId: string, until: Date) {
+    const last = this.byChange(studentId, until).at(-1);
+    return Promise.resolve(last ? { updatedAt: last.updatedAt, id: last.id } : null);
   }
 
   list(): ExecutedSessionProps[] {

@@ -225,6 +225,33 @@ describe('sincronização (HTTP)', () => {
     ]);
   });
 
+  it('pull: estado inicial com vínculo e ficha ativa; depois, só o que mudou', async () => {
+    const before = await http().get('/v1/sync/pull').set(bearer(studentToken)).expect(200);
+    expect(before.body.data).toMatchObject({
+      activeMesocycle: null,
+      mesocycleChanged: false,
+      link: { status: 'ACTIVE' },
+      sessionChanges: [],
+    });
+
+    await activeWorkout();
+    const after = await http()
+      .get(`/v1/sync/pull?cursor=${before.body.data.nextPullCursor as string}`)
+      .set(bearer(studentToken))
+      .expect(200);
+    expect(after.body.data).toMatchObject({
+      mesocycleChanged: true,
+      activeMesocycle: { version: 1 },
+    });
+    const again = await http()
+      .get(`/v1/sync/pull?cursor=${after.body.data.nextPullCursor as string}`)
+      .set(bearer(studentToken))
+      .expect(200);
+    expect(again.body.data.mesocycleChanged).toBe(false);
+    await http().get('/v1/sync/pull?cursor=xyz').set(bearer(studentToken)).expect(422);
+    await http().get('/v1/sync/pull').set(bearer(trainerToken)).expect(403);
+  });
+
   it('lote malformado é 422 inteiro; treinador não usa a fila (403)', async () => {
     const res = await http()
       .post('/v1/sync/push')

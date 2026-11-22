@@ -3,6 +3,8 @@ import type { TransactionContext } from '../../../platform/database/index.js';
 import type { LocalDate } from '../../../shared-kernel/types/index.js';
 import type {
   PreviousSet,
+  SessionChange,
+  SessionChangesRepository,
   SessionHistoryRepository,
 } from '../application/ports/session-history.repository.js';
 import type { ExecutedSession } from '../domain/executed-session.js';
@@ -16,7 +18,9 @@ const finished = (studentId: string) => ({
 });
 
 @Injectable()
-export class PrismaSessionHistoryRepository implements SessionHistoryRepository {
+export class PrismaSessionHistoryRepository
+  implements SessionHistoryRepository, SessionChangesRepository
+{
   async listFinished(
     tx: TransactionContext,
     studentId: string,
@@ -102,5 +106,57 @@ export class PrismaSessionHistoryRepository implements SessionHistoryRepository 
       );
     }
     return result;
+  }
+
+  async changesSince(
+    tx: TransactionContext,
+    studentId: string,
+    after: { updatedAt: Date; id: string } | null,
+    until: Date,
+    limit: number,
+  ): Promise<SessionChange[]> {
+    const rows = await tx.executedSession.findMany({
+      where: {
+        studentId,
+        updatedAt: { lte: until },
+        ...(after && {
+          OR: [
+            { updatedAt: { gt: after.updatedAt } },
+            { updatedAt: after.updatedAt, id: { gt: after.id } },
+          ],
+        }),
+      },
+      select: {
+        id: true,
+        status: true,
+        closedBy: true,
+        finishedAt: true,
+        deletedAt: true,
+        updatedAt: true,
+      },
+      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+    });
+    return rows.map((row) => ({
+      sessionId: row.id,
+      status: row.status,
+      closedBy: row.closedBy,
+      finishedAt: row.finishedAt,
+      deleted: row.deletedAt !== null,
+      updatedAt: row.updatedAt,
+    }));
+  }
+
+  async latestChange(
+    tx: TransactionContext,
+    studentId: string,
+    until: Date,
+  ): Promise<{ updatedAt: Date; id: string } | null> {
+    const row = await tx.executedSession.findFirst({
+      where: { studentId, updatedAt: { lte: until } },
+      select: { id: true, updatedAt: true },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+    });
+    return row;
   }
 }

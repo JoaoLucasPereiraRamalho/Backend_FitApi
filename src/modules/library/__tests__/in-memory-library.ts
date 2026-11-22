@@ -107,6 +107,14 @@ export class InMemoryLibrary {
           .map((link) => this.exercises.find((row) => row.id === link.alternativeId))
           .filter((row): row is ExerciseRow => row !== undefined && row.deletedAt === null),
       ),
+    lastChangedAt: (_tx: TransactionContext, ids: string[]): Promise<Date | null> => {
+      const times = this.exercises
+        .filter((row) => ids.includes(row.id))
+        .flatMap((row) => [row.updatedAt, row.deletedAt])
+        .filter((d): d is Date => d instanceof Date)
+        .map((d) => d.getTime());
+      return Promise.resolve(times.length > 0 ? new Date(Math.max(...times)) : null);
+    },
     findAlternativeIds: (
       _tx: TransactionContext,
       exerciseIds: string[],

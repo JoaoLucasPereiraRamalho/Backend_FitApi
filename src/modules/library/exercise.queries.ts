@@ -66,4 +66,11 @@ export class ExerciseQueries {
     for (const row of rows) result.get(row.exerciseId)?.push(row.alternativeId);
     return result;
   }
+
+  /** Quando algum destes exercícios mudou pela última vez (o app rebaixa o treino). */
+  lastChangedAt(ids: string[]): Promise<Date | null> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return Promise.resolve(null);
+    return this.uow.run((tx) => this.exercises.lastChangedAt(tx, unique));
+  }
 }

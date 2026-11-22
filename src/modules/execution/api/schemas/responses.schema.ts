@@ -129,3 +129,24 @@ export const sessionDetailResponse = sessionSummaryResponse.extend({
     }),
   ),
 });
+
+export const syncPullResponse = z.object({
+  activeMesocycle: z.object({ id: z.uuid(), version: z.number().int() }).nullable(),
+  mesocycleChanged: z.boolean(),
+  link: z.object({ status: z.enum(['ACTIVE', 'NONE']), trainerId: z.uuid().nullable() }),
+  gamification: z.null().meta({ description: 'Preenchido a partir da Sprint 7' }),
+  newMessages: z.null().meta({ description: 'Preenchido a partir das mensagens' }),
+  unreadNotifications: z.number().int(),
+  sessionChanges: z.array(
+    z.object({
+      sessionId: z.uuid(),
+      status: z.enum(['IN_PROGRESS', 'FINISHED']),
+      closedBy: z.enum(['STUDENT', 'SYSTEM']).nullable(),
+      finishedAt: z.iso.datetime().nullable(),
+      deleted: z.boolean(),
+      updatedAt: z.iso.datetime(),
+    }),
+  ),
+  hasMore: z.boolean(),
+  nextPullCursor: z.string(),
+});

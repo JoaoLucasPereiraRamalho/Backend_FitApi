@@ -110,6 +110,16 @@ export class ExercisesRepository {
     return rows.map((row) => row.alternative);
   }
 
+  /** Última mudança entre estes exercícios (inclusive arquivamento), ou null. */
+  async lastChangedAt(tx: TransactionContext, ids: string[]): Promise<Date | null> {
+    const row = await tx.exercise.aggregate({
+      where: { id: { in: ids } },
+      _max: { updatedAt: true, deletedAt: true },
+    });
+    const times = [row._max.updatedAt, row._max.deletedAt].filter((d): d is Date => d !== null);
+    return times.length > 0 ? new Date(Math.max(...times.map((d) => d.getTime()))) : null;
+  }
+
   /** Ids das alternativas aprovadas (base ou por um dos aprovadores), por exercício. */
   async findAlternativeIds(
     tx: TransactionContext,

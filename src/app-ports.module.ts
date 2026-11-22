@@ -1,9 +1,12 @@
 import { Global, Module } from '@nestjs/common';
 import {
   NOT_EVALUATED,
+  PULL_SOURCES,
   SESSION_FINISHED_HOOK,
+  type PullSources,
   type SessionFinishedHook,
 } from './modules/execution/index.js';
+import { NotificationsModule, Notifier } from './modules/notifications/index.js';
 import { IdentityModule, IdentityQueries } from './modules/identity/index.js';
 import { LinkingModule, LinkingQueries } from './modules/linking/index.js';
 import {
@@ -26,7 +29,7 @@ import {
  */
 @Global()
 @Module({
-  imports: [IdentityModule, LinkingModule, PrescriptionModule],
+  imports: [IdentityModule, LinkingModule, PrescriptionModule, NotificationsModule],
   providers: [
     {
       provide: STUDENT_TRAINER_LOOKUP,
@@ -67,7 +70,22 @@ import {
         onSessionFinished: () => Promise.resolve(NOT_EVALUATED),
       } satisfies SessionFinishedHook,
     },
+    {
+      // O pull do app junta vínculo (linking) e notificações sem execution importar esses módulos.
+      provide: PULL_SOURCES,
+      inject: [LinkingQueries, Notifier],
+      useFactory: (linking: LinkingQueries, notifier: Notifier): PullSources => ({
+        activeTrainerOf: (studentId) => linking.activeTrainerOf(studentId),
+        unreadNotifications: (studentId) => notifier.unreadCountOf(studentId),
+      }),
+    },
   ],
-  exports: [STUDENT_TRAINER_LOOKUP, EXERCISE_USAGE, STUDENT_CALENDAR, SESSION_FINISHED_HOOK],
+  exports: [
+    STUDENT_TRAINER_LOOKUP,
+    EXERCISE_USAGE,
+    STUDENT_CALENDAR,
+    SESSION_FINISHED_HOOK,
+    PULL_SOURCES,
+  ],
 })
 export class AppPortsModule {}

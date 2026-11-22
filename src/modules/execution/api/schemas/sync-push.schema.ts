@@ -31,3 +31,7 @@ export const syncPushSchema = z.object({
 });
 
 export type SyncPushBody = z.infer<typeof syncPushSchema>;
+
+/** GET /sync/pull?cursor= (sem cursor: estado inicial) */
+export const syncPullQuerySchema = z.object({ cursor: z.string().min(1).optional() });
+export type SyncPullQuery = z.infer<typeof syncPullQuerySchema>;

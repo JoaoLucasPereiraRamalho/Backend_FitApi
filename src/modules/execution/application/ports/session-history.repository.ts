@@ -42,4 +42,31 @@ export interface SessionHistoryRepository {
   ): Promise<Map<string, PreviousSet[]>>;
 }
 
+/** Mudança de uma sessão do aluno, para o app conferir o que tem guardado (pull). */
+export interface SessionChange {
+  sessionId: string;
+  status: 'IN_PROGRESS' | 'FINISHED';
+  closedBy: 'STUDENT' | 'SYSTEM' | null;
+  finishedAt: Date | null;
+  deleted: boolean;
+  updatedAt: Date;
+}
+
+export interface SessionChangesRepository {
+  /** Mudanças depois de `after` e até `until`, em ordem (updatedAt, id), com uma a mais. */
+  changesSince(
+    tx: TransactionContext,
+    studentId: string,
+    after: { updatedAt: Date; id: string } | null,
+    until: Date,
+    limit: number,
+  ): Promise<SessionChange[]>;
+  /** A posição da última mudança até `until` (ponto de partida do primeiro pull). */
+  latestChange(
+    tx: TransactionContext,
+    studentId: string,
+    until: Date,
+  ): Promise<{ updatedAt: Date; id: string } | null>;
+}
+
 export const SESSION_HISTORY_REPOSITORY = Symbol('SESSION_HISTORY_REPOSITORY');

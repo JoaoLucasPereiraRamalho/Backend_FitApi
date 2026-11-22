@@ -52,4 +52,9 @@ export class Notifier {
       }),
     );
   }
+
+  /** Não lidas do usuário (para o pull do app). */
+  unreadCountOf(userId: string): Promise<number> {
+    return this.uow.run((tx) => this.notifications.unreadCount(tx, userId));
+  }
 }

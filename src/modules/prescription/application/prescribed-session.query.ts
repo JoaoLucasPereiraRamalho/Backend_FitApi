@@ -27,6 +27,8 @@ export interface PrescribedSessionInfo {
 export interface ActivePlanInfo {
   mesocycleId: string;
   mesocycleName: string;
+  /** Muda a cada nova versão salva da ficha (o app baixa de novo quando muda). */
+  version: number;
   sessions: PrescribedSessionInfo[];
 }
 
@@ -85,6 +87,7 @@ export class PrescribedSessionQuery {
     return {
       mesocycleId: active.id,
       mesocycleName: active.snapshot.name,
+      version: active.snapshot.version,
       sessions: sessionsOf(active),
     };
   }

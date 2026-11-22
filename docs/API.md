@@ -829,6 +829,8 @@ Primeira chamada sem `cursor` devolve o estado inicial. Chamadas seguintes devol
 
 Se `mesocycleChanged` for `true`, o app baixa `GET /me/mesocycle/active` para atualizar o treino offline. Para o aluno autônomo, a ficha só muda quando ele mesmo a altera, então o `mesocycleChanged` dele vem `false`.
 
+**Versão atual:** só aluno (`403` para treinador). O cursor é opaco e guarda o estado que o app já tem: a ficha ativa e a versão dela, a última mudança dos exercícios da ficha e a posição na lista de mudanças de sessão. `mesocycleChanged` é `true` quando a ficha ativa, a versão ou algum exercício dela mudou (inclusive quando a ficha deixa de existir: `activeMesocycle: null`). A resposta traz também `unreadNotifications` e `sessionChanges`: sessões do aluno que mudaram no servidor desde o cursor (`sessionId`, `status`, `closedBy`, `finishedAt`, `deleted` e `updatedAt`), em ordem de `updatedAt` e `id`, até 100 por chamada; com `hasMore: true`, o app chama de novo na hora com o `nextPullCursor`. Exclusões chegam como marcação (`deleted: true`), e uma sessão fechada por inatividade chega com `closedBy: "SYSTEM"`. Só entra o que mudou até 5 segundos antes da chamada, para uma transação ainda aberta não ficar para trás do cursor; o mesmo cursor nunca repete nem pula mudança. Na primeira chamada (sem cursor), `sessionChanges` vem vazio e a posição começa na mudança mais recente. `gamification` e `newMessages` vêm `null` até a gamificação (Sprint 7) e as mensagens. Cursor inválido é `422`.
+
 ### `GET /me/sessions/{sessionId}`
 
 ```json

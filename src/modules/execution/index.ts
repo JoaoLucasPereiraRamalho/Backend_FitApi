@@ -8,3 +8,4 @@ export {
 } from './application/ports/session-finished.hook.js';
 export { SessionAutoCloseJob } from './session-auto-close.job.js';
 export { SESSION_FINISHED, type SessionFinishedPayload } from './domain/events.js';
+export { PULL_SOURCES, type PullSources } from './application/ports/pull-sources.port.js';
