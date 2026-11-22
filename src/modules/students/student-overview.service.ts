@@ -13,6 +13,7 @@ import { revealContent } from './anamnesis-storage.js';
 import { BodyMeasurementsRepository } from './body-measurements.repository.js';
 import { HealthDataAudit } from './health-data-audit.js';
 import { ageOn } from './student-age.js';
+import { provisionalStudentStatus } from './student-status.js';
 
 export interface StudentOverviewResponse {
   id: string;
@@ -21,7 +22,7 @@ export interface StudentOverviewResponse {
   heightCm: number | null;
   goal: string | null;
   level: StudentCard['level'];
-  /** Provisório nesta sprint: com vínculo ativo, ACTIVE. A regra por treino entra na Sprint 6. */
+  /** Provisório nesta sprint (student-status.ts); a regra por treino entra na Sprint 6. */
   status: 'ACTIVE' | 'INACTIVE';
   lastAccessAt: string | null;
   link: { since: string };
@@ -72,6 +73,7 @@ export class StudentOverviewService {
       return { anamnesis: current, latest: measurement };
     });
     const content = anamnesis ? revealContent(anamnesis.content, this.cipher, studentId) : null;
+    const settings = await this.identity.getStudentStatusSettings();
 
     return {
       id: student.id,
@@ -80,7 +82,13 @@ export class StudentOverviewService {
       heightCm: student.heightCm,
       goal: student.goal ?? content?.objective.goal ?? null,
       level: student.level ?? content?.experience.level ?? null,
-      status: 'ACTIVE',
+      status: provisionalStudentStatus({
+        linkActive: true,
+        linkedSince: since,
+        lastAccessAt: student.lastAccessAt,
+        now: this.clock.now(),
+        inactiveAfterDays: settings.studentInactiveAfterDays,
+      }),
       lastAccessAt: student.lastAccessAt?.toISOString() ?? null,
       link: { since: localDateOf(since, student.timezone) },
       latestMeasurement: latest

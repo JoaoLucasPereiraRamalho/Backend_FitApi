@@ -70,4 +70,6 @@ export const studentListItemResponse = z.object({
   status: z.enum(['ACTIVE', 'INACTIVE']).meta({ description: 'Provisório até a Sprint 6' }),
   lastAccessAt: timestamp.nullable(),
   linkedSince: timestamp,
+  linkStatus: z.enum(['ACTIVE', 'ENDED']).meta({ description: 'ENDED só no filtro de inativos' }),
+  linkEndedAt: timestamp.nullable(),
 });

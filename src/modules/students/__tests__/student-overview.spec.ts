@@ -60,6 +60,8 @@ function setup() {
   const identity = {
     getStudentCards: (requested: string[]) =>
       Promise.resolve(new Map(requested.includes(STUDENT) ? [[STUDENT, card]] : [])),
+    getStudentStatusSettings: () =>
+      Promise.resolve({ studentInactiveAfterDays: 7, endedLinksVisibleDays: 90 }),
   } as unknown as IdentityQueries;
   const overview = new StudentOverviewService(
     uow,

@@ -216,4 +216,20 @@ describe('dados de saúde do aluno (HTTP)', () => {
     await http().get('/v1/students').set(bearer(studentToken)).expect(403);
     await http().get('/v1/students?sort=idade').set(bearer(trainerToken)).expect(422);
   });
+
+  it('ao encerrar o vínculo, o aluno sai da lista e continua no filtro de inativos', async () => {
+    await http().delete(`/v1/students/${studentId}/link`).set(bearer(trainerToken)).expect(204);
+
+    const all = await http().get('/v1/students').set(bearer(trainerToken)).expect(200);
+    const inactive = await http()
+      .get('/v1/students?status=INACTIVE')
+      .set(bearer(trainerToken))
+      .expect(200);
+
+    expect(all.body.data).toEqual([]);
+    expect(inactive.body.data).toEqual([
+      expect.objectContaining({ id: studentId, status: 'INACTIVE', linkStatus: 'ENDED' }),
+    ]);
+    await http().get(`/v1/students/${studentId}`).set(bearer(trainerToken)).expect(404);
+  });
 });

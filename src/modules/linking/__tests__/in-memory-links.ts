@@ -35,6 +35,22 @@ export class InMemoryLinks {
       Promise.resolve(
         this.rows.filter((row) => row.trainerId === trainerId && row.status === 'ACTIVE'),
       ),
+    listEndedByTrainerSince: (
+      _tx: TransactionContext,
+      trainerId: string,
+      since: Date,
+    ): Promise<Link[]> =>
+      Promise.resolve(
+        this.rows
+          .filter(
+            (row) =>
+              row.trainerId === trainerId &&
+              row.status === 'ENDED' &&
+              row.endedAt !== null &&
+              row.endedAt >= since,
+          )
+          .sort((a, b) => (b.endedAt?.getTime() ?? 0) - (a.endedAt?.getTime() ?? 0)),
+      ),
     end: (
       _tx: TransactionContext,
       id: string,

@@ -46,4 +46,12 @@ export class LinksRepository {
   listActiveByTrainer(tx: TransactionContext, trainerId: string): Promise<Link[]> {
     return tx.link.findMany({ where: { trainerId, status: 'ACTIVE' } });
   }
+
+  /** Vínculos do treinador encerrados a partir de `since`, mais recentes primeiro. */
+  listEndedByTrainerSince(tx: TransactionContext, trainerId: string, since: Date): Promise<Link[]> {
+    return tx.link.findMany({
+      where: { trainerId, status: 'ENDED', endedAt: { gte: since } },
+      orderBy: { endedAt: 'desc' },
+    });
+  }
 }

@@ -27,6 +27,27 @@ export class LinkingQueries {
     return links.map((link) => ({ studentId: link.studentId, since: link.startedAt }));
   }
 
+  /**
+   * Alunos cujo vínculo com o treinador terminou a partir de `since` e que não voltaram a ter
+   * vínculo ativo com ele (o histórico fica, RN02). Um por aluno: o encerramento mais recente.
+   */
+  async recentlyEndedStudentsOf(
+    trainerId: string,
+    since: Date,
+  ): Promise<{ studentId: string; since: Date; endedAt: Date }[]> {
+    const { active, ended } = await this.uow.run(async (tx) => ({
+      active: await this.links.listActiveByTrainer(tx, trainerId),
+      ended: await this.links.listEndedByTrainerSince(tx, trainerId, since),
+    }));
+    const activeIds = new Set(active.map((link) => link.studentId));
+    const seen = new Set<string>();
+    return ended.flatMap((link) => {
+      if (activeIds.has(link.studentId) || seen.has(link.studentId) || !link.endedAt) return [];
+      seen.add(link.studentId);
+      return [{ studentId: link.studentId, since: link.startedAt, endedAt: link.endedAt }];
+    });
+  }
+
   /** Treinador com vínculo ativo com o aluno, ou `null` para aluno autônomo. */
   async activeTrainerOf(studentId: string): Promise<string | null> {
     const link = await this.uow.run((tx) => this.links.findActiveByStudent(tx, studentId));

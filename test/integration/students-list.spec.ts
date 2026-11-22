@@ -84,7 +84,12 @@ describe('carteira do treinador (PostgreSQL)', () => {
       new UsersRepository().findStudentCards(tx, [active]),
     );
 
+    const endedLinks = await prisma.$transaction((tx) =>
+      new LinksRepository().listEndedByTrainerSince(tx, trainerA, new Date('2026-11-01T00:00:00Z')),
+    );
+
     expect(links.map((link) => link.studentId)).toEqual([active]);
+    expect(endedLinks.map((link) => link.studentId)).toEqual([ended]);
     expect(card?.lastAccessAt).toEqual(new Date('2026-11-20T10:00:00Z'));
   });
 });

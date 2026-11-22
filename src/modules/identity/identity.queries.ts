@@ -1,9 +1,25 @@
 import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
 import { UnitOfWork } from '../../platform/database/index.js';
 import { PublicConfigService } from './public-config.service.js';
+import {
+  MissingSystemSettingError,
+  SystemSettingsRepository,
+} from './system-settings.repository.js';
 import { UsersRepository, type StudentCard, type TrainerCard } from './users.repository.js';
 
 export type { StudentCard, TrainerCard } from './users.repository.js';
+
+/** Parâmetros do status provisório do aluno (system_settings). */
+export interface StudentStatusSettings {
+  studentInactiveAfterDays: number;
+  endedLinksVisibleDays: number;
+}
+
+const studentStatusSettingsSchema = z.object({
+  studentInactiveAfterDays: z.number().int().positive(),
+  endedLinksVisibleDays: z.number().int().positive(),
+});
 
 /** Quem fez algo, para exibição (auditoria, autor da versão). */
 export interface UserSummary {
@@ -19,6 +35,7 @@ export class IdentityQueries {
     private readonly uow: UnitOfWork,
     private readonly users: UsersRepository,
     private readonly config: PublicConfigService,
+    private readonly settings: SystemSettingsRepository,
   ) {}
 
   /** Treinador ativo (não excluído) com perfil, ou null. */
@@ -50,5 +67,17 @@ export class IdentityQueries {
     if (unique.length === 0) return new Map();
     const cards = await this.uow.run((tx) => this.users.findStudentCards(tx, unique));
     return new Map(cards.map((card) => [card.id, card]));
+  }
+
+  async getStudentStatusSettings(): Promise<StudentStatusSettings> {
+    const keys = Object.keys(studentStatusSettingsSchema.shape);
+    const values = await this.uow.run((tx) => this.settings.getValues(tx, keys));
+    const parsed = studentStatusSettingsSchema.safeParse(values);
+    if (!parsed.success) {
+      throw new MissingSystemSettingError(
+        parsed.error.issues[0]?.path.join('.') ?? keys.join(', '),
+      );
+    }
+    return parsed.data;
   }
 }

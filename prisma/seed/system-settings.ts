@@ -10,6 +10,10 @@ export const SYSTEM_SETTINGS_SEED = {
   lateSyncWindowDays: 7,
   sessionEditWindowHours: 24,
   inviteExpiresInDays: 7,
+  // Status provisório do aluno (Sprint 3): sem acessar o app há mais dias que isso, INATIVO; e por
+  // quantos dias um vínculo encerrado continua na lista de inativos do treinador.
+  studentInactiveAfterDays: 7,
+  endedLinksVisibleDays: 90,
   sessionAutoCloseInactivityHours: 4,
   suspiciousLoadIncreasePercent: 50,
   minAppVersion: '1.0.0',

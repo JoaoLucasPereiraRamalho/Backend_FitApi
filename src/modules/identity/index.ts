@@ -4,6 +4,7 @@ export { HealthDataConsents } from './health-data-consents.js';
 export {
   IdentityQueries,
   type StudentCard,
+  type StudentStatusSettings,
   type TrainerCard,
   type UserSummary,
 } from './identity.queries.js';

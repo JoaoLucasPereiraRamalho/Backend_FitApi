@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CLOCK, type Clock } from '../../platform/clock-and-ids/index.js';
 import { z } from 'zod';
 import type { AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import {
@@ -10,6 +11,7 @@ import {
 import { IdentityQueries } from '../identity/index.js';
 import { LinkingQueries } from '../linking/index.js';
 import type { ListStudentsQuery } from './schemas/students-list.schema.js';
+import { provisionalStudentStatus } from './student-status.js';
 
 export interface StudentListItem {
   id: string;
@@ -20,6 +22,9 @@ export interface StudentListItem {
   status: 'ACTIVE' | 'INACTIVE';
   lastAccessAt: string | null;
   linkedSince: string;
+  /** ENDED: vínculo encerrado recentemente; aparece só no filtro de inativos, sem perfil. */
+  linkStatus: 'ACTIVE' | 'ENDED';
+  linkEndedAt: string | null;
 }
 
 const cursorSchema = z.object({
@@ -46,7 +51,8 @@ function sortKey(item: StudentListItem, sort: ListStudentsQuery['sort']): string
 }
 
 /**
- * Carteira do treinador: só alunos com vínculo ativo dele. A lista junta os vínculos (linking) e
+ * Carteira do treinador: alunos com vínculo ativo dele e, no filtro de inativos, também os de
+ * vínculo encerrado há poucos dias (endedLinksVisibleDays), para o histórico (RN02). A lista junta os vínculos (linking) e
  * os perfis (identity) pelas APIs públicas e filtra, ordena e pagina em memória; com carteiras de
  * dezenas a poucas centenas de alunos isso é barato e evita ler tabelas de outros módulos.
  */
@@ -55,13 +61,24 @@ export class StudentsListService {
   constructor(
     private readonly linking: LinkingQueries,
     private readonly identity: IdentityQueries,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async list(
     trainer: AuthenticatedUser,
     query: ListStudentsQuery,
   ): Promise<PageEnvelope<StudentListItem>> {
-    const links = await this.linking.activeStudentsOf(trainer.id);
+    const now = this.clock.now();
+    const settings = await this.identity.getStudentStatusSettings();
+    const active = await this.linking.activeStudentsOf(trainer.id);
+    const ended =
+      query.status === 'INACTIVE'
+        ? await this.linking.recentlyEndedStudentsOf(
+            trainer.id,
+            new Date(now.getTime() - settings.endedLinksVisibleDays * 86_400_000),
+          )
+        : [];
+    const links = [...active.map((link) => ({ ...link, endedAt: null as Date | null })), ...ended];
     const cards = await this.identity.getStudentCards(links.map((link) => link.studentId));
     const search = query.search ? normalize(query.search) : '';
 
@@ -75,9 +92,17 @@ export class StudentsListService {
             name: card.name,
             avatarUrl: null,
             goal: card.goal,
-            status: 'ACTIVE',
+            status: provisionalStudentStatus({
+              linkActive: link.endedAt === null,
+              linkedSince: link.since,
+              lastAccessAt: card.lastAccessAt,
+              now,
+              inactiveAfterDays: settings.studentInactiveAfterDays,
+            }),
             lastAccessAt: card.lastAccessAt?.toISOString() ?? null,
             linkedSince: link.since.toISOString(),
+            linkStatus: link.endedAt === null ? 'ACTIVE' : 'ENDED',
+            linkEndedAt: link.endedAt?.toISOString() ?? null,
           },
         ];
       })

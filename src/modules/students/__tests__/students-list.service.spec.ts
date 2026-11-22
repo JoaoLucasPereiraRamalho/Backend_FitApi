@@ -1,3 +1,4 @@
+import { FixedClock } from '../../../platform/clock-and-ids/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import type { IdentityQueries, StudentCard } from '../../identity/index.js';
 import type { LinkingQueries } from '../../linking/index.js';
@@ -28,11 +29,24 @@ const cards = [
   card(3, 'Carlos Eduardo', '2026-11-21T08:00:00Z'),
   card(4, 'João Pedro', '2026-11-19T08:00:00Z'),
   card(5, 'Aluno de outro', '2026-11-21T09:00:00Z'),
+  card(6, 'Encerrado Recente', '2026-11-14T09:00:00Z'),
 ];
 
 function setup() {
   const linksOf: Record<string, number[]> = { [trainer.id]: [1, 2, 3, 4], [otherTrainer.id]: [5] };
   const linking = {
+    recentlyEndedStudentsOf: (trainerId: string, since: Date) =>
+      Promise.resolve(
+        trainerId === trainer.id && since <= new Date('2026-11-15T12:00:00Z')
+          ? [
+              {
+                studentId: id(6),
+                since: new Date('2026-06-01T12:00:00Z'),
+                endedAt: new Date('2026-11-15T12:00:00Z'),
+              },
+            ]
+          : [],
+      ),
     activeStudentsOf: (trainerId: string) =>
       Promise.resolve(
         (linksOf[trainerId] ?? []).map((n) => ({
@@ -44,8 +58,14 @@ function setup() {
   const identity = {
     getStudentCards: (ids: string[]) =>
       Promise.resolve(new Map(cards.filter((c) => ids.includes(c.id)).map((c) => [c.id, c]))),
+    getStudentStatusSettings: () =>
+      Promise.resolve({ studentInactiveAfterDays: 7, endedLinksVisibleDays: 90 }),
   } as unknown as IdentityQueries;
-  return new StudentsListService(linking, identity);
+  return new StudentsListService(
+    linking,
+    identity,
+    new FixedClock(new Date('2026-11-21T12:00:00Z')),
+  );
 }
 
 const names = (items: { name: string }[]) => items.map((item) => item.name);
@@ -87,15 +107,38 @@ describe('StudentsListService', () => {
     ]);
   });
 
-  it('filtra por status (provisório: com vínculo ativo, todos ACTIVE)', async () => {
+  it('status provisório: sem acesso há mais de 7 dias fica INACTIVE', async () => {
+    const service = setup();
+    const all = (await service.list(trainer, { limit: 20, sort: 'name' })).data;
+
+    expect(Object.fromEntries(all.map((item) => [item.name, item.status]))).toEqual({
+      'Álvaro Souza': 'INACTIVE',
+      'Bruna Lima': 'ACTIVE',
+      'Carlos Eduardo': 'ACTIVE',
+      'João Pedro': 'ACTIVE',
+    });
+    expect(
+      names((await service.list(trainer, { limit: 20, sort: 'name', status: 'ACTIVE' })).data),
+    ).toEqual(['Bruna Lima', 'Carlos Eduardo', 'João Pedro']);
+  });
+
+  it('inativos incluem o vínculo encerrado recente, marcado como ENDED', async () => {
     const service = setup();
 
-    expect(
-      (await service.list(trainer, { limit: 20, sort: 'name', status: 'ACTIVE' })).data,
-    ).toHaveLength(4);
-    expect(
-      (await service.list(trainer, { limit: 20, sort: 'name', status: 'INACTIVE' })).data,
-    ).toEqual([]);
+    const inactive = (await service.list(trainer, { limit: 20, sort: 'name', status: 'INACTIVE' }))
+      .data;
+
+    expect(inactive.map((item) => [item.name, item.linkStatus])).toEqual([
+      ['Álvaro Souza', 'ACTIVE'],
+      ['Encerrado Recente', 'ENDED'],
+    ]);
+    expect(inactive[1]).toMatchObject({
+      linkEndedAt: '2026-11-15T12:00:00.000Z',
+      status: 'INACTIVE',
+    });
+    expect(names((await service.list(trainer, { limit: 20, sort: 'name' })).data)).not.toContain(
+      'Encerrado Recente',
+    );
   });
 
   it('pagina por cursor sem repetir nem pular, nas duas ordenações', async () => {
