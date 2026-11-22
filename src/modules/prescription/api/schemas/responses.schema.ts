@@ -109,3 +109,18 @@ export const templateResponse = templateSummaryResponse.extend({
     }),
   ),
 });
+
+export const workoutSummaryResponse = z.object({
+  prescribedSessionId: z.uuid(),
+  name: z.string(),
+  subtitle: z.string().nullable(),
+  order: z.number().int(),
+  estimatedMinutes: z.number().int(),
+  exerciseCount: z.number().int(),
+});
+
+export const workoutResponse = workoutSummaryResponse.extend({
+  mesocycleId: z.uuid(),
+  mesocycleName: z.string(),
+  items: z.array(itemResponse),
+});

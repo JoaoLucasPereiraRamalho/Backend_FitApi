@@ -637,12 +637,15 @@ Instanciar aceita também `name` opcional (padrão: o nome do template) e devolv
   "prescribedSessionId": "0193e7...",
   "name": "Treino A",
   "subtitle": "Peito e tríceps",
+  "order": 1,
   "estimatedMinutes": 50,
   "exerciseCount": 5
 }
 ```
 
 `estimatedMinutes` = soma de (séries × tempo médio de execução) + descansos prescritos; o servidor calcula.
+
+Só aluno (`403 FORBIDDEN` para treinador) e só a ficha `ACTIVE` dele. Sem ficha ativa, `GET /me/mesocycle/active` responde `{ "data": null }` e `GET /me/workouts`, `[]` (o app mostra o estado vazio; não é erro). `search` filtra por nome ou subtítulo da sessão, sem diferenciar acento nem maiúscula. `GET /me/mesocycle/active` devolve o mesmo formato de `GET /mesocycles/{id}`. `GET /me/workouts/{prescribedSessionId}` devolve o item da lista mais `mesocycleId`, `mesocycleName` e `items` no formato dos itens da ficha (com o resumo de `exercise`); sessão que não é da ficha ativa do aluno é `404`. Mídia, instruções e alternativas de cada exercício vêm de `GET /exercises/{id}` e `GET /exercises/{id}/alternatives`, que o aluno lê na biblioteca do treinador.
 
 `GET /me/workouts/today`:
 

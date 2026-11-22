@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { LibraryModule } from '../library/index.js';
 import { LinkingModule } from '../linking/index.js';
 import { MesocyclesController } from './api/mesocycles.controller.js';
+import { StudentWorkoutsController } from './api/student-workouts.controller.js';
 import { TemplatesController } from './api/templates.controller.js';
 import { ActivateMesocycleUseCase } from './application/activate-mesocycle.use-case.js';
 import { ArchiveMesocycleUseCase } from './application/archive-mesocycle.use-case.js';
@@ -19,6 +20,7 @@ import { CreateTemplateUseCase } from './application/create-template.use-case.js
 import { DeleteTemplateUseCase } from './application/delete-template.use-case.js';
 import { InstantiateTemplateUseCase } from './application/instantiate-template.use-case.js';
 import { TEMPLATE_REPOSITORY } from './application/ports/template.repository.js';
+import { StudentWorkoutsQuery } from './application/student-workouts.query.js';
 import { TemplateViews } from './application/template-view.js';
 import { TemplateQueries } from './application/template.queries.js';
 import { UpdateMesocycleUseCase } from './application/update-mesocycle.use-case.js';
@@ -27,7 +29,7 @@ import { PrismaTemplateRepository } from './infrastructure/prisma-template.repos
 
 @Module({
   imports: [LinkingModule, LibraryModule],
-  controllers: [MesocyclesController, TemplatesController],
+  controllers: [MesocyclesController, TemplatesController, StudentWorkoutsController],
   providers: [
     { provide: MESOCYCLE_REPOSITORY, useClass: PrismaMesocycleRepository },
     MesocycleAccess,
@@ -48,6 +50,7 @@ import { PrismaTemplateRepository } from './infrastructure/prisma-template.repos
     CreateTemplateUseCase,
     DeleteTemplateUseCase,
     InstantiateTemplateUseCase,
+    StudentWorkoutsQuery,
   ],
   exports: [ExerciseUsageQuery],
 })
