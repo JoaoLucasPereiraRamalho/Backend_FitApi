@@ -24,6 +24,10 @@ import {
 } from '../../../shared-kernel/http/index.js';
 import { ActivateMesocycleUseCase } from '../application/activate-mesocycle.use-case.js';
 import { ArchiveMesocycleUseCase } from '../application/archive-mesocycle.use-case.js';
+import {
+  CloneMesocycleUseCase,
+  type CloneResult,
+} from '../application/clone-mesocycle.use-case.js';
 import { CreateMesocycleUseCase } from '../application/create-mesocycle.use-case.js';
 import { DeleteMesocycleUseCase } from '../application/delete-mesocycle.use-case.js';
 import { GetMesocycleQuery } from '../application/get-mesocycle.query.js';
@@ -31,15 +35,21 @@ import { ListMesocyclesQuery } from '../application/list-mesocycles.query.js';
 import type { MesocycleSummaryView, MesocycleView } from '../application/mesocycle-view.js';
 import { UpdateMesocycleUseCase } from '../application/update-mesocycle.use-case.js';
 import {
+  cloneMesocycleSchema,
   createMesocycleSchema,
   listMesocyclesQuerySchema,
   mesocycleIdSchema,
   updateMesocycleSchema,
+  type CloneMesocycleBody,
   type ListMesocyclesQuery as ListQuery,
   type MesocycleBody,
   type UpdateMesocycleBody,
 } from './schemas/mesocycle.schema.js';
-import { mesocycleResponse, mesocycleSummaryResponse } from './schemas/responses.schema.js';
+import {
+  cloneResponse,
+  mesocycleResponse,
+  mesocycleSummaryResponse,
+} from './schemas/responses.schema.js';
 
 const mesocycleId = new ZodValidationPipe(mesocycleIdSchema);
 
@@ -54,6 +64,7 @@ export class MesocyclesController {
     private readonly listMesocycles: ListMesocyclesQuery,
     private readonly activateMesocycle: ActivateMesocycleUseCase,
     private readonly archiveMesocycle: ArchiveMesocycleUseCase,
+    private readonly cloneMesocycle: CloneMesocycleUseCase,
   ) {}
 
   /** GET /v1/mesocycles?studentId=&status= */
@@ -153,5 +164,23 @@ export class MesocyclesController {
     @Param('mesocycleId', mesocycleId) id: string,
   ): Promise<MesocycleView> {
     return this.archiveMesocycle.execute(user, id);
+  }
+
+  /** POST /v1/mesocycles/:mesocycleId/clone */
+  @ApiOperation({
+    summary: 'Cria rascunho a partir de qualquer ficha (mesmo aluno = nova versão, ou outro aluno)',
+  })
+  @ApiZodParam('mesocycleId', mesocycleIdSchema)
+  @ApiZodBody(cloneMesocycleSchema)
+  @ApiData(201, 'Rascunho criado; removedItems lista exercícios que não puderam ir', cloneResponse)
+  @ApiErrors('NOT_FOUND')
+  @Post(':mesocycleId/clone')
+  @HttpCode(HttpStatus.CREATED)
+  clone(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('mesocycleId', mesocycleId) id: string,
+    @Body(new ZodValidationPipe(cloneMesocycleSchema)) body: CloneMesocycleBody,
+  ): Promise<CloneResult> {
+    return this.cloneMesocycle.execute(user, id, body);
   }
 }

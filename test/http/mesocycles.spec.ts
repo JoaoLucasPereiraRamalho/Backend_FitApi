@@ -172,4 +172,22 @@ describe('fichas (HTTP)', () => {
       studentName: 'Ana Souza',
     });
   });
+
+  it('clona para o mesmo aluno: rascunho com referência de origem', async () => {
+    const source = await http()
+      .post('/v1/mesocycles')
+      .set(bearer(trainerToken))
+      .send(body())
+      .expect(201);
+    const id = source.body.data.id as string;
+
+    const copy = await http()
+      .post(`/v1/mesocycles/${id}/clone`)
+      .set(bearer(trainerToken))
+      .send({})
+      .expect(201);
+
+    expect(copy.body.data).toMatchObject({ status: 'DRAFT', clonedFromId: id, removedItems: [] });
+    await http().post(`/v1/mesocycles/${id}/clone`).set(bearer(studentToken)).send({}).expect(404);
+  });
 });

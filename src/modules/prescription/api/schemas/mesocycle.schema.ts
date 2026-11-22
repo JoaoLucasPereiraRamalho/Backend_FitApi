@@ -64,3 +64,13 @@ export const mesocycleIdSchema = z.uuid();
 export type MesocycleBody = z.infer<typeof createMesocycleSchema>;
 export type UpdateMesocycleBody = z.infer<typeof updateMesocycleSchema>;
 export type ListMesocyclesQuery = z.infer<typeof listMesocyclesQuerySchema>;
+
+/** POST /mesocycles/:id/clone: sem `studentId`, para o mesmo aluno (nova versão). */
+export const cloneMesocycleSchema = z
+  .object({
+    studentId: z.uuid().optional(),
+    name: z.string().trim().min(1).max(120).optional(),
+  })
+  .default({});
+
+export type CloneMesocycleBody = z.infer<typeof cloneMesocycleSchema>;

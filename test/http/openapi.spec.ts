@@ -84,6 +84,7 @@ describe('contrato OpenAPI', () => {
         'DELETE /v1/mesocycles/{mesocycleId}',
         'POST /v1/mesocycles/{mesocycleId}/activate',
         'POST /v1/mesocycles/{mesocycleId}/archive',
+        'POST /v1/mesocycles/{mesocycleId}/clone',
         'GET /v1/me/anamnesis',
         'GET /v1/me/body-measurements',
         'POST /v1/me/body-measurements',

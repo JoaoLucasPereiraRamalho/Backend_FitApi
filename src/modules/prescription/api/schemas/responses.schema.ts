@@ -63,3 +63,13 @@ export const mesocycleSummaryResponse = z.object({
   sessionCount: z.number().int(),
   itemCount: z.number().int(),
 });
+
+export const cloneResponse = mesocycleResponse.extend({
+  removedItems: z.array(
+    z.object({
+      sessionName: z.string(),
+      exerciseId: z.uuid(),
+      exerciseName: z.string().nullable(),
+    }),
+  ),
+});
