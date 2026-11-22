@@ -70,6 +70,8 @@ model User {
   executedSessions  ExecutedSession[]
   syncedMutations   SyncedMutation[]
   weekProgress      WeekProgress[]
+  trainingDays      TrainingDay[]
+  gamificationState GamificationState?
   badges            StudentBadge[]
   loadConfirmations LoadConfirmation[]
 
@@ -644,6 +646,44 @@ model WeekProgress {
   @@map("week_progress")
 }
 
+// Dia local do aluno com sessão finalizada e o resultado da RN06. É derivado das sessões: o
+// recálculo regrava os dias do aluno a partir dos fatos, então rodar duas vezes dá o mesmo estado.
+// reason: por que o dia não vale (o motivo da melhor sessão do dia), nulo quando vale.
+model TrainingDay {
+  id         String   @id @db.Uuid
+  studentId  String   @map("student_id") @db.Uuid
+  localDate  DateTime @map("local_date") @db.Date
+  valid      Boolean
+  sessionIds String[] @map("session_ids") @db.Uuid
+  reason     String?
+  updatedAt  DateTime @map("updated_at") @db.Timestamptz
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, localDate])
+  @@map("training_days")
+}
+
+// Resultado do último recálculo do aluno, para as leituras não refazerem a conta.
+// closedThrough: segunda-feira da última semana fechada pelo job weekly-close.
+// streakAtRiskNotifiedOn: dia local do último aviso de sequência em risco (no máximo um por dia).
+model GamificationState {
+  studentId              String    @id @map("student_id") @db.Uuid
+  currentStreak          Int       @map("current_streak")
+  bestStreak             Int       @map("best_streak")
+  completedWeeks         Int       @map("completed_weeks")
+  countedSessions        Int       @map("counted_sessions")
+  totalVolumeKg          Decimal   @map("total_volume_kg") @db.Decimal(12, 2)
+  closedThrough          DateTime? @map("closed_through") @db.Date
+  streakAtRiskNotifiedOn DateTime? @map("streak_at_risk_notified_on") @db.Date
+  recalculatedAt         DateTime  @map("recalculated_at") @db.Timestamptz
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([closedThrough])
+  @@map("gamification_states")
+}
+
 enum BadgeCategory {
   CONSISTENCY
   VOLUME
@@ -680,6 +720,8 @@ model StudentBadge {
   originType      BadgeOriginType @map("origin_type")
   originSessionId String?         @map("origin_session_id") @db.Uuid
   originWeekStart DateTime?       @map("origin_week_start") @db.Date
+  // O que fez o critério ser atingido (ex.: { "weeks": 12 } ou { "loadKg": 102.5, "setId": ... }).
+  evidence        Json?
 
   student       User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
   badge         Badge            @relation(fields: [badgeKey], references: [key], onDelete: Restrict)
