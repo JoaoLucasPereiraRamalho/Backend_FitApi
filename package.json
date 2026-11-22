@@ -29,6 +29,7 @@
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset && prisma db seed",
+    "perf:seed": "tsx test/perf/seed-load.ts",
     "postinstall": "prisma generate",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },

@@ -46,7 +46,15 @@ const noClockOrIdsOutsidePlatform = {
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'coverage/**', 'src/generated/**', 'node_modules/**', 'eslint.config.mjs'],
+    // test/perf/k6: scripts do k6 (runtime próprio, não Node), fora do lint e do tsc.
+    ignores: [
+      'dist/**',
+      'coverage/**',
+      'src/generated/**',
+      'node_modules/**',
+      'eslint.config.mjs',
+      'test/perf/k6/**',
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
