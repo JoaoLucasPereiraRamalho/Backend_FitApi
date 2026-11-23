@@ -157,7 +157,7 @@ A API roda no Render como serviço web Docker e o worker como background worker 
 
 O auto-deploy do Render fica desligado para que nada seja publicado sem CI verde e migrações aplicadas.
 
-O workflow não roda o seed. Quando um parâmetro novo entra em `system_settings` (por exemplo `termsOfUseVersion` e `privacyPolicyVersion`, exigidos pelo cadastro, e `loginMaxFailedAttempts` e `loginLockoutMinutes`, exigidos pelo login), rode uma vez `DATABASE_URL=<URL de homologação> pnpm db:seed`: ele só cria as chaves que faltam e não altera valores já ajustados.
+Depois das migrações o workflow roda `pnpm db:seed`, que é idempotente: cria os parâmetros novos de `system_settings`, badges e exercícios base que faltam, sem alterar valores já ajustados nem o que os treinadores criaram.
 
 ### Release e contrato OpenAPI
 
@@ -233,20 +233,21 @@ Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em
 
 ## Scripts
 
-| Script                                     | O que faz                                                                                     |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `pnpm dev`                                 | Sobe o ambiente, aplica migrações e inicia a API com recarga automática                       |
-| `pnpm dev:api` / `pnpm dev:worker`         | Só a API ou o worker com recarga automática (ambiente já no ar)                               |
-| `pnpm env:up` / `pnpm env:down`            | Sobe ou para o PostgreSQL e o MinIO do `docker-compose.yml`                                   |
-| `pnpm build`                               | Compila para `dist/`                                                                          |
-| `pnpm openapi:generate`                    | Gera o `openapi.json` (OpenAPI 3.1) a partir do código, sem subir a API nem conectar no banco |
-| `pnpm openapi:check`                       | Regenera o contrato e falha se o `openapi.json` versionado estiver diferente                  |
-| `pnpm start:api` / `pnpm start:worker`     | Roda a versão compilada                                                                       |
-| `pnpm gamification:backfill [<ids>]`       | Pede ao worker o recálculo da gamificação do histórico (todos ou os alunos informados)        |
-| `pnpm test` / `test:watch` / `test:cov`    | Testes (Vitest), sem banco                                                                    |
-| `pnpm test:integration`                    | Testes de integração contra o PostgreSQL de `DATABASE_URL`                                    |
-| `pnpm lint` / `pnpm typecheck`             | ESLint e TypeScript                                                                           |
-| `pnpm db:migrate` / `db:seed` / `db:reset` | Migrações, dados iniciais e recriação da base local                                           |
+| Script                                     | O que faz                                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                 | Sobe o ambiente, aplica migrações e inicia a API com recarga automática                           |
+| `pnpm dev:api` / `pnpm dev:worker`         | Só a API ou o worker com recarga automática (ambiente já no ar)                                   |
+| `pnpm env:up` / `pnpm env:down`            | Sobe ou para o PostgreSQL e o MinIO do `docker-compose.yml`                                       |
+| `pnpm build`                               | Compila para `dist/`                                                                              |
+| `pnpm openapi:generate`                    | Gera o `openapi.json` (OpenAPI 3.1) a partir do código, sem subir a API nem conectar no banco     |
+| `pnpm openapi:check`                       | Regenera o contrato e falha se o `openapi.json` versionado estiver diferente                      |
+| `pnpm start:api` / `pnpm start:worker`     | Roda a versão compilada                                                                           |
+| `pnpm gamification:backfill [<ids>]`       | Pede ao worker o recálculo da gamificação do histórico (todos ou os alunos informados)            |
+| `pnpm test` / `test:watch` / `test:cov`    | Testes (Vitest), sem banco                                                                        |
+| `pnpm test:integration`                    | Testes de integração contra o PostgreSQL de `DATABASE_URL`                                        |
+| `pnpm lint` / `pnpm typecheck`             | ESLint e TypeScript                                                                               |
+| `pnpm arch`                                | Regras de dependência entre módulos e camadas (`test/architecture/`, também rodam em `pnpm test`) |
+| `pnpm db:migrate` / `db:seed` / `db:reset` | Migrações, dados iniciais e recriação da base local                                               |
 
 ## Estrutura
 

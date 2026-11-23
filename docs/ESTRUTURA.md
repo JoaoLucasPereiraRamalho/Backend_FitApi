@@ -307,16 +307,18 @@ Todos podem importar `shared-kernel` e `platform`. Ninguém importa `modules/*` 
 
 ### Testes de arquitetura (rodam no CI)
 
-Uma ferramenta de análise de dependências (por exemplo `dependency-cruiser` ou `eslint-plugin-boundaries`; são candidatas que eu não verifiquei, confirme na documentação) falha o pipeline quando:
+Os testes de `test/architecture/` (`pnpm arch`, que também rodam dentro de `pnpm test` no CI) falham quando:
 
 1. Um módulo importa arquivo que não seja o `index.ts` de outro módulo.
 2. A matriz acima é violada ou aparece um ciclo entre módulos.
 3. `domain/` importa NestJS, Prisma, `application/`, `api/` ou `infrastructure/`.
 4. `api/` importa `infrastructure/` ou Prisma.
 5. `platform/` ou `shared-kernel/` importam `modules/`.
-6. Algum arquivo fora de `platform/clock-and-ids` usa `new Date()`, `Date.now()` ou gera UUID direto (regra de lint customizada ou busca textual no CI).
+6. Algum arquivo fora de `platform/clock-and-ids` usa `new Date()`, `Date.now()` ou gera UUID direto. Esta regra fica no ESLint (`pnpm lint`), conferida por `clock-and-ids-lint.spec.ts`.
 
-Os testes de arquitetura são parte do card FT-7 do plano de sprints (Sprint 2).
+Também falham quando um controller de módulo importa repository ou Prisma, quando `shared-kernel/` importa `platform/`, quando um import relativo aponta para arquivo que não existe e quando um módulo novo não está na matriz. Para `domain/`, `api/` e controllers, "Prisma" inclui `platform/database`. As regras valem para o código que roda: os fakes de `__tests__/` podem reaproveitar os de outro módulo.
+
+**Alterado na Sprint 10.** O FT-7 (Sprint 2) fez estas regras com o `dependency-cruiser`, mas a configuração ficou numa branch que não entrou na linha principal, e a ferramenta não lê o TypeScript instalado sem rebaixá-lo. As mesmas regras viraram um teste (`module-boundaries.spec.ts`) que lê os imports do código, sem dependência nova. Rodada uma vez contra a configuração original, a única acusação no código de produção foi um `import type` entre `prescription/domain/errors.ts` e `mesocycle.ts`, que some na compilação; ciclos entre arquivos não são mais checados, porque a matriz já impede ciclo entre módulos.
 
 ## 6. Convenções de código, configuração, erros e logs
 

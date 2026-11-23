@@ -90,7 +90,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const { status, body } = toApiError(exception);
 
-    // Detalhe de falhas inesperadas vai só para o log (e Sentry), nunca para a resposta.
+    // Detalhe de falhas inesperadas vai só para o log, nunca para a resposta.
     if (status >= 500) this.logger.error(exception);
 
     const { id } = http.getRequest<{ id?: unknown }>();

@@ -21,6 +21,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "arch": "vitest run test/architecture",
     "keys:generate": "node -e \"const{generateKeyPairSync}=require('node:crypto');const pem=generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'pem'});console.log('JWT_PRIVATE_KEY=\\\"'+pem.trim().replace(/\\n/g,'\\\\\\\\n')+'\\\"')\"",
     "keys:field": "node -e \"console.log('FIELD_ENCRYPTION_KEYS=k1:'+require('node:crypto').randomBytes(32).toString('base64'));console.log('FIELD_ENCRYPTION_ACTIVE_KEY=k1')\"",
     "test": "vitest run",

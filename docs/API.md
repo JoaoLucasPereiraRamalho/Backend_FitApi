@@ -6,6 +6,8 @@ Nov 12, 2026 · @João Lucas Pereira Ramalho
 
 O **FitTrack Pro** é uma plataforma de prescrição, execução e acompanhamento de treinos de força e hipertrofia. O treinador prescreve no **painel web**, o aluno executa no **app mobile** (inclusive sem internet) e cada sessão finalizada alimenta, pela mesma API, os gráficos de evolução, o painel do treinador e a gamificação. Este documento define **todos os endpoints da API REST (`fittrack-api`) e o formato de cada resposta**, para que web e mobile sejam desenvolvidos contra o mesmo contrato. Ele deriva da ERS e do ADR v2; onde a ERS era omissa, a decisão tomada está marcada como **Decisão** e pode ser revista.
 
+Rotas marcadas com **Fora da 1.0** estão previstas, mas não foram implementadas na versão 1.0 (o `openapi.json` da release é o que vale); a lista com o motivo está em `docs/beta/backlog-pos-beta.md`, seção 3.
+
 ### Atores
 
 | Ator | Plataforma | O que faz na API |
@@ -165,7 +167,7 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | --- | --- | --- | --- |
 | POST | `/auth/register/student` | Público | Cadastro de aluno por e-mail e senha |
 | POST | `/auth/register/trainer` | Público | Cadastro de treinador (com CREF) |
-| POST | `/auth/sso/google` e `/auth/sso/apple` | Público | Entrada com Google ou Apple (aluno) a partir do `idToken` |
+| POST | `/auth/sso/google` e `/auth/sso/apple` | Público | Entrada com Google ou Apple (aluno) a partir do `idToken` **Fora da 1.0.** |
 | POST | `/auth/verify-email` | Público | Confirma o e-mail com o token do link |
 | POST | `/auth/resend-verification` | Público | Reenvia o link de verificação |
 | POST | `/auth/login` | Público | Login; devolve tokens e usuário |
@@ -178,8 +180,8 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | POST | `/auth/reset-password` | Público | Redefine a senha com o token |
 | GET | `/me` | Logado | Usuário atual com perfil e estado do vínculo |
 | PATCH | `/me` | Logado | Atualiza nome, fuso, unidade de carga |
-| PATCH | `/me/student-profile` | Aluno | Nascimento, altura, objetivo, nível |
-| PATCH | `/me/trainer-profile` | Treinador | CREF e especialidades |
+| PATCH | `/me/student-profile` | Aluno | Nascimento, altura, objetivo, nível **Fora da 1.0.** |
+| PATCH | `/me/trainer-profile` | Treinador | CREF e especialidades **Fora da 1.0.** |
 | GET / PATCH | `/me/preferences` | Logado | Tipos de notificação ligados, horário do lembrete |
 | POST | `/me/body-measurements` | Aluno | Registra peso e medidas (cria registro datado) |
 | GET | `/me/body-measurements` | Aluno | Histórico de peso e medidas, paginado |
@@ -434,11 +436,11 @@ Módulos **Vínculos** e **Alunos**. Requisitos: RF-M03, RF-W02, RF-W03, RF-W12 
 | --- | --- | --- | --- |
 | POST | `/invites` | Treinador | Cria convite (link, código e QR) |
 | GET | `/invites?status=PENDING` | Treinador | Lista convites; filtro por status |
-| POST | `/invites/{inviteId}/regenerate` | Treinador | "Gerar outro": invalida o anterior e cria novo |
+| POST | `/invites/{inviteId}/regenerate` | Treinador | "Gerar outro": invalida o anterior e cria novo **Fora da 1.0.** |
 | DELETE | `/invites/{inviteId}` | Treinador | Revoga convite pendente |
 | GET | `/invites/resolve?code=JS-7K2QX9` ou `?token=...` | Público | Mostra quem convidou, antes do cadastro ou do aceite |
 | POST | `/invites/accept` | Aluno | Aceita e cria o vínculo |
-| GET | `/me/trainer` | Aluno | Cartão do treinador atual (ou `null`) |
+| GET | `/me/trainer` | Aluno | Cartão do treinador atual (ou `null`) **Fora da 1.0.** |
 | DELETE | `/me/link` | Aluno | Encerra o vínculo; histórico é mantido (`409 LINK_NOT_ACTIVE` sem vínculo ativo) |
 | DELETE | `/students/{studentId}/link` | Treinador | Remove o aluno da carteira; histórico é mantido (`404` se o aluno não for dele) |
 
@@ -537,8 +539,8 @@ Dados de saúde sensíveis: acesso apenas ao aluno e ao treinador vinculado (RNF
 | GET | `/me/anamnesis` | Aluno | Anamnese atual |
 | PUT | `/me/anamnesis` | Aluno | Preenche ou atualiza; gera nova versão |
 | GET | `/students/{studentId}/anamnesis` | Treinador | Anamnese atual do aluno |
-| PUT | `/students/{studentId}/anamnesis` | Treinador | Edita; guarda data e autor |
-| GET | `/students/{studentId}/anamnesis/versions` | Treinador | Histórico de versões (data e autor) |
+| PUT | `/students/{studentId}/anamnesis` | Treinador | Edita; guarda data e autor **Fora da 1.0.** |
+| GET | `/students/{studentId}/anamnesis/versions` | Treinador | Histórico de versões (data e autor) **Fora da 1.0.** |
 | GET | `/me/privacy/access-log` | Aluno | Quem leu os dados de saúde (anamnese, medidas), mais recentes primeiro, por cursor |
 
 ```json
@@ -968,9 +970,9 @@ Módulo **Evolução**. Requisitos: RF-M12, RF-W10, RF-W11, RF-W12, RF-W14, RN03
 | --- | --- | --- | --- |
 | GET | `/me/progress` | Aluno | Gráfico e cartões da aba Evolução |
 | GET | `/students/{studentId}/progress` | Treinador | Mesmo contrato, para o aluno escolhido |
-| GET | `/students/{studentId}/load-progression` | Treinador | Progressão de cargas por exercício |
+| GET | `/students/{studentId}/load-progression` | Treinador | Progressão de cargas por exercício **Fora da 1.0.** |
 | GET | `/sessions/timeline` | Treinador | Feed de sessões concluídas da carteira |
-| GET | `/sessions/{sessionId}/audit` | Treinador | Prescrito x executado de uma sessão |
+| GET | `/sessions/{sessionId}/audit` | Treinador | Prescrito x executado de uma sessão **Fora da 1.0.** |
 | GET | `/dashboard` | Treinador | Cartões, alertas, agenda e atividades recentes |
 
 ### `GET /me/progress` e `GET /students/{id}/progress`
@@ -1124,8 +1126,8 @@ Módulo **Gamificação**. Requisitos: RF-G01 a RF-G12, RN06 a RN12, RNF06, RNF0
 | GET | `/me/gamification/weeks/{weekStart}` | Aluno | Dias treinados de uma semana |
 | GET | `/me/badges` | Aluno | Catálogo com estado e progresso. Filtros `category`, `state` |
 | GET | `/me/badges/{badgeKey}` | Aluno | Detalhe de um badge |
-| GET | `/me/gamification/confirmations` | Aluno | Cargas aguardando confirmação |
-| POST | `/me/gamification/confirmations/{id}` | Aluno | Confirma ou rejeita o valor (`{ "confirmed": true }`) |
+| GET | `/me/gamification/confirmations` | Aluno | Cargas aguardando confirmação **Fora da 1.0.** |
+| POST | `/me/gamification/confirmations/{id}` | Aluno | Confirma ou rejeita o valor (`{ "confirmed": true }`) **Fora da 1.0.** |
 | GET | `/students/{studentId}/gamification` | Treinador | Cartão do perfil do aluno |
 | GET | `/students/{studentId}/badges` | Treinador | Badges do aluno vinculado, como o aluno vê (filtros `category`, `state`) |
 | GET | `/students/{studentId}/gamification/weeks` | Treinador | Semanas do aluno vinculado, paginadas |
@@ -1354,11 +1356,11 @@ Envio em duas etapas, direto ao armazenamento, para a API não carregar os bytes
 
 | Método | Caminho | Quem | Descrição |
 | --- | --- | --- | --- |
-| POST | `/students/{studentId}/files` | Treinador | Anexa o arquivo enviado ao aluno: `{ "fileId": "...", "title": "Avaliação física · outubro", "shared": true }` |
-| GET | `/students/{studentId}/files` | Treinador | Todos os arquivos do aluno |
-| PATCH | `/files/{fileId}` | Treinador | Altera `title` ou `shared` |
-| DELETE | `/files/{fileId}` | Treinador | Remove |
-| GET | `/me/shared-files` | Aluno | Arquivos que o treinador marcou como compartilhados |
+| POST | `/students/{studentId}/files` | Treinador | Anexa o arquivo enviado ao aluno: `{ "fileId": "...", "title": "Avaliação física · outubro", "shared": true }` **Fora da 1.0.** |
+| GET | `/students/{studentId}/files` | Treinador | Todos os arquivos do aluno **Fora da 1.0.** |
+| PATCH | `/files/{fileId}` | Treinador | Altera `title` ou `shared` **Fora da 1.0.** |
+| DELETE | `/files/{fileId}` | Treinador | Remove **Fora da 1.0.** |
+| GET | `/me/shared-files` | Aluno | Arquivos que o treinador marcou como compartilhados **Fora da 1.0.** |
 | GET | `/files/{fileId}/download-url` | Participante | URL assinada de download (expira em poucos minutos) |
 
 O aluno só baixa arquivos com `shared: true` do seu próprio treinador; qualquer outro devolve `404`.

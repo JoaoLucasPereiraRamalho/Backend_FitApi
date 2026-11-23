@@ -38,3 +38,4 @@ Nenhum item crítico ficou aberto.
 - Retenção configurável do outbox e das chaves de idempotência.
 - Cache local do treino do dia para a sugestão funcionar offline.
 - Backup do armazenamento de arquivos.
+- Rotas previstas no `docs/API.md` e não implementadas na 1.0 (marcadas como **Fora da 1.0**): edição do perfil de aluno e de treinador (`PATCH /me/student-profile`, `PATCH /me/trainer-profile`), "gerar outro" convite, cartão do treinador (`GET /me/trainer`; o vínculo já vem em `GET /me`), edição da anamnese pelo treinador e histórico de versões, progressão de cargas e auditoria prescrito × executado, confirmação de cargas na gamificação, e arquivos do treinador para o aluno (`/students/{id}/files`, `/files/{id}`, `/me/shared-files`). Os clientes não dependem delas.
