@@ -34,8 +34,7 @@ export interface SyncPullView {
   /** O app baixa GET /me/mesocycle/active de novo (ficha nova, versão nova ou exercício alterado). */
   mesocycleChanged: boolean;
   link: { status: 'ACTIVE' | 'NONE'; trainerId: string | null };
-  /** Gamificação na Sprint 7. */
-  gamification: null;
+  gamification: { currentStreak: number; bestStreak: number; completedWeeks: number };
   /** Mensagens na Sprint 8. */
   newMessages: null;
   unreadNotifications: number;
@@ -75,9 +74,10 @@ export class SyncPullQuery {
     const plan = await this.prescriptions.activeForStudent(studentId);
     const exerciseIds = plan?.sessions.flatMap((s) => s.items.map((i) => i.exerciseId)) ?? [];
     const exercisesAt = (await this.exercises.lastChangedAt(exerciseIds))?.toISOString() ?? null;
-    const [trainerId, unreadNotifications] = await Promise.all([
+    const [trainerId, unreadNotifications, gamification] = await Promise.all([
       this.sources.activeTrainerOf(studentId),
       this.sources.unreadNotifications(studentId),
+      this.sources.gamificationOf(studentId),
     ]);
 
     const mesocycleChanged =
@@ -117,7 +117,11 @@ export class SyncPullQuery {
       activeMesocycle: plan ? { id: plan.mesocycleId, version: plan.version } : null,
       mesocycleChanged,
       link: { status: trainerId ? 'ACTIVE' : 'NONE', trainerId },
-      gamification: null,
+      gamification: {
+        currentStreak: gamification.currentStreak,
+        bestStreak: gamification.bestStreak,
+        completedWeeks: gamification.completedWeeks,
+      },
       newMessages: null,
       unreadNotifications,
       sessionChanges: page.map((change) => ({

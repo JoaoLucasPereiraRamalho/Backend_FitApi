@@ -101,6 +101,34 @@ export class InMemoryGamification implements GamificationRepository {
     );
   }
 
+  async statesOf(tx: TransactionContext, ids: string[]): Promise<Map<string, GamificationState>> {
+    const entries = await Promise.all(
+      ids.map(async (id) => [id, await this.stateOf(tx, id)] as const),
+    );
+    return new Map(entries.flatMap(([id, state]) => (state ? [[id, state]] : [])));
+  }
+
+  async awardsOfMany(tx: TransactionContext, ids: string[]): Promise<Map<string, BadgeAward[]>> {
+    return new Map(
+      await Promise.all(ids.map(async (id) => [id, await this.awardsOf(tx, id)] as const)),
+    );
+  }
+
+  async weeksSince(
+    tx: TransactionContext,
+    ids: string[],
+    from: LocalDate,
+  ): Promise<Map<string, StoredWeek[]>> {
+    return new Map(
+      await Promise.all(
+        ids.map(
+          async (id) =>
+            [id, (await this.weeksOf(tx, id)).filter((week) => week.weekStart >= from)] as const,
+        ),
+      ),
+    );
+  }
+
   stateOf(_tx: TransactionContext, studentId: string): Promise<GamificationState | null> {
     const state = this.states.get(studentId);
     return Promise.resolve(state ? structuredClone(state) : null);

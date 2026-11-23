@@ -45,6 +45,14 @@ function world() {
     {
       activeTrainerOf: () => Promise.resolve(state.trainer),
       unreadNotifications: () => Promise.resolve(state.unread),
+      gamificationOf: () =>
+        Promise.resolve({
+          currentStreak: 4,
+          bestStreak: 6,
+          completedWeeks: 9,
+          trainedDaysThisWeek: 2,
+          goalDays: 5,
+        }),
     },
     w.clock,
   );

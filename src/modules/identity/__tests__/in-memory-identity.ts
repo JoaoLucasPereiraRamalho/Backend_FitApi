@@ -27,7 +27,8 @@ import type { TokenIssuer } from '../token-issuer.js';
 import type { NewUserToken } from '../user-tokens.repository.js';
 import type { NewUser, TrainerCard } from '../users.repository.js';
 
-const tx = {} as TransactionContext;
+// O gancho da gamificação abre um savepoint com SQL cru; aqui ele não tem efeito.
+const tx = { $executeRawUnsafe: () => Promise.resolve(0) } as unknown as TransactionContext;
 
 export interface StoredToken extends NewUserToken {
   usedAt: Date | null;
@@ -114,6 +115,10 @@ export class InMemoryIdentity implements Tables {
     oneRmMinExecutions: 3,
     oneRmWindowDays: 28,
     oneRmMaxReps: 10,
+    lateSyncWindowDays: 7,
+    streakAtRiskHour: 18,
+    quietHoursStartHour: 22,
+    quietHoursEndHour: 8,
     endedLinksVisibleDays: 90,
     minAppVersion: '1.0.0',
     loginMaxFailedAttempts: 5,

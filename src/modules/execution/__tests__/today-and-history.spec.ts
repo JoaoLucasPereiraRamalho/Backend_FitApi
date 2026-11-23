@@ -24,6 +24,18 @@ function world() {
       w.prescriptions,
       w.exercises,
       w.identity,
+      {
+        activeTrainerOf: () => Promise.resolve(null),
+        unreadNotifications: () => Promise.resolve(0),
+        gamificationOf: () =>
+          Promise.resolve({
+            currentStreak: 3,
+            bestStreak: 3,
+            completedWeeks: 3,
+            trainedDaysThisWeek: 1,
+            goalDays: 5,
+          }),
+      },
       w.clock,
     ),
     history: new SessionHistoryQuery(

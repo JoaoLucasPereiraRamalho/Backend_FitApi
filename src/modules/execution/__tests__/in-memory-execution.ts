@@ -1,3 +1,7 @@
+import type {
+  FinishedSessionRow,
+  SessionFactsReader,
+} from '../application/ports/session-facts.reader.js';
 import type { TransactionContext } from '../../../platform/database/index.js';
 import type { LocalDate } from '../../../shared-kernel/types/index.js';
 import type { ExecutedSessionRepository } from '../application/ports/executed-session.repository.js';
@@ -20,6 +24,7 @@ import { ExecutedSession, type ExecutedSessionProps } from '../domain/executed-s
 export class InMemoryExecutedSessions
   implements
     ExecutedSessionRepository,
+    SessionFactsReader,
     SessionHistoryRepository,
     SessionChangesRepository,
     WorkoutActivityRepository
@@ -52,6 +57,59 @@ export class InMemoryExecutedSessions
         .slice(0, limit)
         .map((r) => ({ id: r.id, studentId: r.studentId })),
     );
+  }
+
+  finishedOf(
+    _tx: TransactionContext,
+    studentId: string,
+    range?: { from: LocalDate; to: LocalDate },
+  ): Promise<FinishedSessionRow[]> {
+    const rows = [...this.rows.values()]
+      .filter(
+        (r) =>
+          r.studentId === studentId &&
+          r.status === 'FINISHED' &&
+          !r.deletedAt &&
+          (!range || (r.localDate >= range.from && r.localDate <= range.to)),
+      )
+      .sort(
+        (a, b) =>
+          (a.finishedAt?.getTime() ?? 0) - (b.finishedAt?.getTime() ?? 0) ||
+          a.id.localeCompare(b.id),
+      );
+    return Promise.resolve(
+      rows.map((r) => ({
+        sessionId: r.id,
+        localDate: r.localDate,
+        timezone: r.timezone,
+        finishedAt: r.finishedAt ?? r.startedAt,
+        receivedAt: r.finishReceivedAt ?? r.finishedAt ?? r.startedAt,
+        durationSeconds: r.totals?.durationSeconds ?? 0,
+        completedSets: r.totals?.completedSets ?? 0,
+        prescribedSets: r.totals?.prescribedSets ?? 0,
+        volumeKg: r.totals?.volumeKg ?? 0,
+        sets: r.sets.map((set) => ({
+          setId: set.id,
+          exerciseId: set.exerciseId,
+          loadKg: set.loadKg,
+          reps: set.reps,
+          completedAt: set.completedAt,
+        })),
+      })),
+    );
+  }
+
+  studentsWithFinished(
+    _tx: TransactionContext,
+    after: string | null,
+    limit: number,
+  ): Promise<string[]> {
+    const ids = new Set(
+      [...this.rows.values()]
+        .filter((r) => r.status === 'FINISHED' && !r.deletedAt && (!after || r.studentId > after))
+        .map((r) => r.studentId),
+    );
+    return Promise.resolve([...ids].sort().slice(0, limit));
   }
 
   recordGamificationResult(

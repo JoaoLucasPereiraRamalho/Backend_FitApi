@@ -163,7 +163,10 @@ describe('treino offline de ponta a ponta (HTTP)', () => {
       volumeKg: 2250,
       completedSets: 3,
       prescribedSets: 3,
-      countedForGamification: null,
+      // O treino de 01/11 só chega agora, bem depois da janela de sincronização tardia (7 dias).
+      countedForGamification: false,
+      notCountedReason: 'LATE_SYNC_WINDOW_EXPIRED',
+      lateAccepted: false,
     });
 
     const history = await http().get('/v1/me/sessions').set(bearer(studentToken)).expect(200);

@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { StudentGamificationController } from './api/student-gamification.controller.js';
+import { TrainerGamificationController } from './api/trainer-gamification.controller.js';
+import { GamificationQueries } from './application/gamification.queries.js';
 import { IdentityModule } from '../identity/index.js';
 import { ExecutionModule } from '../execution/index.js';
 import { GAMIFICATION_REPOSITORY } from './application/ports/gamification.repository.js';
@@ -20,6 +23,7 @@ import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
 /** Dias válidos, semanas, sequência e badges (RN06 a RN12). Só o servidor decide (RNF06). */
 @Module({
   imports: [IdentityModule, ExecutionModule],
+  controllers: [StudentGamificationController, TrainerGamificationController],
   providers: [
     { provide: GAMIFICATION_REPOSITORY, useClass: PrismaGamificationRepository },
     { provide: SESSION_FACTS_SOURCE, useClass: ExecutionSessionFacts },
@@ -34,6 +38,7 @@ import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
     DetectStreaksAtRiskUseCase,
     StreakAtRiskJob,
     LateSyncRecalcJob,
+    GamificationQueries,
   ],
   exports: [
     GamificationRecalculateJob,
@@ -42,6 +47,7 @@ import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
     StreakAtRiskJob,
     LateSyncRecalcJob,
     GamificationSessionHook,
+    GamificationQueries,
   ],
 })
 export class GamificationModule {}

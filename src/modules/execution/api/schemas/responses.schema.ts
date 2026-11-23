@@ -92,7 +92,11 @@ export const todayWorkoutResponse = z.object({
     }),
   ),
   lastTrainerMessage: z.null().meta({ description: 'Preenchido a partir da Sprint 6' }),
-  gamification: z.null().meta({ description: 'Preenchido a partir da Sprint 7' }),
+  gamification: z.object({
+    currentStreak: z.number().int(),
+    trainedDaysThisWeek: z.number().int(),
+    goalDays: z.number().int(),
+  }),
   activeSession: z
     .object({ sessionId: z.uuid(), prescribedSessionId: z.uuid(), startedAt: timestamp })
     .nullable(),
@@ -145,7 +149,11 @@ export const syncPullResponse = z.object({
   activeMesocycle: z.object({ id: z.uuid(), version: z.number().int() }).nullable(),
   mesocycleChanged: z.boolean(),
   link: z.object({ status: z.enum(['ACTIVE', 'NONE']), trainerId: z.uuid().nullable() }),
-  gamification: z.null().meta({ description: 'Preenchido a partir da Sprint 7' }),
+  gamification: z.object({
+    currentStreak: z.number().int(),
+    bestStreak: z.number().int(),
+    completedWeeks: z.number().int(),
+  }),
   newMessages: z.null().meta({ description: 'Preenchido a partir das mensagens' }),
   unreadNotifications: z.number().int(),
   sessionChanges: z.array(

@@ -687,7 +687,7 @@ Só aluno (`403 FORBIDDEN` para treinador) e só a ficha `ACTIVE` dele. Sem fich
 
 `previousSets` é o *ghost data* (RF-M07): carga e repetições da mesma série na última sessão com aquele exercício; vazio quando não há histórico. `weekFrequency` traz os 7 dias da semana corrente (segunda a domingo, `localDate` no fuso do aluno). `activeSession` não é `null` se já existe sessão em andamento (apenas uma por aluno). **A sessão do dia** é a próxima da rotação (A, B, C...) ainda não concluída; sem ficha ativa a resposta traz `"workout": null` e o cliente mostra o estado vazio (vincular treinador ou criar ficha própria, RN04).
 
-Na versão atual, `workout` traz também `mesocycleId` e `order`; `lastTrainerMessage` volta `null` até as mensagens (Sprint 6) e `gamification` `null` até a gamificação (Sprint 7). A rotação considera só as sessões finalizadas (não excluídas) da ficha ativa: a seguinte à última feita, voltando à primeira depois da última; com sessão em andamento, ela é o `workout`. `previousSets` vem da última sessão finalizada com aquele exercício (sem séries extras); `canSubstitute` diz se há alternativa aprovada.
+Na versão atual, `workout` traz também `mesocycleId` e `order`; `lastTrainerMessage` volta `null` até as mensagens e `gamification` traz `currentStreak`, `trainedDaysThisWeek` (dias válidos na semana atual) e `goalDays` (meta da semana). A rotação considera só as sessões finalizadas (não excluídas) da ficha ativa: a seguinte à última feita, voltando à primeira depois da última; com sessão em andamento, ela é o `workout`. `previousSets` vem da última sessão finalizada com aquele exercício (sem séries extras); `canSubstitute` diz se há alternativa aprovada.
 
 ## 6. Execução de treino e sincronização offline
 
@@ -834,7 +834,7 @@ Primeira chamada sem `cursor` devolve o estado inicial. Chamadas seguintes devol
 
 Se `mesocycleChanged` for `true`, o app baixa `GET /me/mesocycle/active` para atualizar o treino offline. Para o aluno autônomo, a ficha só muda quando ele mesmo a altera, então o `mesocycleChanged` dele vem `false`.
 
-**Versão atual:** só aluno (`403` para treinador). O cursor é opaco e guarda o estado que o app já tem: a ficha ativa e a versão dela, a última mudança dos exercícios da ficha e a posição na lista de mudanças de sessão. `mesocycleChanged` é `true` quando a ficha ativa, a versão ou algum exercício dela mudou (inclusive quando a ficha deixa de existir: `activeMesocycle: null`). A resposta traz também `unreadNotifications` e `sessionChanges`: sessões do aluno que mudaram no servidor desde o cursor (`sessionId`, `status`, `closedBy`, `finishedAt`, `deleted` e `updatedAt`), em ordem de `updatedAt` e `id`, até 100 por chamada; com `hasMore: true`, o app chama de novo na hora com o `nextPullCursor`. Exclusões chegam como marcação (`deleted: true`), e uma sessão fechada por inatividade chega com `closedBy: "SYSTEM"`. Só entra o que mudou até 5 segundos antes da chamada, para uma transação ainda aberta não ficar para trás do cursor; o mesmo cursor nunca repete nem pula mudança. Na primeira chamada (sem cursor), `sessionChanges` vem vazio e a posição começa na mudança mais recente. `gamification` e `newMessages` vêm `null` até a gamificação (Sprint 7) e as mensagens. Cursor inválido é `422`.
+**Versão atual:** só aluno (`403` para treinador). O cursor é opaco e guarda o estado que o app já tem: a ficha ativa e a versão dela, a última mudança dos exercícios da ficha e a posição na lista de mudanças de sessão. `mesocycleChanged` é `true` quando a ficha ativa, a versão ou algum exercício dela mudou (inclusive quando a ficha deixa de existir: `activeMesocycle: null`). A resposta traz também `unreadNotifications` e `sessionChanges`: sessões do aluno que mudaram no servidor desde o cursor (`sessionId`, `status`, `closedBy`, `finishedAt`, `deleted` e `updatedAt`), em ordem de `updatedAt` e `id`, até 100 por chamada; com `hasMore: true`, o app chama de novo na hora com o `nextPullCursor`. Exclusões chegam como marcação (`deleted: true`), e uma sessão fechada por inatividade chega com `closedBy: "SYSTEM"`. Só entra o que mudou até 5 segundos antes da chamada, para uma transação ainda aberta não ficar para trás do cursor; o mesmo cursor nunca repete nem pula mudança. Na primeira chamada (sem cursor), `sessionChanges` vem vazio e a posição começa na mudança mais recente. `gamification` traz `currentStreak`, `bestStreak` e `completedWeeks` (o mesmo estado de `GET /me/gamification`); `newMessages` vem `null` até as mensagens. Cursor inválido é `422`.
 
 ### `GET /me/sessions/{sessionId}`
 
@@ -1126,6 +1126,15 @@ Para badges de força, uma carga mais de 50% acima do melhor registro anterior f
 ```
 
 `POST .../confirmations/{id}` com `{ "confirmed": true }` conta a carga para o badge; com `false` ela é descartada para a gamificação (a série permanece no histórico).
+
+### Versão atual (Sprint 7)
+
+- Todas as rotas da tabela estão publicadas, menos as de confirmação de carga suspeita (`/me/gamification/confirmations`), que ficam para depois: `pendingConfirmations` volta vazio.
+- `GET /me/gamification`: `currentWeek.remainingDays` é quantos treinos faltam para a meta (meta − dias válidos, nunca negativo). `nextGoal` é o menor marco de sequência (critério `CONSECUTIVE_WEEKS`) ainda não conquistado, ou `null`. A trilha traz as semanas da sequência atual, a semana corrente (`CURRENT`, ou `COMPLETED` se a meta já foi batida) e até 12 semanas futuras, até a próxima meta.
+- `GET /me/gamification/weeks` (`cursor`, `limit`): semanas gravadas até a atual, da mais recente para a mais antiga, com `{ weekStart, weekEnd, trainedDays, goalDays, completed, completedAt, closed }`. `goalDays` é a meta vigente quando a semana começou; `closed` indica que o worker já fechou a semana.
+- `GET /me/gamification/weeks/{weekStart}`: a mesma semana com `days: [{ localDate, valid, reason }]` (os dias com sessão finalizada; `reason` é o `notCountedReason` do dia que não valeu). `weekStart` precisa ser uma segunda-feira (`422`, campo `weekStart`); semana sem dados volta zerada.
+- `GET /me/badges`: `progress.unit` é `SESSIONS`, `WEEKS` ou `KG`, e `progress.percent` vai de 0 a 100. Os badges de força usam a carga da série em exercício base com `badgeKey` (RN10), só em sessões que contam para a gamificação. `origin` aponta o primeiro fato que atingiu o critério na linha do tempo, então não depende da ordem em que as sessões chegaram.
+- `GET /gamification/portfolio`: só os alunos com vínculo ativo; `atRisk` aceita `true` ou `false`; empate na ordenação vai pelo nome. `latestBadgeAt` ordena pelo badge mais recente (aluno sem badge por último).
 
 ### Visão do treinador
 

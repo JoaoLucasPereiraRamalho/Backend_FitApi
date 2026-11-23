@@ -28,6 +28,10 @@ import {
   InMemorySyncedMutations,
 } from '../../src/modules/execution/__tests__/in-memory-execution.js';
 import { EXECUTED_SESSION_REPOSITORY } from '../../src/modules/execution/application/ports/executed-session.repository.js';
+import { SESSION_FACTS_READER } from '../../src/modules/execution/application/ports/session-facts.reader.js';
+import { GAMIFICATION_REPOSITORY } from '../../src/modules/gamification/application/ports/gamification.repository.js';
+import { InMemoryGamification } from '../../src/modules/gamification/__tests__/in-memory-gamification.js';
+import { BADGES } from '../../prisma/seed/badges.js';
 import { SYNCED_MUTATION_REPOSITORY } from '../../src/modules/execution/application/ports/synced-mutation.repository.js';
 import { SESSION_HISTORY_REPOSITORY } from '../../src/modules/execution/application/ports/session-history.repository.js';
 import { InMemoryTimelineReader } from '../../src/modules/progress/__tests__/in-memory-timeline.js';
@@ -87,6 +91,8 @@ export async function startIdentityApi(
   const syncedMutations = new InMemorySyncedMutations();
   const outbox: DomainEvent[] = [];
   const notifications = new InMemoryNotifications();
+  const gamification = new InMemoryGamification();
+  gamification.catalog = BADGES.map((badge, index) => ({ ...badge, sortOrder: index }));
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
     controllers: options.controllers ?? [],
@@ -141,6 +147,10 @@ export async function startIdentityApi(
     .useValue(syncedMutations)
     .overrideProvider(SESSION_HISTORY_REPOSITORY)
     .useValue(executedSessions)
+    .overrideProvider(SESSION_FACTS_READER)
+    .useValue(executedSessions)
+    .overrideProvider(GAMIFICATION_REPOSITORY)
+    .useValue(gamification)
     .overrideProvider(TIMELINE_READER)
     .useValue(new InMemoryTimelineReader(executedSessions, mesocycles))
     .overrideProvider(DASHBOARD_READER)
@@ -190,6 +200,7 @@ export async function startIdentityApi(
     syncedMutations,
     outbox,
     notifications,
+    gamification,
   };
 }
 

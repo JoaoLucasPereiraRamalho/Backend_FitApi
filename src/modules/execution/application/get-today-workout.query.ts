@@ -9,6 +9,7 @@ import {
   weekStartOf,
 } from '../../../shared-kernel/time/index.js';
 import type { LocalDate, Weekday } from '../../../shared-kernel/types/index.js';
+import { PULL_SOURCES, type PullSources } from './ports/pull-sources.port.js';
 import { IdentityQueries } from '../../identity/index.js';
 import { ExerciseQueries } from '../../library/index.js';
 import {
@@ -54,8 +55,8 @@ export interface TodayWorkoutView {
   weekFrequency: { localDate: LocalDate; weekday: Weekday; trained: boolean; isToday: boolean }[];
   /** Vem do módulo de mensagens (Sprint 6); null até lá. */
   lastTrainerMessage: null;
-  /** Vem da gamificação (Sprint 7); null até lá. */
-  gamification: null;
+  /** Decidido pela gamificação; o app só mostra. */
+  gamification: { currentStreak: number; trainedDaysThisWeek: number; goalDays: number };
   activeSession: { sessionId: string; prescribedSessionId: string; startedAt: string } | null;
 }
 
@@ -73,6 +74,7 @@ export class GetTodayWorkoutQuery {
     private readonly prescriptions: PrescribedSessionQuery,
     private readonly exercises: ExerciseQueries,
     private readonly identity: IdentityQueries,
+    @Inject(PULL_SOURCES) private readonly sources: PullSources,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -81,7 +83,10 @@ export class GetTodayWorkoutQuery {
     if (!card) throw new NotFoundError('Aluno não encontrado.');
     const today = localDateOf(this.clock.now(), card.timezone);
     const week = weekDates(weekStartOf(today));
-    const plan = await this.prescriptions.activeForStudent(studentId);
+    const [plan, gamification] = await Promise.all([
+      this.prescriptions.activeForStudent(studentId),
+      this.sources.gamificationOf(studentId),
+    ]);
 
     const { active, last, trained } = await this.uow.run(async (tx) => ({
       active: await this.sessions.findInProgressForStudent(tx, studentId),
@@ -113,7 +118,11 @@ export class GetTodayWorkoutQuery {
         isToday: localDate === today,
       })),
       lastTrainerMessage: null,
-      gamification: null,
+      gamification: {
+        currentStreak: gamification.currentStreak,
+        trainedDaysThisWeek: gamification.trainedDaysThisWeek,
+        goalDays: gamification.goalDays,
+      },
       activeSession: active
         ? {
             sessionId: active.id,

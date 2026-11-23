@@ -59,6 +59,14 @@ export interface GamificationRepository {
     after: string | null,
     limit: number,
   ): Promise<{ studentId: string; streakAtRiskNotifiedOn: LocalDate | null }[]>;
+  /** Leituras em lote para a carteira do treinador (sem uma consulta por aluno). */
+  statesOf(tx: TransactionContext, studentIds: string[]): Promise<Map<string, GamificationState>>;
+  awardsOfMany(tx: TransactionContext, studentIds: string[]): Promise<Map<string, BadgeAward[]>>;
+  weeksSince(
+    tx: TransactionContext,
+    studentIds: string[],
+    from: LocalDate,
+  ): Promise<Map<string, StoredWeek[]>>;
   stateOf(tx: TransactionContext, studentId: string): Promise<GamificationState | null>;
   saveState(tx: TransactionContext, studentId: string, state: GamificationState): Promise<void>;
   weeksOf(tx: TransactionContext, studentId: string): Promise<StoredWeek[]>;

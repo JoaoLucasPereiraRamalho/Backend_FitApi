@@ -45,6 +45,71 @@ const NOT_COUNTED: readonly NotCountedReason[] = [
 const toReason = (value: string | null): NotCountedReason | null =>
   NOT_COUNTED.find((reason) => reason === value) ?? null;
 
+type StateRow = {
+  currentStreak: number;
+  bestStreak: number;
+  completedWeeks: number;
+  countedSessions: number;
+  totalVolumeKg: Prisma.Decimal;
+  closedThrough: Date | null;
+  streakAtRiskNotifiedOn: Date | null;
+  recalculatedAt: Date;
+};
+
+const toState = (row: StateRow): GamificationState => ({
+  currentStreak: row.currentStreak,
+  bestStreak: row.bestStreak,
+  completedWeeks: row.completedWeeks,
+  countedSessions: row.countedSessions,
+  totalVolumeKg: row.totalVolumeKg.toNumber(),
+  closedThrough: row.closedThrough ? toLocalDate(row.closedThrough) : null,
+  streakAtRiskNotifiedOn: row.streakAtRiskNotifiedOn
+    ? toLocalDate(row.streakAtRiskNotifiedOn)
+    : null,
+  recalculatedAt: row.recalculatedAt,
+});
+
+type AwardRow = {
+  badgeKey: string;
+  unlockedAt: Date;
+  originType: 'SESSION' | 'WEEK';
+  originSessionId: string | null;
+  originWeekStart: Date | null;
+  evidence: Prisma.JsonValue;
+};
+
+const toAward = (row: AwardRow): BadgeAward => ({
+  badgeKey: row.badgeKey,
+  unlockedAt: row.unlockedAt,
+  origin:
+    row.originType === 'WEEK' && row.originWeekStart
+      ? { type: 'WEEK', weekStart: toLocalDate(row.originWeekStart) }
+      : { type: 'SESSION', sessionId: row.originSessionId ?? '' },
+  evidence: evidenceSchema.catch({}).parse(row.evidence ?? {}),
+});
+
+type WeekRow = {
+  weekStart: Date;
+  trainedDays: number;
+  goalDays: number;
+  completedAt: Date | null;
+  closedAt: Date | null;
+};
+
+const toWeek = (row: WeekRow): StoredWeek => ({
+  weekStart: toLocalDate(row.weekStart),
+  trainedDays: row.trainedDays,
+  goalDays: row.goalDays,
+  completedAt: row.completedAt,
+  closedAt: row.closedAt,
+});
+
+const groupBy = <T>(rows: T[], key: (row: T) => string, ids: string[]) => {
+  const groups = new Map<string, T[]>(ids.map((id) => [id, []]));
+  for (const row of rows) groups.get(key(row))?.push(row);
+  return groups;
+};
+
 @Injectable()
 export class PrismaGamificationRepository implements GamificationRepository {
   constructor(@Inject(ID_GENERATOR) private readonly ids: IdGenerator) {}
@@ -71,15 +136,19 @@ export class PrismaGamificationRepository implements GamificationRepository {
       where: { studentId },
       orderBy: [{ unlockedAt: 'asc' }, { badgeKey: 'asc' }],
     });
-    return rows.map((row) => ({
-      badgeKey: row.badgeKey,
-      unlockedAt: row.unlockedAt,
-      origin:
-        row.originType === 'WEEK' && row.originWeekStart
-          ? { type: 'WEEK', weekStart: toLocalDate(row.originWeekStart) }
-          : { type: 'SESSION', sessionId: row.originSessionId ?? '' },
-      evidence: evidenceSchema.catch({}).parse(row.evidence ?? {}),
-    }));
+    return rows.map(toAward);
+  }
+
+  async awardsOfMany(
+    tx: TransactionContext,
+    studentIds: string[],
+  ): Promise<Map<string, BadgeAward[]>> {
+    const rows = await tx.studentBadge.findMany({
+      where: { studentId: { in: studentIds } },
+      orderBy: [{ unlockedAt: 'asc' }, { badgeKey: 'asc' }],
+    });
+    const groups = groupBy(rows, (row) => row.studentId, studentIds);
+    return new Map([...groups].map(([id, list]) => [id, list.map(toAward)]));
   }
 
   async insertAwards(
@@ -170,19 +239,15 @@ export class PrismaGamificationRepository implements GamificationRepository {
 
   async stateOf(tx: TransactionContext, studentId: string): Promise<GamificationState | null> {
     const row = await tx.gamificationState.findUnique({ where: { studentId } });
-    if (!row) return null;
-    return {
-      currentStreak: row.currentStreak,
-      bestStreak: row.bestStreak,
-      completedWeeks: row.completedWeeks,
-      countedSessions: row.countedSessions,
-      totalVolumeKg: row.totalVolumeKg.toNumber(),
-      closedThrough: row.closedThrough ? toLocalDate(row.closedThrough) : null,
-      streakAtRiskNotifiedOn: row.streakAtRiskNotifiedOn
-        ? toLocalDate(row.streakAtRiskNotifiedOn)
-        : null,
-      recalculatedAt: row.recalculatedAt,
-    };
+    return row ? toState(row) : null;
+  }
+
+  async statesOf(
+    tx: TransactionContext,
+    studentIds: string[],
+  ): Promise<Map<string, GamificationState>> {
+    const rows = await tx.gamificationState.findMany({ where: { studentId: { in: studentIds } } });
+    return new Map(rows.map((row) => [row.studentId, toState(row)]));
   }
 
   async saveState(
@@ -214,13 +279,20 @@ export class PrismaGamificationRepository implements GamificationRepository {
       where: { studentId },
       orderBy: { weekStart: 'asc' },
     });
-    return rows.map((row) => ({
-      weekStart: toLocalDate(row.weekStart),
-      trainedDays: row.trainedDays,
-      goalDays: row.goalDays,
-      completedAt: row.completedAt,
-      closedAt: row.closedAt,
-    }));
+    return rows.map(toWeek);
+  }
+
+  async weeksSince(
+    tx: TransactionContext,
+    studentIds: string[],
+    from: LocalDate,
+  ): Promise<Map<string, StoredWeek[]>> {
+    const rows = await tx.weekProgress.findMany({
+      where: { studentId: { in: studentIds }, weekStart: { gte: toDbDate(from) } },
+      orderBy: { weekStart: 'asc' },
+    });
+    const groups = groupBy(rows, (row) => row.studentId, studentIds);
+    return new Map([...groups].map(([id, list]) => [id, list.map(toWeek)]));
   }
 
   async replaceDays(
