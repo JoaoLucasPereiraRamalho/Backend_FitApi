@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import { WsAdapter } from '@nestjs/platform-ws';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
@@ -20,6 +21,8 @@ async function bootstrap(): Promise<void> {
   });
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix('v1');
+  // WebSocket (/v1/ws) sobre o mesmo servidor HTTP do Fastify.
+  app.useWebSocketAdapter(new WsAdapter(app));
   app.enableShutdownHooks();
 
   app.enableCors(corsOptions(config));

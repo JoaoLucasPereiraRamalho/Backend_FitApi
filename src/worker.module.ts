@@ -7,6 +7,7 @@ import { MailModule } from './platform/mail/index.js';
 import { QueueModule } from './platform/queue/index.js';
 import { StorageModule } from './platform/storage/index.js';
 import { PushModule } from './platform/push/index.js';
+import { RealtimeModule } from './platform/realtime/index.js';
 import { AppPortsModule } from './app-ports.module.js';
 import { ExecutionModule, SessionAutoCloseJob } from './modules/execution/index.js';
 import { FilesCleanupJob, FilesModule } from './modules/files/index.js';
@@ -36,6 +37,7 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
     MailModule,
     StorageModule,
     PushModule,
+    RealtimeModule.forWorker(),
     OutboxModule,
     // As portas entre módulos (ex.: SessionFinishedHook) valem também para os jobs.
     AppPortsModule,

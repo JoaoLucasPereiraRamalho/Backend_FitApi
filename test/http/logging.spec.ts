@@ -7,6 +7,8 @@ import { SystemClock, UuidV7Generator } from '../../src/platform/clock-and-ids/i
 import { APP_CONFIG, loadConfig } from '../../src/platform/config/index.js';
 import { PrismaService } from '../../src/platform/database/index.js';
 import { createFastifyAdapter, LOG_DESTINATION } from '../../src/platform/logging/index.js';
+import { PgRealtimeListener } from '../../src/platform/realtime/index.js';
+import { WsAdapter } from '@nestjs/platform-ws';
 
 interface LogLine {
   msg?: string;
@@ -26,6 +28,8 @@ describe('logs estruturados por requisição', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PgRealtimeListener)
+      .useValue({})
       .overrideProvider(PrismaService)
       .useValue({ $queryRaw: vi.fn().mockResolvedValue([1]) })
       .overrideProvider(APP_CONFIG)
@@ -36,6 +40,7 @@ describe('logs estruturados por requisição', () => {
     app = moduleRef.createNestApplication<NestFastifyApplication>(
       createFastifyAdapter(new UuidV7Generator(new SystemClock())),
     );
+    app.useWebSocketAdapter(new WsAdapter(app));
     app.setGlobalPrefix('v1');
     await app.init();
     await app.getHttpAdapter().getInstance().ready();

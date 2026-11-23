@@ -9,6 +9,7 @@ import {
 } from '../../platform/clock-and-ids/index.js';
 import { UnitOfWork, type TransactionContext } from '../../platform/database/index.js';
 import { OutboxWriter } from '../../platform/outbox/index.js';
+import { REALTIME_PUBLISHER, type RealtimePublisher } from '../../platform/realtime/index.js';
 import type { AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import { NotFoundError } from '../../shared-kernel/errors/index.js';
 import { buildPage, decodeCursor, type PageEnvelope } from '../../shared-kernel/http/index.js';
@@ -68,6 +69,7 @@ export class MessagingService {
     private readonly outbox: OutboxWriter,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
+    @Inject(REALTIME_PUBLISHER) private readonly realtime: RealtimePublisher,
   ) {}
 
   /** GET /conversations. A conversa de cada vínculo nasce aqui na primeira vez (idempotente). */
@@ -136,7 +138,7 @@ export class MessagingService {
     conversationId: string,
     input: SendMessageInput,
   ): Promise<MessageView> {
-    const message = await this.uow.run(async (tx) => {
+    const { message, recipientId } = await this.uow.run(async (tx) => {
       const conversation = await this.participantConversation(tx, user.id, conversationId);
       const existing = await this.messages.findMessage(tx, input.messageId);
       if (existing) {
@@ -145,7 +147,7 @@ export class MessagingService {
           existing.senderId === user.id &&
           existing.text === input.text;
         if (!same) throw new MessageIdConflictError();
-        return existing;
+        return { message: existing, recipientId: null };
       }
       const link = await this.linking.linkById(conversation.linkId);
       if (!link?.active) throw new ConversationReadOnlyError();
@@ -166,10 +168,19 @@ export class MessagingService {
         recipientId: otherOf(conversation, user.id),
       };
       await this.outbox.append(tx, { type: MESSAGE_CREATED, payload });
-      return row;
+      return { message: row, recipientId: payload.recipientId };
     });
     const people = await this.directory.summariesOf([message.senderId]);
-    return toView(message, people);
+    const view = toView(message, people);
+    // Só a mensagem nova é avisada; o reenvio do mesmo messageId não repete o aviso.
+    if (recipientId) {
+      await this.realtime.publish({
+        userIds: [message.senderId, recipientId],
+        event: 'message.created',
+        data: view,
+      });
+    }
+    return view;
   }
 
   /** POST /conversations/:id/read: lidas as do outro lado até a mensagem indicada. */
@@ -179,7 +190,7 @@ export class MessagingService {
     input: ReadMessagesInput,
   ): Promise<ReadView> {
     const readAt = this.clock.now();
-    return this.uow.run(async (tx) => {
+    const result = await this.uow.run(async (tx) => {
       const conversation = await this.participantConversation(tx, user.id, conversationId);
       const upTo = await this.messages.findMessage(tx, input.upToMessageId);
       if (!upTo || upTo.conversationId !== conversationId) {
@@ -202,12 +213,22 @@ export class MessagingService {
         await this.outbox.append(tx, { type: MESSAGE_READ, payload });
       }
       return {
-        conversationId,
-        upToMessageId: upTo.id,
-        readAt: readAt.toISOString(),
-        marked,
+        view: { conversationId, upToMessageId: upTo.id, readAt: readAt.toISOString(), marked },
+        otherId: otherOf(conversation, user.id),
       };
     });
+    if (result.view.marked > 0) {
+      await this.realtime.publish({
+        userIds: [result.otherId],
+        event: 'message.read',
+        data: {
+          conversationId,
+          upToMessageId: result.view.upToMessageId,
+          readAt: result.view.readAt,
+        },
+      });
+    }
+    return result.view;
   }
 
   /** Conversa de outros (ou inexistente) é 404, nunca 403. */

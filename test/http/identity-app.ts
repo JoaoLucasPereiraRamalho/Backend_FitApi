@@ -50,6 +50,13 @@ import { DevicesRepository } from '../../src/modules/identity/devices.repository
 import { InMemoryDevices } from '../../src/modules/identity/__tests__/in-memory-devices.js';
 import { InMemoryMessages } from '../../src/modules/messaging/__tests__/in-memory-messages.js';
 import { MessagesRepository } from '../../src/modules/messaging/messages.repository.js';
+import {
+  LocalRealtimePublisher,
+  PgRealtimeListener,
+  REALTIME_PUBLISHER,
+  RealtimeHub,
+} from '../../src/platform/realtime/index.js';
+import { WsAdapter } from '@nestjs/platform-ws';
 import { InMemoryPreferences } from '../../src/modules/identity/__tests__/in-memory-preferences.js';
 import { NotificationPreferencesRepository } from '../../src/modules/identity/notification-preferences.repository.js';
 import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
@@ -124,6 +131,13 @@ export async function startIdentityApi(
     .useValue(preferences.repository)
     .overrideProvider(MessagesRepository)
     .useValue(messages.repository)
+    .overrideProvider(PgRealtimeListener)
+    .useValue({})
+    .overrideProvider(REALTIME_PUBLISHER)
+    .useFactory({
+      factory: (hub: RealtimeHub) => new LocalRealtimePublisher(hub),
+      inject: [RealtimeHub],
+    })
     .overrideProvider(UserTokensRepository)
     .useValue(db.userTokensRepository)
     .overrideProvider(LoginSessionsRepository)
@@ -196,6 +210,7 @@ export async function startIdentityApi(
     }),
   );
   app.setGlobalPrefix('v1');
+  app.useWebSocketAdapter(new WsAdapter(app));
   app.enableCors(corsOptions(app.get<AppConfig>(APP_CONFIG)));
   if (options.docs) setupDocs(app);
   await app.init();

@@ -16,6 +16,8 @@ import { PrismaService, UnitOfWork } from '../../src/platform/database/index.js'
 import { createFastifyAdapter } from '../../src/platform/logging/index.js';
 import { MAILER } from '../../src/platform/mail/index.js';
 import { CurrentUser, type AuthenticatedUser } from '../../src/shared-kernel/auth/index.js';
+import { PgRealtimeListener } from '../../src/platform/realtime/index.js';
+import { WsAdapter } from '@nestjs/platform-ws';
 
 /** Rota protegida só do teste: a guarda global vale para ela sem nenhum decorador. */
 @Controller('test-guarded')
@@ -36,6 +38,8 @@ describe('JwtAuthGuard (HTTP)', () => {
       imports: [AppModule],
       controllers: [GuardedController],
     })
+      .overrideProvider(PgRealtimeListener)
+      .useValue({})
       .overrideProvider(PrismaService)
       .useValue({ $queryRaw: vi.fn(), $connect: vi.fn(), $disconnect: vi.fn() })
       .overrideProvider(UnitOfWork)
@@ -60,6 +64,7 @@ describe('JwtAuthGuard (HTTP)', () => {
     app = moduleRef.createNestApplication<NestFastifyApplication>(
       createFastifyAdapter(new UuidV7Generator(new SystemClock())),
     );
+    app.useWebSocketAdapter(new WsAdapter(app));
     app.setGlobalPrefix('v1');
     await app.init();
     await app.getHttpAdapter().getInstance().ready();

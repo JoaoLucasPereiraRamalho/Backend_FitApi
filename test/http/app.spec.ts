@@ -10,6 +10,8 @@ import {
 } from '../../src/platform/clock-and-ids/index.js';
 import { PrismaService } from '../../src/platform/database/index.js';
 import { createFastifyAdapter } from '../../src/platform/logging/index.js';
+import { PgRealtimeListener } from '../../src/platform/realtime/index.js';
+import { WsAdapter } from '@nestjs/platform-ws';
 
 // Sobe o processo api de verdade (módulos, filtro global, logging), sem banco:
 // o PrismaService é trocado por um dublê. Testes com Postgres real ficam em test/integration.
@@ -22,6 +24,8 @@ describe('processo api (HTTP)', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PgRealtimeListener)
+      .useValue({})
       .overrideProvider(PrismaService)
       .useValue({ $queryRaw: queryRaw, $connect: vi.fn(), $disconnect: vi.fn() })
       .overrideProvider(CLOCK)
@@ -30,6 +34,7 @@ describe('processo api (HTTP)', () => {
     app = moduleRef.createNestApplication<NestFastifyApplication>(
       createFastifyAdapter(new UuidV7Generator(new SystemClock())),
     );
+    app.useWebSocketAdapter(new WsAdapter(app));
     app.setGlobalPrefix('v1');
     await app.init();
     await app.getHttpAdapter().getInstance().ready();

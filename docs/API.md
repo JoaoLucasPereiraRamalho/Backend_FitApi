@@ -1302,6 +1302,8 @@ Conexão autenticada com o token de acesso (enviado na abertura; a conexão é r
 | `gamification.updated` | Semana fechada ou recalculada | O corpo de `GET /me/gamification` |
 | `mesocycle.assigned` | Treinador ativou uma ficha | `{ "mesocycleId" }` |
 
+**Versão atual (Sprint 8):** o token não vai na URL (que acaba em log). Depois de abrir, o cliente manda `{ "event": "auth", "data": { "accessToken": "..." } }` e recebe `{ "event": "auth.ok", "data": { "userId": "..." } }`; sem isso em 5 segundos, ou com token inválido ou expirado, a conexão é fechada com o código `4401` (o cliente renova o token e abre outra). Cada conexão pode mandar no máximo 20 mensagens a cada 10 segundos; acima disso fecha com `4429`. Cada evento vai só para os sockets dos usuários a quem ele diz respeito (na conversa, os dois participantes), então não há inscrição por sala. Os avisos atravessam as instâncias da API pelo `LISTEN/NOTIFY` do PostgreSQL. Hoje saem `message.created` (para os dois participantes, logo depois do commit; o reenvio do mesmo `messageId` não repete) e `message.read` (para quem enviou).
+
 O WebSocket só **avisa**; a fonte da verdade continua sendo a API REST. Após reconectar, o cliente chama `GET /sync/pull` (mobile) ou refaz as listas visíveis (web) para recuperar o que perdeu.
 
 ## 10. Catálogo de erros e mapa de telas

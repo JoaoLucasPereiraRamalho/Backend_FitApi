@@ -1,6 +1,7 @@
 import { FixedClock, SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { DomainEvent, OutboxWriter } from '../../../platform/outbox/index.js';
+import type { RealtimeEnvelope } from '../../../platform/realtime/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import { NotFoundError } from '../../../shared-kernel/errors/index.js';
 import type { LinkingQueries, LinkSummary } from '../../linking/index.js';
@@ -57,9 +58,25 @@ function setup() {
     run: <T>(work: (tx: TransactionContext) => Promise<T>) => work({} as TransactionContext),
   } as unknown as UnitOfWork;
   const ids = new SequentialIdGenerator(Array.from({ length: 20 }, (_, i) => id('c000', i + 1)));
-  const service = new MessagingService(uow, db.repository, linking, directory, outbox, clock, ids);
+  const published: RealtimeEnvelope[] = [];
+  const realtime = {
+    publish: (envelope: RealtimeEnvelope) => {
+      published.push(envelope);
+      return Promise.resolve();
+    },
+  };
+  const service = new MessagingService(
+    uow,
+    db.repository,
+    linking,
+    directory,
+    outbox,
+    clock,
+    ids,
+    realtime,
+  );
   const conversation = async () => (await service.conversations(TRAINER))[0]!.id;
-  return { db, clock, links, events, service, conversation };
+  return { db, clock, links, events, published, service, conversation };
 }
 
 describe('chat: conversas e mensagens', () => {
@@ -132,6 +149,7 @@ describe('chat: conversas e mensagens', () => {
     expect(again).toEqual(first);
     expect(w.db.messages).toHaveLength(1);
     expect(w.events).toHaveLength(1);
+    expect(w.published).toHaveLength(1);
     await expect(
       w.service.send(STUDENT, conversationId, { messageId: msg(1), text: 'Outro' }),
     ).rejects.toBeInstanceOf(MessageIdConflictError);
