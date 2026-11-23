@@ -115,6 +115,8 @@ describe('contrato OpenAPI', () => {
         'GET /v1/me/badges',
         'GET /v1/me/badges/{badgeKey}',
         'GET /v1/students/{studentId}/gamification',
+        'GET /v1/students/{studentId}/badges',
+        'GET /v1/students/{studentId}/gamification/weeks',
         'GET /v1/gamification/portfolio',
         'GET /v1/me/sessions',
         'GET /v1/me/sessions/active',

@@ -210,6 +210,21 @@ describe('gamificação (HTTP)', () => {
       .get(`/v1/students/${studentId}/gamification`)
       .set(bearer(otherTrainerToken))
       .expect(404);
+    const badges = await http()
+      .get(`/v1/students/${studentId}/badges?state=UNLOCKED`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    expect((badges.body.data as { key: string }[]).map((b) => b.key)).toEqual(['FIRST_WORKOUT']);
+    const weeks = await http()
+      .get(`/v1/students/${studentId}/gamification/weeks`)
+      .set(bearer(trainerToken))
+      .expect(200);
+    expect(weeks.body.data).toHaveLength(1);
+    await http().get(`/v1/students/${studentId}/badges`).set(bearer(otherTrainerToken)).expect(404);
+    await http()
+      .get(`/v1/students/${studentId}/gamification/weeks`)
+      .set(bearer(otherTrainerToken))
+      .expect(404);
 
     const portfolio = await http()
       .get('/v1/gamification/portfolio')

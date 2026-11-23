@@ -274,6 +274,26 @@ export class GamificationQueries {
     };
   }
 
+  /** GET /students/{studentId}/badges: o mesmo catálogo que o aluno vê, só leitura. */
+  async studentBadges(
+    trainerId: string,
+    studentId: string,
+    filters: { category?: BadgeCategory; state?: BadgeState } = {},
+  ): Promise<BadgeView[]> {
+    await this.roster.assertTrainerOwnsStudent(trainerId, studentId);
+    return this.badges(studentId, filters);
+  }
+
+  /** GET /students/{studentId}/gamification/weeks: o mesmo histórico que o aluno vê. */
+  async studentWeeks(
+    trainerId: string,
+    studentId: string,
+    page: { cursor?: string; limit: number },
+  ): Promise<PageEnvelope<WeekView>> {
+    await this.roster.assertTrainerOwnsStudent(trainerId, studentId);
+    return this.weeks(studentId, page);
+  }
+
   /** GET /gamification/portfolio: alunos ativos do treinador, sem ranking entre eles. */
   async portfolio(
     trainerId: string,

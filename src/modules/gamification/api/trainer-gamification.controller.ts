@@ -12,15 +12,26 @@ import {
 } from '../../../shared-kernel/http/index.js';
 import {
   GamificationQueries,
+  type BadgeView,
   type PortfolioItem,
   type StudentGamificationCard,
+  type WeekView,
 } from '../application/gamification.queries.js';
 import {
+  badgesQuerySchema,
   portfolioQuerySchema,
   studentIdSchema,
+  weeksQuerySchema,
+  type BadgesQuery,
   type PortfolioQuery,
+  type WeeksQuery,
 } from './schemas/gamification.schema.js';
-import { portfolioItemResponse, studentGamificationResponse } from './schemas/responses.schema.js';
+import {
+  badgesResponse,
+  portfolioItemResponse,
+  studentGamificationResponse,
+  weekResponse,
+} from './schemas/responses.schema.js';
 
 /** Visão do treinador, só leitura (RN12): nenhuma ação edita pontos, sequência ou badges. */
 @ApiTags('gamification')
@@ -40,6 +51,36 @@ export class TrainerGamificationController {
     @Param('studentId', new ZodValidationPipe(studentIdSchema)) studentId: string,
   ): Promise<StudentGamificationCard> {
     return this.gamification.studentCard(user.id, studentId);
+  }
+
+  /** GET /v1/students/:studentId/badges */
+  @ApiOperation({ summary: 'Badges do aluno (estado e progresso), como o aluno vê' })
+  @ApiZodParam('studentId', studentIdSchema)
+  @ApiZodQuery(badgesQuerySchema)
+  @ApiData(200, 'Badges', badgesResponse)
+  @ApiErrors('NOT_FOUND')
+  @Get('students/:studentId/badges')
+  badges(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('studentId', new ZodValidationPipe(studentIdSchema)) studentId: string,
+    @Query(new ZodValidationPipe(badgesQuerySchema)) query: BadgesQuery,
+  ): Promise<BadgeView[]> {
+    return this.gamification.studentBadges(user.id, studentId, query);
+  }
+
+  /** GET /v1/students/:studentId/gamification/weeks */
+  @ApiOperation({ summary: 'Histórico de semanas do aluno, da mais recente para a mais antiga' })
+  @ApiZodParam('studentId', studentIdSchema)
+  @ApiZodQuery(weeksQuerySchema)
+  @ApiPage('Página de semanas', weekResponse)
+  @ApiErrors('NOT_FOUND')
+  @Get('students/:studentId/gamification/weeks')
+  weeks(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('studentId', new ZodValidationPipe(studentIdSchema)) studentId: string,
+    @Query(new ZodValidationPipe(weeksQuerySchema)) query: WeeksQuery,
+  ): Promise<PageEnvelope<WeekView>> {
+    return this.gamification.studentWeeks(user.id, studentId, query);
   }
 
   /** GET /v1/gamification/portfolio?atRisk=&sort=&cursor= */

@@ -1056,6 +1056,8 @@ Módulo **Gamificação**. Requisitos: RF-G01 a RF-G12, RN06 a RN12, RNF06, RNF0
 | GET | `/me/gamification/confirmations` | Aluno | Cargas aguardando confirmação |
 | POST | `/me/gamification/confirmations/{id}` | Aluno | Confirma ou rejeita o valor (`{ "confirmed": true }`) |
 | GET | `/students/{studentId}/gamification` | Treinador | Cartão do perfil do aluno |
+| GET | `/students/{studentId}/badges` | Treinador | Badges do aluno vinculado, como o aluno vê (filtros `category`, `state`) |
+| GET | `/students/{studentId}/gamification/weeks` | Treinador | Semanas do aluno vinculado, paginadas |
 | GET | `/gamification/portfolio` | Treinador | Carteira: sequência e último badge por aluno |
 
 ### `GET /me/gamification`
