@@ -1,5 +1,5 @@
 # Homologação no Render. O deploy é disparado pelo workflow deploy-staging.yml
-# depois do CI verde na master, já com as migrações aplicadas.
+# depois do CI verde na master, já com as migrações aplicadas, na API e no worker.
 services:
   - type: web
     name: fittrack-api-staging
@@ -18,6 +18,43 @@ services:
         value: info
       - key: TRUST_PROXY_HOPS
         value: '1'
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_APP_URL
+        sync: false
+      - key: JWT_PRIVATE_KEY
+        sync: false
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_REGION
+        sync: false
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
+      - key: FIELD_ENCRYPTION_ACTIVE_KEY
+        sync: false
+
+  # Outbox, push e jobs (exportação, exclusão, retenção). O Render não tem worker no plano
+  # gratuito: este é o único serviço pago da homologação.
+  - type: worker
+    name: fittrack-worker-staging
+    runtime: docker
+    plan: starter
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PROCESS_ROLE
+        value: worker
+      - key: LOG_LEVEL
+        value: info
       - key: DATABASE_URL
         sync: false
       - key: WEB_APP_URL

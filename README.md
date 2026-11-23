@@ -146,13 +146,13 @@ A API escuta em `0.0.0.0`, então aparelhos na mesma rede alcançam a máquina d
 
 ## Homologação
 
-A API roda no Render como serviço web Docker (`render.yaml`), com a mesma imagem do `Dockerfile`. A imagem sobe a API ou o worker conforme `PROCESS_ROLE` (`api` ou `worker`), roda com usuário sem privilégio e define `NODE_ENV=production`.
+A API roda no Render como serviço web Docker e o worker como background worker (`render.yaml`), os dois com a mesma imagem do `Dockerfile`. A imagem sobe a API ou o worker conforme `PROCESS_ROLE` (`api` ou `worker`), roda com usuário sem privilégio e define `NODE_ENV=production`.
 
 ### Fluxo de publicação
 
 1. Merge na `master` dispara o CI.
 2. Com o CI verde, o workflow `Deploy staging` aplica as migrações pendentes (`prisma migrate deploy`) no banco de homologação.
-3. O workflow chama o deploy hook do Render com o commit exato que passou no CI.
+3. O workflow chama os deploy hooks do Render (API e worker) com o commit exato que passou no CI.
 4. O workflow espera `GET /v1/health` responder `200` em homologação.
 
 O auto-deploy do Render fica desligado para que nada seja publicado sem CI verde e migrações aplicadas.
@@ -172,16 +172,17 @@ Os fronts baixam o `openapi.json` da última release para gerar o cliente tipado
 ### Configuração inicial (uma vez)
 
 1. **Banco:** crie um PostgreSQL gerenciado e guarde a URL de conexão direta (sem pooler; o `prisma migrate` precisa dela). O Postgres gratuito do Render expira 30 dias após a criação; para homologação de longo prazo, use um plano pago ou um provedor com plano gratuito sem expiração.
-2. **Render:** em New > Blueprint, conecte este repositório. O Render lê o `render.yaml` e pede o valor de `DATABASE_URL`. Depois, copie a URL do deploy hook em Settings > Deploy Hook.
+2. **Render:** em New > Blueprint, conecte este repositório. O Render lê o `render.yaml` e pede as variáveis marcadas com `sync: false` em cada serviço (API e worker recebem os mesmos valores). Depois, copie a URL do deploy hook de cada serviço em Settings > Deploy Hook.
 3. **GitHub:** em Settings > Environments, crie o ambiente `staging` com:
 
-   | Tipo     | Nome                     | Valor                                                                         |
-   | -------- | ------------------------ | ----------------------------------------------------------------------------- |
-   | Secret   | `STAGING_DATABASE_URL`   | URL de conexão direta do banco de homologação                                 |
-   | Secret   | `RENDER_DEPLOY_HOOK_URL` | URL do deploy hook do serviço no Render                                       |
-   | Variable | `STAGING_API_URL`        | URL pública da API com `/v1`, por exemplo `https://<serviço>.onrender.com/v1` |
+   | Tipo     | Nome                            | Valor                                                                         |
+   | -------- | ------------------------------- | ----------------------------------------------------------------------------- |
+   | Secret   | `STAGING_DATABASE_URL`          | URL de conexão direta do banco de homologação                                 |
+   | Secret   | `RENDER_DEPLOY_HOOK_URL`        | URL do deploy hook da API no Render                                           |
+   | Secret   | `RENDER_WORKER_DEPLOY_HOOK_URL` | URL do deploy hook do worker no Render                                        |
+   | Variable | `STAGING_API_URL`               | URL pública da API com `/v1`, por exemplo `https://<serviço>.onrender.com/v1` |
 
-O plano gratuito do Render hiberna o serviço após 15 minutos sem tráfego; a primeira requisição depois disso leva cerca de um minuto. O worker não está no `render.yaml` porque o Render não oferece workers no plano gratuito; o primeiro job (`files-cleanup`) já existe, então a homologação precisa de um plano pago ou de outro serviço que rode `PROCESS_ROLE=worker`.
+O plano gratuito do Render hiberna o serviço após 15 minutos sem tráfego; a primeira requisição depois disso leva cerca de um minuto. O worker usa o plano `starter`, porque o Render não oferece workers no plano gratuito; sem ele, outbox, push, exportação, exclusão de conta e retenção não rodam na homologação.
 
 ## Produção
 

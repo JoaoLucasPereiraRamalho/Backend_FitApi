@@ -40,14 +40,23 @@ jobs:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
       - name: Publicar o commit no Render
         env:
-          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          API_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          WORKER_HOOK_URL: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK_URL }}
           COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          case "$DEPLOY_HOOK_URL" in
-            *\?*) separator='&' ;;
-            *) separator='?' ;;
-          esac
-          curl --fail --silent --show-error -X POST "${DEPLOY_HOOK_URL}${separator}ref=${COMMIT_SHA}" > /dev/null
+          deploy() {
+            case "$1" in
+              *\?*) separator='&' ;;
+              *) separator='?' ;;
+            esac
+            curl --fail --silent --show-error -X POST "${1}${separator}ref=${COMMIT_SHA}" > /dev/null
+          }
+          deploy "$API_HOOK_URL"
+          if [ -n "$WORKER_HOOK_URL" ]; then
+            deploy "$WORKER_HOOK_URL"
+          else
+            echo "::warning::RENDER_WORKER_DEPLOY_HOOK_URL não configurado; o worker de homologação não foi publicado."
+          fi
       - name: Aguardar /health em homologação
         env:
           STAGING_API_URL: ${{ vars.STAGING_API_URL }}
