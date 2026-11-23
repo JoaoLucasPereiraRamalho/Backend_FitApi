@@ -7,6 +7,14 @@ export class InMemoryNotifications {
   rows: Notification[] = [];
 
   readonly repository = {
+    findById: (_tx: TransactionContext, id: string) =>
+      Promise.resolve(this.rows.find((row) => row.id === id) ?? null),
+    markPushed: (_tx: TransactionContext, id: string, at: Date) => {
+      const row = this.rows.find((item) => item.id === id);
+      if (!row || row.pushedAt) return Promise.resolve(false);
+      row.pushedAt = at;
+      return Promise.resolve(true);
+    },
     createOnce: (_tx: TransactionContext, notification: NewNotification): Promise<boolean> => {
       if (
         notification.sourceEventId &&
@@ -18,6 +26,7 @@ export class InMemoryNotifications {
         ...notification,
         target: notification.target as Notification['target'],
         readAt: null,
+        pushedAt: null,
       });
       return Promise.resolve(true);
     },

@@ -58,6 +58,7 @@ describe('entrega de MesocycleActivated (PostgreSQL)', () => {
       new NotificationsRepository(),
       clock,
       ids,
+      new OutboxWriter(clock, ids),
     );
     const dispatcher = new OutboxDispatcher(prisma, [newWorkoutNotice(notifier)], clock);
 

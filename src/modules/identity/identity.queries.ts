@@ -7,6 +7,9 @@ import {
   SystemSettingsRepository,
 } from './system-settings.repository.js';
 import { UsersRepository, type StudentCard, type TrainerCard } from './users.repository.js';
+import { DevicesRepository } from './devices.repository.js';
+import type { NotificationPreferences } from './notification-preferences.js';
+import { PreferencesService } from './preferences.service.js';
 
 export type { StudentCard, TrainerCard } from './users.repository.js';
 
@@ -87,7 +90,37 @@ export class IdentityQueries {
     private readonly users: UsersRepository,
     private readonly config: PublicConfigService,
     private readonly settings: SystemSettingsRepository,
+    private readonly devices: DevicesRepository,
+    private readonly preferences: PreferencesService,
   ) {}
+
+  /** Para quem e como mandar push: fuso, preferências e tokens dos aparelhos do usuário. */
+  async pushTargetOf(
+    userId: string,
+  ): Promise<{ timezone: string; preferences: NotificationPreferences; tokens: string[] } | null> {
+    const user = await this.uow.run((tx) => this.users.findById(tx, userId));
+    if (!user || user.deletedAt) return null;
+    const [preferences, devices] = await Promise.all([
+      this.preferences.preferencesOf([userId]),
+      this.uow.run((tx) => this.devices.findForUsers(tx, [userId])),
+    ]);
+    return {
+      timezone: user.timezone,
+      preferences: preferences.get(userId)!,
+      tokens: devices.map((device) => device.pushToken),
+    };
+  }
+
+  /** Tokens que o provedor de push recusou: o aparelho para de receber até registrar de novo. */
+  removePushTokens(tokens: string[]): Promise<number> {
+    if (tokens.length === 0) return Promise.resolve(0);
+    return this.uow.run((tx) => this.devices.deleteTokens(tx, tokens));
+  }
+
+  /** Preferências de vários usuários, com os padrões aplicados. */
+  notificationPreferencesOf(userIds: string[]): Promise<Map<string, NotificationPreferences>> {
+    return this.preferences.preferencesOf(userIds);
+  }
 
   /** Treinador ativo (não excluído) com perfil, ou null. */
   getTrainerCard(userId: string): Promise<TrainerCard | null> {

@@ -43,7 +43,15 @@ describe('loadConfig', () => {
         secretAccessKey: 'segredo',
         forcePathStyle: true,
       },
+      push: { provider: 'log', expoAccessToken: undefined },
     });
+  });
+
+  it('push: expo com token de acesso opcional; provedor desconhecido é recusado', () => {
+    expect(
+      loadConfig({ ...validEnv, PUSH_PROVIDER: 'expo', EXPO_ACCESS_TOKEN: 'tok' }).push,
+    ).toEqual({ provider: 'expo', expoAccessToken: 'tok' });
+    expect(() => loadConfig({ ...validEnv, PUSH_PROVIDER: 'fcm' })).toThrow(/PUSH_PROVIDER/);
   });
 
   it('valida as chaves de cifragem: 32 bytes, ids únicos e a ativa entre elas', () => {

@@ -7,6 +7,8 @@ import {
   type IdGenerator,
 } from '../../platform/clock-and-ids/index.js';
 import { UnitOfWork } from '../../platform/database/index.js';
+import { OutboxWriter } from '../../platform/outbox/index.js';
+import { NOTIFICATION_CREATED, type NotificationCreatedPayload } from './events.js';
 import { NotificationsRepository } from './notifications.repository.js';
 
 export interface NotifyCommand {
@@ -22,8 +24,8 @@ export interface NotifyCommand {
 
 /**
  * Interface pública para outros módulos e para os consumidores de eventos pedirem notificação
- * (ESTRUTURA.md: "Quem envia a push? notifications"). Por enquanto, só dentro do app; a push
- * entra na Sprint 8.
+ * (ESTRUTURA.md: "Quem envia a push? notifications"). Cria a notificação do app e pede a push
+ * (PushDelivery), que respeita as preferências do usuário.
  */
 @Injectable()
 export class Notifier {
@@ -32,13 +34,15 @@ export class Notifier {
     private readonly notifications: NotificationsRepository,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
+    private readonly outbox: OutboxWriter,
   ) {}
 
   /** Devolve false quando o evento já tinha gerado a notificação. */
   notify(command: NotifyCommand): Promise<boolean> {
-    return this.uow.run((tx) =>
-      this.notifications.createOnce(tx, {
-        id: this.ids.next(),
+    const id = this.ids.next();
+    return this.uow.run(async (tx) => {
+      const created = await this.notifications.createOnce(tx, {
+        id,
         userId: command.userId,
         type: command.type,
         title: command.title,
@@ -49,8 +53,19 @@ export class Notifier {
         },
         createdAt: this.clock.now(),
         sourceEventId: command.sourceEventId ?? null,
-      }),
-    );
+      });
+      // A push sai depois do commit, pelo outbox: falha do provedor tenta de novo sem duplicar a
+      // notificação do app.
+      if (created) {
+        const payload: NotificationCreatedPayload = {
+          notificationId: id,
+          userId: command.userId,
+          type: command.type,
+        };
+        await this.outbox.append(tx, { type: NOTIFICATION_CREATED, payload });
+      }
+      return created;
+    });
   }
 
   /** Não lidas do usuário (para o pull do app). */

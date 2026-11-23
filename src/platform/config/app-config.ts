@@ -29,6 +29,10 @@ export interface AppConfig {
     secretAccessKey: string;
     forcePathStyle: boolean;
   };
+  push: {
+    provider: Env['PUSH_PROVIDER'];
+    expoAccessToken: string | undefined;
+  };
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -73,6 +77,10 @@ export function loadConfig(source: Record<string, string | undefined>): AppConfi
       accessKeyId: env.STORAGE_ACCESS_KEY_ID,
       secretAccessKey: env.STORAGE_SECRET_ACCESS_KEY,
       forcePathStyle: env.STORAGE_FORCE_PATH_STYLE,
+    },
+    push: {
+      provider: env.PUSH_PROVIDER,
+      expoAccessToken: env.EXPO_ACCESS_TOKEN,
     },
   };
 }

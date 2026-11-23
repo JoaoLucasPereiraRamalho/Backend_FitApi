@@ -81,6 +81,10 @@ export const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
+    // Push: 'expo' envia pelo serviço de push do Expo; 'log' só registra (desenvolvimento e testes).
+    PUSH_PROVIDER: z.enum(['expo', 'log']).default('log'),
+    // Só com a segurança reforçada de push ligada no painel do Expo.
+    EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
   })
   .refine((env) => env.FIELD_ENCRYPTION_KEYS.has(env.FIELD_ENCRYPTION_ACTIVE_KEY), {
     message: 'a chave ativa precisa estar em FIELD_ENCRYPTION_KEYS',

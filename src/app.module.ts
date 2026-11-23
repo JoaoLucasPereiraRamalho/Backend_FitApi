@@ -9,6 +9,7 @@ import { LoggingModule } from './platform/logging/index.js';
 import { MailModule } from './platform/mail/index.js';
 import { RateLimitGuard, RateLimitModule } from './platform/rate-limit/index.js';
 import { StorageModule } from './platform/storage/index.js';
+import { PushModule } from './platform/push/index.js';
 import { JwtAuthGuard, RolesGuard } from './shared-kernel/auth/index.js';
 import { HttpExceptionFilter } from './shared-kernel/errors/index.js';
 import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
@@ -38,6 +39,7 @@ import { AppPortsModule } from './app-ports.module.js';
     MailModule,
     RateLimitModule,
     StorageModule,
+    PushModule,
     CryptoModule,
     OutboxModule,
     IdentityModule,

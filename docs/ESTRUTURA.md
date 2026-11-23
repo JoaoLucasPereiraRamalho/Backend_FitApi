@@ -132,6 +132,7 @@ Para efeitos que **não** precisam estar na mesma transação, o módulo publica
 | `MesocycleActivated` | `prescription` | `notifications` (aviso ao aluno), `realtime` (`mesocycle.assigned`) |
 | `LinkCreated` / `LinkEnded` | `linking` | `messaging` (cria ou bloqueia conversa), `notifications` |
 | `MessageCreated` | `messaging` | `notifications` (push), `realtime` |
+| `NotificationCreated` | `notifications` (toda notificação criada) | `notifications` (push pelo `platform/push`, respeitando as preferências) |
 | `WeekClosed` | `gamification` (worker) | `notifications`, `realtime` (`gamification.updated`) |
 | `BadgeUnlocked` | `gamification` | `notifications` |
 | `SessionFinished` | `execution` (finalizada pelo aluno ou fechada pelo servidor) | `gamification` (enfileira o job `gamification-recalculate` do aluno, que repete o recálculo do gancho e cobre a falha dele) |

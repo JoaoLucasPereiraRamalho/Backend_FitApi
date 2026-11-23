@@ -1,7 +1,12 @@
 import { FixedClock, SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { PrismaService } from '../../../platform/database/index.js';
-import { OutboxDispatcher, type StoredEvent } from '../../../platform/outbox/index.js';
+import {
+  OutboxDispatcher,
+  type DomainEvent,
+  type OutboxWriter,
+  type StoredEvent,
+} from '../../../platform/outbox/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import {
   badgeUnlockedNotice,
@@ -31,9 +36,16 @@ function setup() {
       (_, i) => `00000000-0000-7000-b000-${String(i + 1).padStart(12, '0')}`,
     ),
   );
-  const notifier = new Notifier(uow, db.repository, clock, ids);
+  const events: DomainEvent[] = [];
+  const outbox = {
+    append: (_tx: unknown, event: DomainEvent) => {
+      events.push(event);
+      return Promise.resolve(`evento-${events.length}`);
+    },
+  } as unknown as OutboxWriter;
+  const notifier = new Notifier(uow, db.repository, clock, ids, outbox);
   const service = new NotificationsService(uow, db.repository, clock);
-  return { db, notifier, service };
+  return { db, notifier, service, events };
 }
 
 /** Outbox falso com a mesma forma do Prisma usada pelo despachante. */
@@ -161,6 +173,31 @@ describe('notificação de novo treino', () => {
       title: 'Sua sequência está em risco',
       body: 'Falta 1 treino para fechar a semana. Treine hoje para manter a sequência.',
     });
+  });
+
+  it('cria a notificação e pede a push uma vez só por evento de origem', async () => {
+    const { notifier, events } = setup();
+    const command = {
+      userId: STUDENT,
+      type: 'NEW_MESOCYCLE' as const,
+      title: 'Novo treino disponível',
+      target: { screen: 'WORKOUTS' },
+      sourceEventId: '00000000-0000-7000-c000-0000000000e9',
+    };
+
+    expect(await notifier.notify(command)).toBe(true);
+    expect(await notifier.notify(command)).toBe(false);
+
+    expect(events).toEqual([
+      {
+        type: 'NotificationCreated',
+        payload: {
+          notificationId: expect.any(String) as string,
+          userId: STUDENT,
+          type: 'NEW_MESOCYCLE',
+        },
+      },
+    ]);
   });
 
   it('consumidor que falha não marca o evento como entregue e conta a tentativa', async () => {

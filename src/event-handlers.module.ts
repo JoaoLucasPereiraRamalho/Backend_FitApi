@@ -8,7 +8,12 @@ import {
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from './modules/gamification/index.js';
-import { NotificationsModule, Notifier } from './modules/notifications/index.js';
+import {
+  NOTIFICATION_CREATED,
+  NotificationsModule,
+  Notifier,
+  PushDelivery,
+} from './modules/notifications/index.js';
 import { MESOCYCLE_ACTIVATED } from './modules/prescription/index.js';
 import {
   OUTBOX_HANDLERS,
@@ -106,6 +111,18 @@ export function streakAtRiskNotice(notifier: Notifier): OutboxHandler {
   };
 }
 
+const notificationCreated = z.object({ notificationId: z.uuid() });
+
+/** NotificationCreated → push para os aparelhos do usuário, se as preferências deixarem. */
+export function pushOnNotificationCreated(delivery: PushDelivery): OutboxHandler {
+  return {
+    eventType: NOTIFICATION_CREATED,
+    async handle(event) {
+      await delivery.deliver(notificationCreated.parse(event.payload).notificationId);
+    },
+  };
+}
+
 /**
  * Quem consome cada evento de domínio (ESTRUTURA.md, "Eventos entre módulos"). Fica na
  * composição porque liga módulos que não se importam: prescription publica, notifications avisa;
@@ -116,8 +133,13 @@ export function streakAtRiskNotice(notifier: Notifier): OutboxHandler {
   providers: [
     {
       provide: OUTBOX_HANDLERS,
-      inject: [Notifier, JOB_SENDER],
-      useFactory: (notifier: Notifier, jobs: JobSender): OutboxHandler[] => [
+      inject: [Notifier, JOB_SENDER, PushDelivery],
+      useFactory: (
+        notifier: Notifier,
+        jobs: JobSender,
+        delivery: PushDelivery,
+      ): OutboxHandler[] => [
+        pushOnNotificationCreated(delivery),
         newWorkoutNotice(notifier),
         recalculateOnSessionFinished(jobs),
         recalculateOnSessionCorrected(jobs),

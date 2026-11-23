@@ -948,6 +948,9 @@ model Notification {
   readAt        DateTime?        @map("read_at") @db.Timestamptz
   // Evento do outbox que gerou a notificação: entregar o mesmo evento de novo não duplica.
   sourceEventId String?          @unique @map("source_event_id") @db.Uuid
+  // Quando a push desta notificação foi tratada (enviada ou dispensada pela preferência): a mesma
+  // entrega repetida pelo outbox não manda a push de novo.
+  pushedAt      DateTime?        @map("pushed_at") @db.Timestamptz
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

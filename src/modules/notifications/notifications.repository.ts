@@ -69,4 +69,17 @@ export class NotificationsRepository {
     });
     return count;
   }
+
+  findById(tx: TransactionContext, id: string): Promise<Notification | null> {
+    return tx.notification.findUnique({ where: { id } });
+  }
+
+  /** Marca a push como tratada só se ainda não estava; devolve se marcou agora. */
+  async markPushed(tx: TransactionContext, id: string, at: Date): Promise<boolean> {
+    const { count } = await tx.notification.updateMany({
+      where: { id, pushedAt: null },
+      data: { pushedAt: at },
+    });
+    return count > 0;
+  }
 }

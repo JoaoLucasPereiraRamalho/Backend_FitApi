@@ -211,6 +211,8 @@ Validadas no início do processo (`src/platform/config/env.schema.ts`): valor au
 | `STORAGE_ACCESS_KEY_ID`       | sim         | —                                   | Credencial do armazenamento                                                                               |
 | `STORAGE_SECRET_ACCESS_KEY`   | sim         | —                                   | Segredo da credencial do armazenamento                                                                    |
 | `STORAGE_FORCE_PATH_STYLE`    | não         | `true`                              | Bucket no caminho da URL (exigido pelo MinIO)                                                             |
+| `PUSH_PROVIDER`               | não         | `log`                               | `expo` envia pelo serviço de push do Expo; `log` só registra (desenvolvimento e testes)                   |
+| `EXPO_ACCESS_TOKEN`           | não         | —                                   | Token de acesso do Expo, só com a segurança reforçada de push ligada no painel                            |
 | `FIELD_ENCRYPTION_KEYS`       | sim         | —                                   | Chaves AES-256 dos dados de saúde (`id:base64`, vírgula entre elas); gere com `pnpm keys:field`           |
 | `FIELD_ENCRYPTION_ACTIVE_KEY` | sim         | —                                   | Id da chave que cifra os dados novos                                                                      |
 

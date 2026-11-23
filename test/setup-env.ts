@@ -12,6 +12,7 @@ Object.assign(process.env, {
   WEB_APP_URL: 'http://painel.teste',
   STORAGE_ENDPOINT: 'http://armazenamento.teste',
   STORAGE_BUCKET: 'fittrack-teste',
+  PUSH_PROVIDER: 'log',
   STORAGE_ACCESS_KEY_ID: 'teste',
   STORAGE_SECRET_ACCESS_KEY: 'teste-segredo',
   FIELD_ENCRYPTION_KEYS: 'k1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
