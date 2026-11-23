@@ -18,6 +18,8 @@ export const CLOSE_UNAUTHENTICATED = 4401;
 export const CLOSE_RATE_LIMITED = 4429;
 
 const AUTH_TIMEOUT_MS = 5_000;
+/** O cliente só manda auth (com o token) e avisos curtos; mensagem maior fecha a conexão. */
+const MAX_MESSAGE_BYTES = 16 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const RATE_MAX_MESSAGES = 20;
 
@@ -35,7 +37,7 @@ interface Connection {
  * com token inválido, a conexão fecha (4401). O token renovado pede uma conexão nova. Cada
  * conexão manda no máximo 20 mensagens a cada 10 s (4429).
  */
-@WebSocketGateway({ path: '/v1/ws' })
+@WebSocketGateway({ path: '/v1/ws', maxPayload: MAX_MESSAGE_BYTES })
 export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(RealtimeGateway.name);
   private readonly connections = new WeakMap<WebSocket, Connection>();

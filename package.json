@@ -90,6 +90,9 @@
       "@prisma/engines",
       "esbuild",
       "prisma"
-    ]
+    ],
+    "overrides": {
+      "effect": "^3.22.1"
+    }
   }
 }
