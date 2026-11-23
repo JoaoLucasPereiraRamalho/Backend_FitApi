@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FilesPersonalData } from './files-personal-data.js';
 import { LinkingModule } from '../linking/index.js';
 import { FilesCleanup } from './files-cleanup.js';
 import { FilesCleanupJob } from './files-cleanup.job.js';
@@ -14,6 +15,7 @@ import { StudentFilesService } from './student-files.service.js';
   imports: [LinkingModule],
   controllers: [FilesController, StudentFilesController],
   providers: [
+    FilesPersonalData,
     FilesService,
     FilesRepository,
     FilesCleanup,
@@ -22,6 +24,6 @@ import { StudentFilesService } from './student-files.service.js';
     StudentFilesRepository,
     StudentFilesService,
   ],
-  exports: [FilesCleanup, FilesCleanupJob, FileQueries],
+  exports: [FilesPersonalData, FilesCleanup, FilesCleanupJob, FileQueries],
 })
 export class FilesModule {}

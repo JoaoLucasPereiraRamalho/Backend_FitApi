@@ -28,3 +28,4 @@ export {
 export { StreakAtRiskJob } from './streak-at-risk.job.js';
 export { LateSyncRecalcJob } from './late-sync-recalc.job.js';
 export { WeeklyCloseJob } from './weekly-close.job.js';
+export { GamificationPersonalData } from './infrastructure/prisma-personal-data.reader.js';

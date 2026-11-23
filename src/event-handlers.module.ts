@@ -8,6 +8,7 @@ import {
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from './modules/gamification/index.js';
+import { exportOnRequest } from './modules/identity/index.js';
 import { MESSAGE_CREATED, MessagingModule, MessagingService } from './modules/messaging/index.js';
 import {
   NOTIFICATION_CREATED,
@@ -179,6 +180,7 @@ export function newMessageNotice(notifier: Notifier, messaging: MessagingService
         recalculateOnSessionFinished(jobs),
         recalculateOnSessionCorrected(jobs),
         recalculateOnLateSync(jobs),
+        exportOnRequest(jobs),
         badgeUnlockedNotice(notifier),
         streakBrokenNotice(notifier),
         streakAtRiskNotice(notifier),

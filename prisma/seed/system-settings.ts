@@ -35,4 +35,7 @@ export const SYSTEM_SETTINGS_SEED = {
   // Versão vigente dos textos legais; o cadastro grava o consentimento com ela (LGPD).
   termsOfUseVersion: '2026-11-01',
   privacyPolicyVersion: '2026-11-01',
+  // LGPD: uma exportação dos dados por período, e por quantos dias o arquivo fica para baixar.
+  dataExportCooldownHours: 24,
+  dataExportRetentionDays: 7,
 } as const satisfies Record<string, number | string>;

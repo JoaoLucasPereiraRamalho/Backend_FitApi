@@ -11,3 +11,4 @@ export {
 } from './application/ports/student-calendar.port.js';
 export { MESOCYCLE_ACTIVATED, type MesocycleActivatedPayload } from './domain/events.js';
 export { PrescriptionModule } from './prescription.module.js';
+export { PrescriptionPersonalData } from './infrastructure/prisma-personal-data.reader.js';

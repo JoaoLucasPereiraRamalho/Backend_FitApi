@@ -56,6 +56,7 @@ model User {
   devices                Device[]
   notificationPreference NotificationPreference?
   consents               Consent[]
+  dataExports            DataExport[]
 
   invitesCreated Invite[] @relation("InviteTrainer")
   invitesUsed    Invite[] @relation("InviteStudent")
@@ -246,6 +247,30 @@ model Consent {
 
   @@index([userId, type, grantedAt])
   @@map("consents")
+}
+
+enum DataExportStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+// Pedido de exportação dos dados do titular (LGPD, art. 18). O arquivo fica no armazenamento até
+// expiresAt; o download é sempre por URL assinada curta, gerada a cada pedido.
+model DataExport {
+  id          String           @id @db.Uuid
+  userId      String           @map("user_id") @db.Uuid
+  status      DataExportStatus
+  requestedAt DateTime         @map("requested_at") @db.Timestamptz
+  completedAt DateTime?        @map("completed_at") @db.Timestamptz
+  fileKey     String?          @map("file_key")
+  sizeBytes   Int?             @map("size_bytes")
+  expiresAt   DateTime?        @map("expires_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, requestedAt])
+  @@map("data_exports")
 }
 
 // Parâmetros de negócio que a ERS pede que não fiquem fixos no código (exposto em GET /config).

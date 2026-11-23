@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MessagingPersonalData } from './messaging-personal-data.js';
 import { LinkingModule } from '../linking/index.js';
 import { MessagesRepository } from './messages.repository.js';
 import { MessagingController } from './messaging.controller.js';
@@ -8,7 +9,7 @@ import { MessagingService } from './messaging.service.js';
 @Module({
   imports: [LinkingModule],
   controllers: [MessagingController],
-  providers: [MessagesRepository, MessagingService],
-  exports: [MessagingService],
+  providers: [MessagingPersonalData, MessagesRepository, MessagingService],
+  exports: [MessagingPersonalData, MessagingService],
 })
 export class MessagingModule {}

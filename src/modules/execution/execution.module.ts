@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ExecutionPersonalData } from './infrastructure/prisma-personal-data.reader.js';
 import { IdentityModule } from '../identity/index.js';
 import { LibraryModule } from '../library/index.js';
 import { PrescriptionModule } from '../prescription/index.js';
@@ -47,6 +48,7 @@ const HANDLERS = [
   imports: [IdentityModule, LibraryModule, PrescriptionModule],
   controllers: [SyncController, StudentSessionsController],
   providers: [
+    ExecutionPersonalData,
     { provide: EXECUTED_SESSION_REPOSITORY, useClass: PrismaExecutedSessionRepository },
     { provide: SYNCED_MUTATION_REPOSITORY, useClass: PrismaSyncedMutationRepository },
     { provide: SESSION_HISTORY_REPOSITORY, useClass: PrismaSessionHistoryRepository },
@@ -68,6 +70,6 @@ const HANDLERS = [
     AutoCloseSessionsUseCase,
     SessionAutoCloseJob,
   ],
-  exports: [SessionAutoCloseJob, WorkoutActivityQuery, SessionFactsQuery],
+  exports: [ExecutionPersonalData, SessionAutoCloseJob, WorkoutActivityQuery, SessionFactsQuery],
 })
 export class ExecutionModule {}

@@ -51,6 +51,7 @@ export const ERROR_CATALOG = {
   UNSUPPORTED_MEDIA_TYPE: { status: 415, kind: 'PAYLOAD' },
   VALIDATION_ERROR: { status: 422, kind: 'VALIDATION' },
   ACCOUNT_LOCKED: { status: 423, kind: 'LOCKED' },
+  DATA_EXPORT_TOO_SOON: { status: 429, kind: 'RATE_LIMITED' },
   UPDATE_REQUIRED: { status: 426, kind: 'UPGRADE_REQUIRED' },
   RATE_LIMITED: { status: 429, kind: 'RATE_LIMITED' },
   INTERNAL_ERROR: { status: 500, kind: 'INTERNAL' },

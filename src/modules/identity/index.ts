@@ -14,3 +14,9 @@ export {
 export type { CreatedUser, RegisterStudentCommand } from './identity.service.js';
 export { StudentAccounts } from './student-accounts.js';
 export type { NotificationPreferences } from './notification-preferences.js';
+export { DataExportJob, exportOnRequest } from './data-export.job.js';
+export {
+  DATA_EXPORT_REQUESTED,
+  PERSONAL_DATA_SOURCES,
+  type PersonalDataSource,
+} from './personal-data.js';

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PrescriptionPersonalData } from './infrastructure/prisma-personal-data.reader.js';
 import { LibraryModule } from '../library/index.js';
 import { LinkingModule } from '../linking/index.js';
 import { MesocyclesController } from './api/mesocycles.controller.js';
@@ -32,6 +33,7 @@ import { PrismaTemplateRepository } from './infrastructure/prisma-template.repos
   imports: [LinkingModule, LibraryModule],
   controllers: [MesocyclesController, TemplatesController, StudentWorkoutsController],
   providers: [
+    PrescriptionPersonalData,
     { provide: MESOCYCLE_REPOSITORY, useClass: PrismaMesocycleRepository },
     MesocycleAccess,
     MesocycleViews,
@@ -54,6 +56,6 @@ import { PrismaTemplateRepository } from './infrastructure/prisma-template.repos
     StudentWorkoutsQuery,
     PrescribedSessionQuery,
   ],
-  exports: [ExerciseUsageQuery, PrescribedSessionQuery],
+  exports: [PrescriptionPersonalData, ExerciseUsageQuery, PrescribedSessionQuery],
 })
 export class PrescriptionModule {}

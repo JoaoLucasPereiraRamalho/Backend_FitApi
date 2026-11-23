@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { StudentsPersonalData } from './students-personal-data.js';
 import { ExecutionModule } from '../execution/index.js';
 import { IdentityModule } from '../identity/index.js';
 import { LinkingModule } from '../linking/index.js';
@@ -32,6 +33,7 @@ import { TrainerNotesService } from './trainer-notes.service.js';
     StudentsListController,
   ],
   providers: [
+    StudentsPersonalData,
     AnamnesisRepository,
     AnamnesisService,
     HealthDataAccessRepository,
@@ -45,6 +47,6 @@ import { TrainerNotesService } from './trainer-notes.service.js';
     StudentsListService,
     StudentRoster,
   ],
-  exports: [StudentRoster, HealthDataAudit],
+  exports: [StudentsPersonalData, StudentRoster, HealthDataAudit],
 })
 export class StudentsModule {}

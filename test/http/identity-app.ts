@@ -43,6 +43,7 @@ import { DASHBOARD_READER } from '../../src/modules/progress/application/ports/d
 import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
+import { DataExportsRepository } from '../../src/modules/identity/data-exports.repository.js';
 import { LoginSessionsRepository } from '../../src/modules/identity/login-sessions.repository.js';
 import { RefreshTokensRepository } from '../../src/modules/identity/refresh-tokens.repository.js';
 import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
@@ -126,6 +127,8 @@ export async function startIdentityApi(
     .useValue(db.trainerProfilesRepository)
     .overrideProvider(ConsentsRepository)
     .useValue(db.consentsRepository)
+    .overrideProvider(DataExportsRepository)
+    .useValue(db.dataExportsRepository)
     .overrideProvider(SystemSettingsRepository)
     .useValue(db.settingsRepository)
     .overrideProvider(DevicesRepository)

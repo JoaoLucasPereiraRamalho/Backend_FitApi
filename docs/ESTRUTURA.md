@@ -123,6 +123,10 @@ O recálculo da semana corrente precisa acontecer **na mesma requisição e tran
 
 O mesmo padrão serve para `SessionEditedHook` e `SessionDeletedHook`. Assim `execution` não sabe que existe gamificação: ele só oferece ganchos. Se a ferramenta de teste de arquitetura reclamar de dependência circular, quase sempre falta uma porta como esta.
 
+### Exportação de dados (LGPD): uma seção por módulo
+
+`identity` define a porta `PersonalDataSource` (`section` e `collect(user)`) e o token `PERSONAL_DATA_SOURCES`. Cada módulo implementa a sua seção lendo só as próprias tabelas (`*-personal-data.ts` no nível A, `infrastructure/prisma-personal-data.reader.ts` no nível B) e a exporta pelo `index.ts`; `personal-data-ports.module.ts`, importado só pelo worker, junta a lista para o `DataExportJob`. Módulos que não podem importar `identity` pela matriz (`prescription`, `messaging`, `files`) devolvem a mesma forma sem importar o tipo. Regra das seções: só o que é do titular (nada de anotações do treinador, e-mail de convidado ou mensagem escrita pelo outro lado) e nada secreto (hash de senha, tokens).
+
 ### Eventos entre módulos
 
 Para efeitos que **não** precisam estar na mesma transação, o módulo publica um evento de domínio e quem se interessa assina. Eventos são gravados na mesma transação que o dado (padrão *outbox*) e entregues depois pelo worker, via pg-boss, com tentativa repetida em caso de falha.
@@ -138,6 +142,7 @@ Para efeitos que **não** precisam estar na mesma transação, o módulo publica
 | `SessionFinished` | `execution` (finalizada pelo aluno ou fechada pelo servidor) | `gamification` (enfileira o job `gamification-recalculate` do aluno, que repete o recálculo do gancho e cobre a falha dele) |
 | `SessionCorrected` | `execution` (série corrigida ou apagada, ou sessão excluída, numa sessão já finalizada, dentro da janela de edição) | `gamification` (enfileira `gamification-recalculate`) |
 | `SessionLateSynced` | `execution` | `gamification` (recálculo de semana antiga, até 7 dias) |
+| `DataExportRequested` | `identity` (`POST /me/data-export`) | worker (enfileira `data-export`, que monta o arquivo) |
 
 Regra: evento carrega **ids e fatos**, nunca entidades inteiras, e o consumidor lê o que precisa pela interface pública.
 

@@ -14,3 +14,4 @@ export {
   type ParticipantDirectory,
 } from './messaging.ports.js';
 export { MessagingService, type MessageView } from './messaging.service.js';
+export { MessagingPersonalData } from './messaging-personal-data.js';

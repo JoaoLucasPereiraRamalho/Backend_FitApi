@@ -21,6 +21,8 @@ import {
   WeeklyCloseJob,
 } from './modules/gamification/index.js';
 import { EventHandlersModule } from './event-handlers.module.js';
+import { DataExportJob, IdentityModule } from './modules/identity/index.js';
+import { PersonalDataPortsModule } from './personal-data-ports.module.js';
 import { NotificationsModule, WorkoutReminderJob } from './modules/notifications/index.js';
 import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
 
@@ -44,9 +46,12 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
     OutboxModule,
     // As portas entre módulos (ex.: SessionFinishedHook) valem também para os jobs.
     AppPortsModule,
+    // Seções da exportação de dados (LGPD), lidas pelo DataExportJob.
+    PersonalDataPortsModule,
     QueueModule.forWorker({
       imports: [
         FilesModule,
+        IdentityModule,
         EventHandlersModule,
         ExecutionModule,
         GamificationModule,
@@ -60,7 +65,12 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
         StreakAtRiskJob,
         WorkoutReminderJob,
       ],
-      queues: [GamificationRecalculateJob, LateSyncRecalcJob, GamificationBackfillJob],
+      queues: [
+        GamificationRecalculateJob,
+        LateSyncRecalcJob,
+        GamificationBackfillJob,
+        DataExportJob,
+      ],
     }),
   ],
 })

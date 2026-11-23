@@ -60,3 +60,12 @@ export class ConsentNotRevocableError extends DomainError {
     );
   }
 }
+
+/** Uma exportação por período (system_settings.dataExportCooldownHours). */
+export class DataExportTooSoonError extends DomainError {
+  constructor(readonly retryAfterSeconds: number) {
+    super('DATA_EXPORT_TOO_SOON', 'Você já pediu uma exportação recentemente.', [
+      { retryAfterSeconds },
+    ]);
+  }
+}

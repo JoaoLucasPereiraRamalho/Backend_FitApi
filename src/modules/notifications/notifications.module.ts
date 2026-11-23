@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsPersonalData } from './notifications-personal-data.js';
 import { IdentityModule } from '../identity/index.js';
 import { PushDelivery } from './push-delivery.js';
 import { WorkoutReminderJob, WorkoutReminders } from './workout-reminders.js';
@@ -11,6 +12,7 @@ import { Notifier } from './notifier.js';
   imports: [IdentityModule],
   controllers: [NotificationsController],
   providers: [
+    NotificationsPersonalData,
     NotificationsRepository,
     NotificationsService,
     Notifier,
@@ -18,6 +20,6 @@ import { Notifier } from './notifier.js';
     WorkoutReminders,
     WorkoutReminderJob,
   ],
-  exports: [Notifier, PushDelivery, WorkoutReminderJob],
+  exports: [NotificationsPersonalData, Notifier, PushDelivery, WorkoutReminderJob],
 })
 export class NotificationsModule {}

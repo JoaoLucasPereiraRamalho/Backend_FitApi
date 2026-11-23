@@ -68,6 +68,11 @@ export class FakeObjectStorage implements ObjectStorage {
     this.objects.set(key, { bytes, contentType });
   }
 
+  putObject(input: { key: string; body: Uint8Array; contentType: string }): Promise<void> {
+    this.put(input.key, input.body, input.contentType);
+    return Promise.resolve();
+  }
+
   presignUpload(input: { key: string; contentType: string; expiresInSeconds: number }) {
     return Promise.resolve({
       url: `https://armazenamento.teste/${input.key}?expires=${input.expiresInSeconds}`,

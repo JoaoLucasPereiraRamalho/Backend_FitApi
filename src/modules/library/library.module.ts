@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { LibraryPersonalData } from './library-personal-data.js';
 import { FilesModule } from '../files/index.js';
 import { CatalogController } from './catalog.controller.js';
 import { CatalogRepository } from './catalog.repository.js';
@@ -15,6 +16,7 @@ import { ExercisesService } from './exercises.service.js';
   imports: [FilesModule],
   controllers: [CatalogController, ExercisesController],
   providers: [
+    LibraryPersonalData,
     CatalogRepository,
     CatalogService,
     ExercisesRepository,
@@ -23,6 +25,6 @@ import { ExercisesService } from './exercises.service.js';
     ExerciseAlternativesService,
     ExerciseQueries,
   ],
-  exports: [ExerciseQueries],
+  exports: [LibraryPersonalData, ExerciseQueries],
 })
 export class LibraryModule {}

@@ -61,6 +61,17 @@ export class S3ObjectStorage implements ObjectStorage {
     return getSignedUrl(this.client, command, { expiresIn: input.expiresInSeconds });
   }
 
+  async putObject(input: { key: string; body: Uint8Array; contentType: string }): Promise<void> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: input.key,
+        Body: input.body,
+        ContentType: input.contentType,
+      }),
+    );
+  }
+
   async head(key: string): Promise<StoredObject | null> {
     try {
       const head = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));

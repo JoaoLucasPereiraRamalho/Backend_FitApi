@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { GamificationPersonalData } from './infrastructure/prisma-personal-data.reader.js';
 import { StudentGamificationController } from './api/student-gamification.controller.js';
 import { TrainerGamificationController } from './api/trainer-gamification.controller.js';
 import { GamificationQueries } from './application/gamification.queries.js';
@@ -25,6 +26,7 @@ import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
   imports: [IdentityModule, ExecutionModule],
   controllers: [StudentGamificationController, TrainerGamificationController],
   providers: [
+    GamificationPersonalData,
     { provide: GAMIFICATION_REPOSITORY, useClass: PrismaGamificationRepository },
     { provide: SESSION_FACTS_SOURCE, useClass: ExecutionSessionFacts },
     RecordTrainingDayUseCase,
@@ -41,6 +43,7 @@ import { GamificationRecalculateJob } from './gamification-recalculate.job.js';
     GamificationQueries,
   ],
   exports: [
+    GamificationPersonalData,
     GamificationRecalculateJob,
     GamificationBackfillJob,
     WeeklyCloseJob,

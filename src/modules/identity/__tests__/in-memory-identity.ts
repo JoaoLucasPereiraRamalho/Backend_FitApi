@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto';
 import type {
+  DataExport,
   LoginSession,
   TrainerProfile,
   User,
@@ -21,7 +22,7 @@ import { SessionsService } from '../sessions.service.js';
 import {
   MissingSystemSettingError,
   type LegalTextSetting,
-  type LoginLockoutSetting,
+  type PositiveIntSetting,
 } from '../system-settings.repository.js';
 import type { TokenIssuer } from '../token-issuer.js';
 import type { NewUserToken } from '../user-tokens.repository.js';
@@ -102,6 +103,7 @@ export class InMemoryIdentity implements Tables {
       .sort((a, b) => b.grantedAt.getTime() - a.grantedAt.getTime() || b.index - a.index)
       .map(({ index: _index, ...row }) => row);
   }
+  dataExports: DataExport[] = [];
   tokens: StoredToken[] = [];
   sessions: LoginSession[] = [];
   refreshRows: StoredRefresh[] = [];
@@ -132,9 +134,11 @@ export class InMemoryIdentity implements Tables {
     minAppVersion: '1.0.0',
     loginMaxFailedAttempts: 5,
   };
-  numberSettings: Partial<Record<LoginLockoutSetting, number>> = {
+  numberSettings: Partial<Record<PositiveIntSetting, number>> = {
     loginMaxFailedAttempts: 5,
     loginLockoutMinutes: 15,
+    dataExportCooldownHours: 24,
+    dataExportRetentionDays: 7,
   };
 
   readonly uow = {
@@ -325,6 +329,39 @@ export class InMemoryIdentity implements Tables {
     },
   };
 
+  readonly dataExportsRepository = {
+    create: (
+      _tx: TransactionContext,
+      input: { id: string; userId: string; requestedAt: Date },
+    ): Promise<void> => {
+      this.dataExports.push({
+        ...input,
+        status: 'PENDING',
+        completedAt: null,
+        fileKey: null,
+        sizeBytes: null,
+        expiresAt: null,
+      });
+      return Promise.resolve();
+    },
+    findById: (_tx: TransactionContext, id: string) =>
+      Promise.resolve(this.dataExports.find((row) => row.id === id) ?? null),
+    latestOf: (_tx: TransactionContext, userId: string) =>
+      Promise.resolve(
+        [...this.dataExports]
+          .filter((row) => row.userId === userId)
+          .sort((a, b) => b.requestedAt.getTime() - a.requestedAt.getTime())[0] ?? null,
+      ),
+    markReady: (
+      _tx: TransactionContext,
+      input: { id: string; fileKey: string; sizeBytes: number; completedAt: Date; expiresAt: Date },
+    ): Promise<void> => {
+      const row = this.dataExports.find((item) => item.id === input.id);
+      if (row) Object.assign(row, { ...input, status: 'READY' });
+      return Promise.resolve();
+    },
+  };
+
   readonly settingsRepository = {
     getString: (_tx: TransactionContext, key: LegalTextSetting): Promise<string> => {
       const value = this.settingValues[key];
@@ -341,7 +378,7 @@ export class InMemoryIdentity implements Tables {
             .map((key) => [key, this.publicSettings[key]]),
         ),
       ),
-    getPositiveInt: (_tx: TransactionContext, key: LoginLockoutSetting): Promise<number> => {
+    getPositiveInt: (_tx: TransactionContext, key: PositiveIntSetting): Promise<number> => {
       const value = this.numberSettings[key];
       return value ? Promise.resolve(value) : Promise.reject(new MissingSystemSettingError(key));
     },

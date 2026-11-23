@@ -8,3 +8,4 @@ export {
   type StudentStatusResult,
 } from './student-status.js';
 export { HealthDataAudit } from './health-data-audit.js';
+export { StudentsPersonalData } from './students-personal-data.js';

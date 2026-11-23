@@ -51,3 +51,30 @@ export function passwordResetMessage(
     ].join('\n'),
   };
 }
+
+/** Sem link de download no e-mail: o arquivo só sai por URL assinada curta, de dentro da conta. */
+export function dataExportReadyMessage(
+  to: { name: string; email: string },
+  role: 'TRAINER' | 'STUDENT',
+  webAppUrl: string,
+  expiresAt: Date,
+): MailMessage {
+  const actionUrl =
+    role === 'TRAINER' ? `${webAppUrl}/configuracoes` : 'fittrack://perfil/privacidade';
+  const until = expiresAt.toISOString().slice(0, 10).split('-').reverse().join('/');
+  return {
+    template: 'data-export-ready',
+    to: to.email,
+    subject: 'Sua exportação de dados do FitTrack está pronta',
+    actionUrl,
+    text: [
+      `Olá, ${to.name}.`,
+      '',
+      'O arquivo com os seus dados está pronto. Para baixar, entre na sua conta e abra Privacidade:',
+      actionUrl,
+      '',
+      `O arquivo fica disponível até ${until}.`,
+      'Se você não pediu esta exportação, troque sua senha.',
+    ].join('\n'),
+  };
+}

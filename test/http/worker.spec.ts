@@ -36,6 +36,7 @@ describe('processo worker', () => {
       'gamification-recalculate',
       'late-sync-recalc',
       'gamification-backfill',
+      'data-export',
     ]);
     expect(queues[0]).toBeInstanceOf(GamificationRecalculateJob);
   });

@@ -8,3 +8,4 @@ export {
   type ExerciseUsage,
   type StudentTrainerLookup,
 } from './library.ports.js';
+export { LibraryPersonalData } from './library-personal-data.js';

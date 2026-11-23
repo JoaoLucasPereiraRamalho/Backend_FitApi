@@ -6,6 +6,11 @@ import { ConfigController } from './config.controller.js';
 import { ConsentsController } from './consents.controller.js';
 import { ConsentsRepository } from './consents.repository.js';
 import { ConsentsService } from './consents.service.js';
+import { DataExportController } from './data-export.controller.js';
+import { DataExportJob } from './data-export.job.js';
+import { DataExportService } from './data-export.service.js';
+import { DataExportsRepository } from './data-exports.repository.js';
+import { IdentityPersonalData } from './identity-personal-data.js';
 import { DevicesController } from './devices.controller.js';
 import { DevicesRepository } from './devices.repository.js';
 import { DevicesService } from './devices.service.js';
@@ -35,6 +40,7 @@ import { UsersRepository } from './users.repository.js';
     AuthController,
     ConfigController,
     ConsentsController,
+    DataExportController,
     DevicesController,
     PreferencesController,
   ],
@@ -58,6 +64,10 @@ import { UsersRepository } from './users.repository.js';
     TrainerProfilesRepository,
     ConsentsRepository,
     ConsentsService,
+    DataExportsRepository,
+    DataExportService,
+    DataExportJob,
+    IdentityPersonalData,
     SystemSettingsRepository,
     DevicesRepository,
     DevicesService,
@@ -67,6 +77,12 @@ import { UsersRepository } from './users.repository.js';
     { provide: PasswordHasher, useFactory: () => new PasswordHasher() },
   ],
   // A guarda global (app.module) valida o access token por esta porta.
-  exports: [ACCESS_TOKEN_VERIFIER, IdentityQueries, StudentAccounts, HealthDataConsents],
+  exports: [
+    ACCESS_TOKEN_VERIFIER,
+    IdentityQueries,
+    StudentAccounts,
+    HealthDataConsents,
+    DataExportJob,
+  ],
 })
 export class IdentityModule {}

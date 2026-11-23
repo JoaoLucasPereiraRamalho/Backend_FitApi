@@ -185,6 +185,7 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | GET | `/me/body-measurements` | Aluno | Histórico de peso e medidas, paginado |
 | POST | `/me/devices` | Logado | Registra o token de push do aparelho |
 | DELETE | `/me/devices/{deviceId}` | Logado | Remove o aparelho (logout ou token inválido) |
+| GET | `/me/data-export` | Logado | Última exportação pedida, com link de download quando pronta |
 | GET | `/me/consents` | Logado | Consentimentos, versões vigentes dos termos e da política e o que falta aceitar de novo |
 | POST | `/me/consents` | Logado | Aceita a versão vigente de um documento |
 | DELETE | `/me/consents/{type}` | Logado | Retira o consentimento de dados de saúde ou de comunicação |
@@ -352,6 +353,28 @@ Tipos: `TERMS_OF_USE` (versão `termsOfUseVersion`), `PRIVACY_POLICY`, `HEALTH_D
 `POST /me/consents` com `{ "type": "TERMS_OF_USE", "version": "2026-12-01" }` registra o aceite e responde `200` com o mesmo corpo do `GET`. `version` é a que o cliente mostrou: se não for a vigente, `409 CONSENT_VERSION_OUTDATED` com `details[0].currentVersion` (o cliente recarrega o texto). Aceitar de novo a versão já aceita não cria linha. `HEALTH_DATA` só para aluno (`422` no campo `type` para treinador); o primeiro `PUT /me/anamnesis` continua registrando esse aceite junto com a anamnese.
 
 `DELETE /me/consents/{type}` retira `HEALTH_DATA` ou `COMMUNICATION` e responde `200` com o estado. Termos de uso e política só deixam de valer com a exclusão da conta (`409 CONSENT_NOT_REVOCABLE`). Sem `HEALTH_DATA` ativo, o próximo `PUT /me/anamnesis` pede o aceite de novo; os dados já gravados seguem a política de retenção. `COMMUNICATION` cobre e-mails que não são de serviço (novidades, pesquisas); e-mails de conta (verificação, senha, exportação, exclusão) não dependem dele.
+
+### Exportação dos dados (`/me/data-export`)
+
+`POST /me/data-export` com `{ "password": "..." }` (a senha atual confirma que é o titular, agora; errada é `422` no campo `password`) responde `202` com o pedido:
+
+```json
+{
+  "data": {
+    "id": "0193f...",
+    "status": "PENDING",
+    "requestedAt": "2026-11-23T12:00:00Z",
+    "completedAt": null,
+    "expiresAt": null,
+    "downloadUrl": null,
+    "sizeBytes": null
+  }
+}
+```
+
+O arquivo é montado no worker: um JSON (`formato: "fittrack-dados-pessoais"`, `versao: 1`) com uma seção por área (`conta`, `vinculos`, `saude`, `fichas`, `treinos`, `conquistas`, `mensagens`, `notificacoes`, `arquivos`, `exercicios`), só com o que é do titular: as anotações do treinador, o e-mail de convidados e as mensagens escritas pelo outro lado ficam de fora, e nada secreto (hash de senha, tokens) entra. Pronto, o titular recebe um e-mail sem link de download, só com o caminho para a tela de Privacidade.
+
+`GET /me/data-export` devolve o último pedido (ou `null`). Com `status: "READY"`, `downloadUrl` é uma URL assinada que vale 15 minutos, gerada a cada chamada; o arquivo fica disponível por `dataExportRetentionDays` (7) dias e depois o status passa a `EXPIRED`. Uma exportação por `dataExportCooldownHours` (24) horas: antes disso, `429 DATA_EXPORT_TOO_SOON` com `details[0].retryAfterSeconds`. Um pedido parado há mais de uma hora (o job falhou de vez) não segura o próximo. Os dois parâmetros vêm de `system_settings`; a rota tem o mesmo limite por IP do login.
 
 ### `GET /me/preferences` e `PATCH /me/preferences`
 
@@ -1395,6 +1418,7 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 413 | `PAYLOAD_TOO_LARGE` | Corpo da requisição acima de 1 MiB |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Tipo de arquivo não aceito |
 | 422 | `VALIDATION_ERROR` | Campo inválido; `details` lista os campos |
+| 429 | `DATA_EXPORT_TOO_SOON` | Nova exportação antes do intervalo; `details[0].retryAfterSeconds` |
 | 423 | `ACCOUNT_LOCKED` | 5 falhas de login seguidas; `details[0].retryAfterSeconds` |
 | 426 | `UPDATE_REQUIRED` | Versão do app abaixo da mínima |
 | 429 | `RATE_LIMITED` | Muitas requisições; `Retry-After` e `details[0].retryAfterSeconds` |

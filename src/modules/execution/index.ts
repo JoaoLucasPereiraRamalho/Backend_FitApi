@@ -19,3 +19,4 @@ export { PULL_SOURCES, type PullSources } from './application/ports/pull-sources
 export { WorkoutActivityQuery } from './application/workout-activity.query.js';
 export type { WorkoutActivity } from './application/ports/session-history.repository.js';
 export { SessionFactsQuery, type SessionFacts } from './application/session-facts.query.js';
+export { ExecutionPersonalData } from './infrastructure/prisma-personal-data.reader.js';

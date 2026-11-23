@@ -27,6 +27,8 @@ export interface ObjectStorage {
     expiresInSeconds: number;
     fileName?: string;
   }): Promise<string>;
+  /** Grava um objeto gerado pela própria API (ex.: arquivo de exportação de dados). */
+  putObject(input: { key: string; body: Uint8Array; contentType: string }): Promise<void>;
   /** `null` quando o objeto não existe. */
   head(key: string): Promise<StoredObject | null>;
   /** Primeiros bytes do objeto, para conferir o tipo real pelo conteúdo. */
