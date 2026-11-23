@@ -22,7 +22,7 @@ Ambiente do beta fechado, separado da homologação: banco, segredos, domínio e
    | Secret | `RENDER_WORKER_DEPLOY_HOOK_URL` | Deploy hook do worker |
    | Variable | `PRODUCTION_API_URL` | URL pública da API com `/v1` |
 
-5. **Alertas:** em Notifications do Render, ligue o aviso de deploy com falha e de serviço fora do ar (e-mail ou Slack). Num monitor externo de disponibilidade, cadastre `GET /v1/health/ready` a cada 5 minutos, com aviso depois de 2 falhas seguidas.
+5. **Alertas:** em Notifications do Render, ligue o aviso de deploy com falha e de serviço fora do ar (e-mail ou Slack). Num monitor externo de disponibilidade, cadastre `GET /v1/health/ready` a cada 5 minutos, com aviso depois de 2 falhas seguidas. O que fazer quando um alerta chega: [`incidentes.md`](incidentes.md).
 
 ## 2. Publicar uma versão
 
