@@ -33,8 +33,9 @@ export class RealtimeModule {
     return {
       module: RealtimeModule,
       global: true,
-      providers: [{ provide: REALTIME_PUBLISHER, useClass: PgRealtimePublisher }],
-      exports: [REALTIME_PUBLISHER],
+      // Sem sockets no worker: o hub fica vazio (ninguém aparece como conectado).
+      providers: [RealtimeHub, { provide: REALTIME_PUBLISHER, useClass: PgRealtimePublisher }],
+      exports: [REALTIME_PUBLISHER, RealtimeHub],
     };
   }
 }

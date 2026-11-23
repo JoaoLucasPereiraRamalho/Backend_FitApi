@@ -20,6 +20,8 @@ export interface NotifyCommand {
   target: { screen: string; params?: Record<string, string> };
   /** Evento que originou: a mesma entrega duas vezes cria uma notificação só. */
   sourceEventId?: string;
+  /** false: só dentro do app (ex.: o destinatário já viu pelo WebSocket). Padrão: true. */
+  push?: boolean;
 }
 
 /**
@@ -57,12 +59,14 @@ export class Notifier {
       // A push sai depois do commit, pelo outbox: falha do provedor tenta de novo sem duplicar a
       // notificação do app.
       if (created) {
-        const payload: NotificationCreatedPayload = {
-          notificationId: id,
-          userId: command.userId,
-          type: command.type,
-        };
-        await this.outbox.append(tx, { type: NOTIFICATION_CREATED, payload });
+        if (command.push !== false) {
+          const payload: NotificationCreatedPayload = {
+            notificationId: id,
+            userId: command.userId,
+            type: command.type,
+          };
+          await this.outbox.append(tx, { type: NOTIFICATION_CREATED, payload });
+        }
       }
       return created;
     });

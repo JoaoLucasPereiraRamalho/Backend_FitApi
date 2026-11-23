@@ -7,3 +7,4 @@ export {
   type MessageReadPayload,
 } from './events.js';
 export { PARTICIPANT_DIRECTORY, type ParticipantDirectory } from './messaging.ports.js';
+export { MessagingService, type MessageView } from './messaging.service.js';

@@ -1,7 +1,7 @@
 import { FixedClock, SequentialIdGenerator } from '../../../platform/clock-and-ids/index.js';
 import type { TransactionContext, UnitOfWork } from '../../../platform/database/index.js';
 import type { DomainEvent, OutboxWriter } from '../../../platform/outbox/index.js';
-import type { RealtimeEnvelope } from '../../../platform/realtime/index.js';
+import type { RealtimeEnvelope, RealtimeHub } from '../../../platform/realtime/index.js';
 import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import { NotFoundError } from '../../../shared-kernel/errors/index.js';
 import type { LinkingQueries, LinkSummary } from '../../linking/index.js';
@@ -65,6 +65,8 @@ function setup() {
       return Promise.resolve();
     },
   };
+  const online = new Set<string>();
+  const hub = { isConnected: (userId: string) => online.has(userId) } as unknown as RealtimeHub;
   const service = new MessagingService(
     uow,
     db.repository,
@@ -74,9 +76,10 @@ function setup() {
     clock,
     ids,
     realtime,
+    hub,
   );
   const conversation = async () => (await service.conversations(TRAINER))[0]!.id;
-  return { db, clock, links, events, published, service, conversation };
+  return { db, clock, links, events, published, online, service, conversation };
 }
 
 describe('chat: conversas e mensagens', () => {
@@ -136,7 +139,16 @@ describe('chat: conversas e mensagens', () => {
       conversationId,
       senderId: STUDENT.id,
       recipientId: TRAINER.id,
+      recipientOnline: false,
     });
+  });
+
+  it('o evento diz se o destinatário estava conectado (para não mandar push à toa)', async () => {
+    const w = setup();
+    const conversationId = await w.conversation();
+    w.online.add(TRAINER.id);
+    await w.service.send(STUDENT, conversationId, { messageId: msg(1), text: 'Oi' });
+    expect(w.events[0]!.payload.recipientOnline).toBe(true);
   });
 
   it('reenviar o mesmo messageId não duplica; com outro texto é conflito', async () => {

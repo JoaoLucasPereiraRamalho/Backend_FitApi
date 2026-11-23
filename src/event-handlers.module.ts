@@ -8,6 +8,7 @@ import {
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from './modules/gamification/index.js';
+import { MESSAGE_CREATED, MessagingModule, MessagingService } from './modules/messaging/index.js';
 import {
   NOTIFICATION_CREATED,
   NotificationsModule,
@@ -123,13 +124,47 @@ export function pushOnNotificationCreated(delivery: PushDelivery): OutboxHandler
   };
 }
 
+const messageCreated = z.object({
+  messageId: z.uuid(),
+  conversationId: z.uuid(),
+  recipientId: z.uuid(),
+  recipientOnline: z.boolean().default(false),
+});
+const PREVIEW_LENGTH = 140;
+
+/**
+ * MessageCreated → notificação para o destinatário; push só se ele não estava conectado (quem está
+ * com o app ou o painel aberto já recebeu pelo WebSocket). O texto completo não vai na push quando
+ * o destinatário desliga a prévia (PushDelivery).
+ */
+export function newMessageNotice(notifier: Notifier, messaging: MessagingService): OutboxHandler {
+  return {
+    eventType: MESSAGE_CREATED,
+    async handle(event) {
+      const payload = messageCreated.parse(event.payload);
+      const message = await messaging.messageForNotice(payload.messageId);
+      if (!message) return;
+      const text = message.text ?? '';
+      await notifier.notify({
+        userId: payload.recipientId,
+        type: message.sender.role === 'TRAINER' ? 'TRAINER_MESSAGE' : 'STUDENT_MESSAGE',
+        title: `Nova mensagem de ${message.sender.name}`,
+        body: text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH - 1)}…` : text,
+        target: { screen: 'CONVERSATION', params: { conversationId: payload.conversationId } },
+        sourceEventId: event.id,
+        push: !payload.recipientOnline,
+      });
+    },
+  };
+}
+
 /**
  * Quem consome cada evento de domínio (ESTRUTURA.md, "Eventos entre módulos"). Fica na
  * composição porque liga módulos que não se importam: prescription publica, notifications avisa;
  * execution publica, gamification recalcula no worker.
  */
 @Module({
-  imports: [NotificationsModule],
+  imports: [NotificationsModule, MessagingModule],
   providers: [
     {
       provide: OUTBOX_HANDLERS,

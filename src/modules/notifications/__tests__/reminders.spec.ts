@@ -1,4 +1,5 @@
 import {
+  newMessageNotice,
   newWorkoutNotice,
   pushOnNotificationCreated,
   streakAtRiskNotice,
@@ -8,6 +9,7 @@ import type { TransactionContext, UnitOfWork } from '../../../platform/database/
 import type { DomainEvent, OutboxWriter, StoredEvent } from '../../../platform/outbox/index.js';
 import type { PushMessage, PushProvider } from '../../../platform/push/index.js';
 import type { IdentityQueries } from '../../identity/index.js';
+import type { MessagingService } from '../../messaging/index.js';
 import { Notifier } from '../notifier.js';
 import { PushDelivery } from '../push-delivery.js';
 import { reminderDue, WorkoutReminders } from '../workout-reminders.js';
@@ -161,5 +163,60 @@ describe('workout-reminder e entrega por push', () => {
 
     expect(w.db.rows.map((row) => row.type)).toEqual(['STREAK_AT_RISK', 'NEW_MESOCYCLE']);
     expect(w.pushes.map((push) => push.data.screen)).toEqual(['ACHIEVEMENTS', 'WORKOUTS']);
+  });
+});
+
+describe('mensagem nova → notificação e push', () => {
+  const CONVERSATION = '00000000-0000-7000-8900-000000000001';
+  const messaging = (text: string, role: 'TRAINER' | 'STUDENT') =>
+    ({
+      messageForNotice: () =>
+        Promise.resolve({
+          id: 'm1',
+          conversationId: CONVERSATION,
+          sender: { id: KENJI, name: 'João Silva', role },
+          text,
+          sentAt: '2026-11-20T21:00:00.000Z',
+          readAt: null,
+          status: 'SENT',
+        }),
+    }) as unknown as MessagingService;
+  const event = (recipientOnline: boolean, n = 1): StoredEvent => ({
+    id: `00000000-0000-7000-c000-00000000010${n}`,
+    type: 'MessageCreated',
+    payload: {
+      messageId: '00000000-0000-7000-aa00-000000000001',
+      conversationId: CONVERSATION,
+      senderId: KENJI,
+      recipientId: ANA,
+      recipientOnline,
+    },
+    occurredAt: new Date('2026-11-20T21:00:00Z'),
+  });
+
+  it('destinatário desconectado: notificação de mensagem do treinador, com a conversa e uma push', async () => {
+    const w = world(new Date('2026-11-20T21:00:05Z'));
+    const handler = newMessageNotice(w.notifier, messaging('a'.repeat(200), 'TRAINER'));
+    await handler.handle(event(false));
+    await handler.handle(event(false));
+    await w.dispatchPushes();
+
+    expect(w.db.rows).toHaveLength(1);
+    expect(w.db.rows[0]).toMatchObject({
+      userId: ANA,
+      type: 'TRAINER_MESSAGE',
+      title: 'Nova mensagem de João Silva',
+      target: { screen: 'CONVERSATION', params: { conversationId: CONVERSATION } },
+    });
+    expect(w.db.rows[0]!.body).toHaveLength(140);
+    expect(w.pushes.map((p) => p.data.screen)).toEqual(['CONVERSATION']);
+  });
+
+  it('destinatário conectado: só a notificação do app, sem push', async () => {
+    const w = world(new Date('2026-11-20T21:00:05Z'));
+    await newMessageNotice(w.notifier, messaging('Oi', 'STUDENT')).handle(event(true));
+    await w.dispatchPushes();
+    expect(w.db.rows.map((row) => row.type)).toEqual(['STUDENT_MESSAGE']);
+    expect(w.pushes).toEqual([]);
   });
 });

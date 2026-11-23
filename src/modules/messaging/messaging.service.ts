@@ -9,7 +9,11 @@ import {
 } from '../../platform/clock-and-ids/index.js';
 import { UnitOfWork, type TransactionContext } from '../../platform/database/index.js';
 import { OutboxWriter } from '../../platform/outbox/index.js';
-import { REALTIME_PUBLISHER, type RealtimePublisher } from '../../platform/realtime/index.js';
+import {
+  REALTIME_PUBLISHER,
+  RealtimeHub,
+  type RealtimePublisher,
+} from '../../platform/realtime/index.js';
 import type { AuthenticatedUser } from '../../shared-kernel/auth/index.js';
 import { NotFoundError } from '../../shared-kernel/errors/index.js';
 import { buildPage, decodeCursor, type PageEnvelope } from '../../shared-kernel/http/index.js';
@@ -70,6 +74,7 @@ export class MessagingService {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
     @Inject(REALTIME_PUBLISHER) private readonly realtime: RealtimePublisher,
+    private readonly hub: RealtimeHub,
   ) {}
 
   /** GET /conversations. A conversa de cada vínculo nasce aqui na primeira vez (idempotente). */
@@ -166,6 +171,8 @@ export class MessagingService {
         conversationId,
         senderId: user.id,
         recipientId: otherOf(conversation, user.id),
+        // Conectado recebe pelo WebSocket; a notificação fica no app, sem push.
+        recipientOnline: this.hub.isConnected(otherOf(conversation, user.id)),
       };
       await this.outbox.append(tx, { type: MESSAGE_CREATED, payload });
       return { message: row, recipientId: payload.recipientId };
@@ -229,6 +236,13 @@ export class MessagingService {
       });
     }
     return result.view;
+  }
+
+  /** Mensagem com remetente, para quem avisa o destinatário (consumidor de MessageCreated). */
+  async messageForNotice(messageId: string): Promise<MessageView | null> {
+    const message = await this.uow.run((tx) => this.messages.findMessage(tx, messageId));
+    if (!message) return null;
+    return toView(message, await this.directory.summariesOf([message.senderId]));
   }
 
   /** Conversa de outros (ou inexistente) é 404, nunca 403. */
