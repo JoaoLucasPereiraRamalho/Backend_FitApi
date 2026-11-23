@@ -90,6 +90,7 @@ model User {
   files                  StoredFile[]
   attachmentsReceived    StudentAttachment[] @relation("AttachmentStudent")
   attachmentsShared      StudentAttachment[] @relation("AttachmentTrainer")
+  studentFiles           StudentFile[]       @relation("StudentFileOwner")
 
   @@map("users")
 }
@@ -965,6 +966,8 @@ model Notification {
 enum FilePurpose {
   EXERCISE_MEDIA // JPG, PNG ou MP4, até 10 MB
   STUDENT_DOCUMENT // PDF, até 10 MB
+  CHAT_ATTACHMENT // JPG, PNG ou PDF, até 10 MB, anexado a uma mensagem
+  STUDENT_UPLOAD // JPG, PNG ou PDF, até 10 MB, enviado pelo aluno (exames, fotos)
 }
 
 enum FileStatus {
@@ -989,6 +992,7 @@ model StoredFile {
   owner           User               @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   exercises       Exercise[]
   attachment      StudentAttachment?
+  studentFile     StudentFile?
   messageAttached Message[]
 
   @@index([ownerId, createdAt])
@@ -1012,6 +1016,22 @@ model StudentAttachment {
 
   @@index([studentId, shared, createdAt])
   @@map("student_attachments")
+}
+
+// Arquivo que o próprio aluno enviou (exame, foto) e que o treinador vinculado pode ver. Toda
+// leitura do treinador entra no registro de acessos a dados de saúde (STUDENT_ATTACHMENT).
+model StudentFile {
+  id        String   @id @db.Uuid
+  fileId    String   @unique @map("file_id") @db.Uuid
+  studentId String   @map("student_id") @db.Uuid
+  title     String
+  createdAt DateTime @map("created_at") @db.Timestamptz
+
+  file    StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  student User       @relation("StudentFileOwner", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@map("student_files")
 }
 
 // =====================================================================

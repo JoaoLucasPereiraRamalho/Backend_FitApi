@@ -22,6 +22,8 @@ import {
   conversationResponse,
   messageResponse,
   messagesQuerySchema,
+  attachmentUrlResponse,
+  messageIdSchema,
   readMessagesSchema,
   readResponse,
   sendMessageSchema,
@@ -89,5 +91,20 @@ export class MessagingController {
     @Body(new ZodValidationPipe(readMessagesSchema)) body: ReadMessagesInput,
   ): Promise<ReadView> {
     return this.messaging.read(user, conversationId, body);
+  }
+
+  /** GET /v1/conversations/:conversationId/messages/:messageId/attachment-url */
+  @ApiOperation({ summary: 'URL assinada do anexo de uma mensagem (só participantes)' })
+  @ApiZodParam('conversationId', conversationIdSchema)
+  @ApiZodParam('messageId', messageIdSchema)
+  @ApiData(200, 'URL de download', attachmentUrlResponse)
+  @ApiErrors('NOT_FOUND')
+  @Get(':conversationId/messages/:messageId/attachment-url')
+  attachmentUrl(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('conversationId', new ZodValidationPipe(conversationIdSchema)) conversationId: string,
+    @Param('messageId', new ZodValidationPipe(messageIdSchema)) messageId: string,
+  ): Promise<{ url: string; expiresAt: string }> {
+    return this.messaging.attachmentUrl(user, conversationId, messageId);
   }
 }

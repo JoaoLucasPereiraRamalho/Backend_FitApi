@@ -12,7 +12,20 @@ import {
   type TrainerRoster,
 } from './modules/gamification/index.js';
 import { NotificationsModule, Notifier } from './modules/notifications/index.js';
-import { PARTICIPANT_DIRECTORY, type ParticipantDirectory } from './modules/messaging/index.js';
+import {
+  CHAT_FILES,
+  PARTICIPANT_DIRECTORY,
+  type ChatFiles,
+  type ParticipantDirectory,
+} from './modules/messaging/index.js';
+import {
+  FileQueries,
+  FilesModule,
+  HEALTH_READ_LOG,
+  type HealthReadLog,
+} from './modules/files/index.js';
+import { CLOCK, type Clock } from './platform/clock-and-ids/index.js';
+import { HealthDataAudit, StudentsModule } from './modules/students/index.js';
 import { IdentityModule, IdentityQueries } from './modules/identity/index.js';
 import { LinkingModule, LinkingQueries } from './modules/linking/index.js';
 import {
@@ -41,6 +54,8 @@ import {
     PrescriptionModule,
     NotificationsModule,
     GamificationModule,
+    StudentsModule,
+    FilesModule,
   ],
   providers: [
     {
@@ -92,6 +107,24 @@ import {
       }),
     },
     {
+      // Arquivo enviado pelo aluno é dado de saúde: a leitura do treinador entra no registro de students.
+      provide: HEALTH_READ_LOG,
+      inject: [HealthDataAudit],
+      useFactory: (audit: HealthDataAudit): HealthReadLog => ({
+        recordRead: (tx, read) => audit.recordRead(tx, { ...read, resource: 'STUDENT_ATTACHMENT' }),
+      }),
+    },
+    {
+      // Anexos do chat ficam em files; messaging só pede pela porta.
+      provide: CHAT_FILES,
+      inject: [FileQueries, CLOCK],
+      useFactory: (files: FileQueries, clock: Clock): ChatFiles => ({
+        usable: (fileId, ownerId) => files.usableFile(fileId, ownerId, 'CHAT_ATTACHMENT'),
+        summaries: (ids) => files.summaries(ids),
+        downloadUrl: (fileId) => files.downloadUrl(fileId, clock.now()),
+      }),
+    },
+    {
       // Nome e papel de quem conversa, sem messaging importar identity.
       provide: PARTICIPANT_DIRECTORY,
       inject: [IdentityQueries],
@@ -130,6 +163,8 @@ import {
     PULL_SOURCES,
     TRAINER_ROSTER,
     PARTICIPANT_DIRECTORY,
+    HEALTH_READ_LOG,
+    CHAT_FILES,
   ],
 })
 export class AppPortsModule {}

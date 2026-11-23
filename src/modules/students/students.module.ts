@@ -45,6 +45,6 @@ import { TrainerNotesService } from './trainer-notes.service.js';
     StudentsListService,
     StudentRoster,
   ],
-  exports: [StudentRoster],
+  exports: [StudentRoster, HealthDataAudit],
 })
 export class StudentsModule {}

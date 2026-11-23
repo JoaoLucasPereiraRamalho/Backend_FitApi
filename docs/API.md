@@ -1273,7 +1273,7 @@ Envio em duas etapas, direto ao armazenamento, para a API não carregar os bytes
 2. O cliente envia o arquivo com `PUT` para `uploadUrl`.
 3. `POST /files/{fileId}/complete` confirma; a API verifica tipo e tamanho reais e responde `200`, ou `413 FILE_TOO_LARGE` / `415 UNSUPPORTED_MEDIA_TYPE`.
 
-`purpose`: `EXERCISE_MEDIA` (JPG, PNG, MP4, até 10 MB) e `STUDENT_DOCUMENT` (PDF, até 10 MB).
+`purpose`: `EXERCISE_MEDIA` (JPG, PNG, MP4, até 10 MB), `STUDENT_DOCUMENT` (PDF, até 10 MB, só treinador), `CHAT_ATTACHMENT` (JPG, PNG ou PDF, até 10 MB, anexo de mensagem) e `STUDENT_UPLOAD` (JPG, PNG ou PDF, até 10 MB, só aluno: exames e fotos).
 
 | Método | Caminho | Quem | Descrição |
 | --- | --- | --- | --- |
@@ -1284,7 +1284,22 @@ Envio em duas etapas, direto ao armazenamento, para a API não carregar os bytes
 | GET | `/me/shared-files` | Aluno | Arquivos que o treinador marcou como compartilhados |
 | GET | `/files/{fileId}/download-url` | Participante | URL assinada de download (expira em poucos minutos) |
 
-O aluno só baixa arquivos com `shared: true` do seu próprio treinador; qualquer outro devolve `404`. Item da lista:
+O aluno só baixa arquivos com `shared: true` do seu próprio treinador; qualquer outro devolve `404`.
+
+**Arquivos enviados pelo aluno (Sprint 8):**
+
+| Método | Caminho | Quem | Descrição |
+| --- | --- | --- | --- |
+| POST | `/me/attachments` | Aluno | Anexa um arquivo `STUDENT_UPLOAD` já confirmado: `{ "fileId": "...", "title": "Exame de sangue" }` (`201`) |
+| GET | `/me/attachments` | Aluno | Os arquivos dele, mais recentes primeiro |
+| DELETE | `/me/attachments/{attachmentId}` | Aluno | Remove (`204`) |
+| GET | `/me/attachments/{attachmentId}/download-url` | Aluno | URL assinada do próprio arquivo |
+| GET | `/students/{studentId}/attachments` | Treinador | Arquivos do aluno vinculado |
+| GET | `/students/{studentId}/attachments/{attachmentId}/download-url` | Treinador | URL assinada |
+
+Item: `{ id, title, fileName, contentType, sizeBytes, uploadedAt }`. Arquivo que não está pronto, não é do aluno ou não foi enviado como `STUDENT_UPLOAD` é `422` no campo `fileId`. São dados de saúde: cada leitura do treinador (lista e download) entra no registro de acessos do aluno (`GET /me/privacy/access-log`, `resource: "STUDENT_ATTACHMENT"`). Treinador sem vínculo ativo recebe `404`.
+
+**Anexo no chat:** a mensagem aceita `attachmentFileId` (arquivo `CHAT_ATTACHMENT` confirmado e do próprio remetente; senão `422` no campo) e o texto fica opcional quando há anexo. A mensagem volta com `attachment: { fileId, fileName, contentType, sizeBytes }` (ou `null`), e o item de `GET /conversations` traz `lastMessage.hasAttachment`. O download é `GET /conversations/{conversationId}/messages/{messageId}/attachment-url`, só para os participantes da conversa (`404` para os demais), inclusive depois de o vínculo acabar. Item da lista:
 
 ```json
 { "id": "0193d900-...", "title": "Avaliação física · outubro", "fileName": "avaliacao-outubro.pdf", "sizeBytes": 812345, "uploadedAt": "2026-10-31T12:00:00Z", "shared": true }

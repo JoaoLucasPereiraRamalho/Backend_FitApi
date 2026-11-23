@@ -63,4 +63,9 @@ export class FilesRepository {
     const { count } = await tx.storedFile.deleteMany({ where: { id: { in: ids } } });
     return count;
   }
+
+  /** Tira o arquivo de circulação (some das leituras); os bytes saem pelo armazenamento. */
+  async markDeleted(tx: TransactionContext, id: string, at: Date): Promise<void> {
+    await tx.storedFile.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: at } });
+  }
 }

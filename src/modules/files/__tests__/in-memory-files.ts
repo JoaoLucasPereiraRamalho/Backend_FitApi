@@ -45,6 +45,11 @@ export class InMemoryFiles {
       this.rows = this.rows.filter((row) => !ids.includes(row.id));
       return Promise.resolve(before - this.rows.length);
     },
+    markDeleted: (_tx: TransactionContext, id: string, at: Date): Promise<void> => {
+      const row = this.rows.find((item) => item.id === id && item.deletedAt === null);
+      if (row) row.deletedAt = at;
+      return Promise.resolve();
+    },
   };
 
   private find(predicate: (row: StoredFile) => boolean): StoredFile | null {

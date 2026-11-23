@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ClockAndIdsModule } from './platform/clock-and-ids/index.js';
 import { ConfigModule } from './platform/config/index.js';
+import { CryptoModule } from './platform/crypto/index.js';
 import { DatabaseModule } from './platform/database/index.js';
 import { LoggingModule } from './platform/logging/index.js';
 import { MailModule } from './platform/mail/index.js';
@@ -34,6 +35,8 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
     ClockAndIdsModule,
     LoggingModule,
     DatabaseModule,
+    // AppPortsModule liga a auditoria de students, que decifra dados de saúde.
+    CryptoModule,
     MailModule,
     StorageModule,
     PushModule,

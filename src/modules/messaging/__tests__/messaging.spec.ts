@@ -6,6 +6,8 @@ import type { AuthenticatedUser } from '../../../shared-kernel/auth/index.js';
 import { NotFoundError } from '../../../shared-kernel/errors/index.js';
 import type { LinkingQueries, LinkSummary } from '../../linking/index.js';
 import { ConversationReadOnlyError, MessageIdConflictError } from '../messaging.errors.js';
+import type { ChatFiles } from '../messaging.ports.js';
+import { ValidationError } from '../../../shared-kernel/errors/index.js';
 import { MessagingService } from '../messaging.service.js';
 import { sendMessageSchema } from '../schemas/messaging.schema.js';
 import { InMemoryMessages } from './in-memory-messages.js';
@@ -66,6 +68,28 @@ function setup() {
     },
   };
   const online = new Set<string>();
+  const FILE = id('f100', 1);
+  const files: ChatFiles = {
+    usable: (fileId, ownerId) =>
+      Promise.resolve(
+        fileId === FILE && ownerId === STUDENT.id
+          ? { fileId, fileName: 'exame.pdf', contentType: 'application/pdf', sizeBytes: 1200 }
+          : null,
+      ),
+    summaries: (ids) =>
+      Promise.resolve(
+        new Map(
+          ids
+            .filter((fileId) => fileId === FILE)
+            .map((fileId) => [
+              fileId,
+              { fileId, fileName: 'exame.pdf', contentType: 'application/pdf', sizeBytes: 1200 },
+            ]),
+        ),
+      ),
+    downloadUrl: (fileId) =>
+      Promise.resolve(fileId === FILE ? { url: 'https://arquivos/exame', expiresAt: 'x' } : null),
+  };
   const hub = { isConnected: (userId: string) => online.has(userId) } as unknown as RealtimeHub;
   const service = new MessagingService(
     uow,
@@ -77,9 +101,10 @@ function setup() {
     ids,
     realtime,
     hub,
+    files,
   );
   const conversation = async () => (await service.conversations(TRAINER))[0]!.id;
-  return { db, clock, links, events, published, online, service, conversation };
+  return { db, clock, links, events, published, online, service, conversation, FILE };
 }
 
 describe('chat: conversas e mensagens', () => {
@@ -116,6 +141,7 @@ describe('chat: conversas e mensagens', () => {
       conversationId,
       sender: { id: STUDENT.id, name: 'Ana Souza', role: 'STUDENT' },
       text: 'Consegui aumentar a carga!',
+      attachment: null,
       sentAt: '2026-11-22T21:00:00.000Z',
       readAt: null,
       status: 'SENT',
@@ -214,8 +240,36 @@ describe('chat: conversas e mensagens', () => {
     expect(second.page.hasMore).toBe(false);
   });
 
-  it('texto vazio ou com mais de 2.000 caracteres é recusado', () => {
+  it('anexo: só arquivo do remetente; aparece na mensagem e só participante baixa', async () => {
+    const w = setup();
+    const conversationId = await w.conversation();
+    const sent = await w.service.send(STUDENT, conversationId, {
+      messageId: msg(1),
+      attachmentFileId: w.FILE,
+    });
+    expect(sent).toMatchObject({
+      text: null,
+      attachment: { fileId: w.FILE, fileName: 'exame.pdf', contentType: 'application/pdf' },
+    });
+    expect((await w.service.conversations(TRAINER))[0]!.lastMessage).toMatchObject({
+      text: null,
+      hasAttachment: true,
+    });
+    expect(await w.service.attachmentUrl(TRAINER, conversationId, msg(1))).toEqual({
+      url: 'https://arquivos/exame',
+      expiresAt: 'x',
+    });
+    await expect(w.service.attachmentUrl(STRANGER, conversationId, msg(1))).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    await expect(
+      w.service.send(TRAINER, conversationId, { messageId: msg(2), attachmentFileId: w.FILE }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('texto vazio sem anexo ou com mais de 2.000 caracteres é recusado', () => {
     expect(sendMessageSchema.safeParse({ messageId: msg(1), text: '   ' }).success).toBe(false);
+    expect(sendMessageSchema.safeParse({ messageId: msg(1) }).success).toBe(false);
     expect(sendMessageSchema.safeParse({ messageId: msg(1), text: 'a'.repeat(2001) }).success).toBe(
       false,
     );

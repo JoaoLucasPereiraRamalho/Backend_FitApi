@@ -48,13 +48,17 @@ export class FilesService {
 
   /**
    * Primeira etapa do envio: registra o arquivo como pendente e devolve a URL assinada presa ao
-   * tipo e ao tamanho declarados. Documento de aluno é só do treinador (anexos, Sprint 8).
+   * tipo e ao tamanho declarados. Documento para o aluno é só do treinador; envio do próprio aluno
+   * (exame, foto) é só do aluno; anexo de chat é de qualquer um dos dois.
    */
   async requestUpload(
     user: AuthenticatedUser,
     input: RequestUploadInput,
   ): Promise<UploadTargetResponse> {
     if (input.purpose === 'STUDENT_DOCUMENT' && user.role !== 'TRAINER') {
+      throw new ForbiddenRoleError();
+    }
+    if (input.purpose === 'STUDENT_UPLOAD' && user.role !== 'STUDENT') {
       throw new ForbiddenRoleError();
     }
     const accepted = ACCEPTED_TYPES[input.purpose];

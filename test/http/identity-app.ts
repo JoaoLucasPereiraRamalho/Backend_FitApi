@@ -49,6 +49,8 @@ import { SystemSettingsRepository } from '../../src/modules/identity/system-sett
 import { DevicesRepository } from '../../src/modules/identity/devices.repository.js';
 import { InMemoryDevices } from '../../src/modules/identity/__tests__/in-memory-devices.js';
 import { InMemoryMessages } from '../../src/modules/messaging/__tests__/in-memory-messages.js';
+import { InMemoryStudentFiles } from '../../src/modules/files/__tests__/in-memory-student-files.js';
+import { StudentFilesRepository } from '../../src/modules/files/student-files.repository.js';
 import { MessagesRepository } from '../../src/modules/messaging/messages.repository.js';
 import {
   LocalRealtimePublisher,
@@ -108,6 +110,7 @@ export async function startIdentityApi(
   const devices = new InMemoryDevices();
   const preferences = new InMemoryPreferences();
   const messages = new InMemoryMessages();
+  const studentFiles = new InMemoryStudentFiles(() => files.rows);
   gamification.catalog = BADGES.map((badge, index) => ({ ...badge, sortOrder: index }));
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
@@ -131,6 +134,8 @@ export async function startIdentityApi(
     .useValue(preferences.repository)
     .overrideProvider(MessagesRepository)
     .useValue(messages.repository)
+    .overrideProvider(StudentFilesRepository)
+    .useValue(studentFiles.repository)
     .overrideProvider(PgRealtimeListener)
     .useValue({})
     .overrideProvider(REALTIME_PUBLISHER)
@@ -234,6 +239,7 @@ export async function startIdentityApi(
     devices,
     preferences,
     messages,
+    studentFiles,
   };
 }
 

@@ -144,7 +144,7 @@ export function newMessageNotice(notifier: Notifier, messaging: MessagingService
       const payload = messageCreated.parse(event.payload);
       const message = await messaging.messageForNotice(payload.messageId);
       if (!message) return;
-      const text = message.text ?? '';
+      const text = message.text ?? (message.attachment ? 'Enviou um anexo.' : '');
       await notifier.notify({
         userId: payload.recipientId,
         type: message.sender.role === 'TRAINER' ? 'TRAINER_MESSAGE' : 'STUDENT_MESSAGE',

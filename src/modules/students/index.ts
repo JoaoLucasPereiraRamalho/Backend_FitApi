@@ -7,3 +7,4 @@ export {
   type StudentStatusReason,
   type StudentStatusResult,
 } from './student-status.js';
+export { HealthDataAudit } from './health-data-audit.js';

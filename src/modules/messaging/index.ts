@@ -6,5 +6,11 @@ export {
   type MessageCreatedPayload,
   type MessageReadPayload,
 } from './events.js';
-export { PARTICIPANT_DIRECTORY, type ParticipantDirectory } from './messaging.ports.js';
+export {
+  CHAT_FILES,
+  PARTICIPANT_DIRECTORY,
+  type ChatAttachment,
+  type ChatFiles,
+  type ParticipantDirectory,
+} from './messaging.ports.js';
 export { MessagingService, type MessageView } from './messaging.service.js';

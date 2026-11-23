@@ -8,6 +8,8 @@ export type AcceptedContentType = 'image/jpeg' | 'image/png' | 'video/mp4' | 'ap
 export const ACCEPTED_TYPES: Record<FilePurpose, readonly AcceptedContentType[]> = {
   EXERCISE_MEDIA: ['image/jpeg', 'image/png', 'video/mp4'],
   STUDENT_DOCUMENT: ['application/pdf'],
+  CHAT_ATTACHMENT: ['image/jpeg', 'image/png', 'application/pdf'],
+  STUDENT_UPLOAD: ['image/jpeg', 'image/png', 'application/pdf'],
 };
 
 /** Quantos bytes do começo do arquivo bastam para reconhecer os tipos aceitos. */

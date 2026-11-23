@@ -15,7 +15,7 @@ import {
   type RealtimePublisher,
 } from '../../platform/realtime/index.js';
 import type { AuthenticatedUser } from '../../shared-kernel/auth/index.js';
-import { NotFoundError } from '../../shared-kernel/errors/index.js';
+import { NotFoundError, ValidationError } from '../../shared-kernel/errors/index.js';
 import { buildPage, decodeCursor, type PageEnvelope } from '../../shared-kernel/http/index.js';
 import { LinkingQueries } from '../linking/index.js';
 import {
@@ -26,7 +26,13 @@ import {
 } from './events.js';
 import { MessagesRepository } from './messages.repository.js';
 import { ConversationReadOnlyError, MessageIdConflictError } from './messaging.errors.js';
-import { PARTICIPANT_DIRECTORY, type ParticipantDirectory } from './messaging.ports.js';
+import {
+  CHAT_FILES,
+  PARTICIPANT_DIRECTORY,
+  type ChatAttachment,
+  type ChatFiles,
+  type ParticipantDirectory,
+} from './messaging.ports.js';
 import type {
   MessagesQuery,
   ReadMessagesInput,
@@ -40,6 +46,7 @@ export interface MessageView {
   conversationId: string;
   sender: Participant;
   text: string | null;
+  attachment: ChatAttachment | null;
   sentAt: string;
   readAt: string | null;
   status: 'SENT' | 'READ';
@@ -48,7 +55,12 @@ export interface MessageView {
 export interface ConversationView {
   id: string;
   participant: Participant;
-  lastMessage: { text: string | null; sentAt: string; fromMe: boolean } | null;
+  lastMessage: {
+    text: string | null;
+    hasAttachment: boolean;
+    sentAt: string;
+    fromMe: boolean;
+  } | null;
   unreadCount: number;
   readOnly: boolean;
 }
@@ -75,6 +87,7 @@ export class MessagingService {
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
     @Inject(REALTIME_PUBLISHER) private readonly realtime: RealtimePublisher,
     private readonly hub: RealtimeHub,
+    @Inject(CHAT_FILES) private readonly files: ChatFiles,
   ) {}
 
   /** GET /conversations. A conversa de cada vínculo nasce aqui na primeira vez (idempotente). */
@@ -102,6 +115,7 @@ export class MessagingService {
       lastMessage: row.lastMessage
         ? {
             text: row.lastMessage.text,
+            hasAttachment: row.lastMessage.attachmentFileId !== null,
             sentAt: row.lastMessage.sentAt.toISOString(),
             fromMe: row.lastMessage.senderId === user.id,
           }
@@ -126,10 +140,11 @@ export class MessagingService {
       });
     });
     const people = await this.directory.summariesOf(rows.map((row) => row.senderId));
+    const files = await this.attachmentsOf(rows);
     return buildPage(
       rows,
       query.limit,
-      (row) => toView(row, people),
+      (row) => toView(row, people, files),
       (row) => ({ sentAt: row.sentAt.toISOString(), id: row.id }),
     );
   }
@@ -143,6 +158,17 @@ export class MessagingService {
     conversationId: string,
     input: SendMessageInput,
   ): Promise<MessageView> {
+    const text = input.text && input.text.length > 0 ? input.text : null;
+    const attachmentFileId = input.attachmentFileId ?? null;
+    if (attachmentFileId && !(await this.files.usable(attachmentFileId, user.id))) {
+      throw new ValidationError([
+        {
+          field: 'attachmentFileId',
+          rule: 'file',
+          message: 'Envie o arquivo (imagem ou PDF) antes de anexar.',
+        },
+      ]);
+    }
     const { message, recipientId } = await this.uow.run(async (tx) => {
       const conversation = await this.participantConversation(tx, user.id, conversationId);
       const existing = await this.messages.findMessage(tx, input.messageId);
@@ -150,7 +176,8 @@ export class MessagingService {
         const same =
           existing.conversationId === conversationId &&
           existing.senderId === user.id &&
-          existing.text === input.text;
+          existing.text === text &&
+          existing.attachmentFileId === attachmentFileId;
         if (!same) throw new MessageIdConflictError();
         return { message: existing, recipientId: null };
       }
@@ -160,8 +187,8 @@ export class MessagingService {
         id: input.messageId,
         conversationId,
         senderId: user.id,
-        text: input.text,
-        attachmentFileId: null,
+        text,
+        attachmentFileId,
         sentAt: this.clock.now(),
         readAt: null,
       };
@@ -178,7 +205,7 @@ export class MessagingService {
       return { message: row, recipientId: payload.recipientId };
     });
     const people = await this.directory.summariesOf([message.senderId]);
-    const view = toView(message, people);
+    const view = toView(message, people, await this.attachmentsOf([message]));
     // Só a mensagem nova é avisada; o reenvio do mesmo messageId não repete o aviso.
     if (recipientId) {
       await this.realtime.publish({
@@ -242,7 +269,34 @@ export class MessagingService {
   async messageForNotice(messageId: string): Promise<MessageView | null> {
     const message = await this.uow.run((tx) => this.messages.findMessage(tx, messageId));
     if (!message) return null;
-    return toView(message, await this.directory.summariesOf([message.senderId]));
+    return toView(
+      message,
+      await this.directory.summariesOf([message.senderId]),
+      await this.attachmentsOf([message]),
+    );
+  }
+
+  /** GET /conversations/:id/messages/:messageId/attachment-url: só para quem participa. */
+  async attachmentUrl(
+    user: AuthenticatedUser,
+    conversationId: string,
+    messageId: string,
+  ): Promise<{ url: string; expiresAt: string }> {
+    const message = await this.uow.run(async (tx) => {
+      await this.participantConversation(tx, user.id, conversationId);
+      return this.messages.findMessage(tx, messageId);
+    });
+    const url =
+      message?.conversationId === conversationId && message.attachmentFileId
+        ? await this.files.downloadUrl(message.attachmentFileId)
+        : null;
+    if (!url) throw new NotFoundError('Anexo não encontrado.');
+    return url;
+  }
+
+  private async attachmentsOf(messages: Message[]): Promise<Map<string, ChatAttachment>> {
+    const ids = messages.flatMap((m) => (m.attachmentFileId ? [m.attachmentFileId] : []));
+    return ids.length ? this.files.summaries(ids) : new Map();
   }
 
   /** Conversa de outros (ou inexistente) é 404, nunca 403. */
@@ -266,12 +320,17 @@ function participantOf(people: Map<string, Participant>, id: string): Participan
   return people.get(id) ?? { id, name: 'Usuário removido', role: 'STUDENT' };
 }
 
-function toView(message: Message, people: Map<string, Participant>): MessageView {
+function toView(
+  message: Message,
+  people: Map<string, Participant>,
+  files: Map<string, ChatAttachment>,
+): MessageView {
   return {
     id: message.id,
     conversationId: message.conversationId,
     sender: participantOf(people, message.senderId),
     text: message.text,
+    attachment: (message.attachmentFileId && files.get(message.attachmentFileId)) || null,
     sentAt: message.sentAt.toISOString(),
     readAt: message.readAt?.toISOString() ?? null,
     status: message.readAt ? 'READ' : 'SENT',
