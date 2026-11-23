@@ -23,3 +23,4 @@ export {
 export { AccountDeletionJob } from './account-deletion.job.js';
 export { RetentionCleanupJob } from './retention-cleanup.job.js';
 export { AppVersionGuard } from './app-version.guard.js';
+export { PROFILE_CONTEXT, type ProfileContext } from './profile-context.js';

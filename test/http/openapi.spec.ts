@@ -110,6 +110,8 @@ describe('contrato OpenAPI', () => {
         'GET /v1/conversations/{conversationId}/messages/{messageId}/attachment-url',
         'GET /v1/me/preferences',
         'PATCH /v1/me/preferences',
+        'GET /v1/me',
+        'PATCH /v1/me',
         'GET /v1/me/consents',
         'POST /v1/me/consents',
         'DELETE /v1/me/consents/{type}',

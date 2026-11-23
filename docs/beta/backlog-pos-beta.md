@@ -11,7 +11,7 @@ Impacto: **crítico** impede o uso ou expõe dados; **alto** quebra um fluxo pri
 | 1 | O Início sempre sugere a primeira sessão da ficha, ignorando a rotação que o servidor calcula em `GET /me/workouts/today` | mobile | alto | O aluno abre o treino errado sem perceber |
 | 2 | Nenhum e-mail sai de verdade (o `Mailer` só registra no log): verificação de e-mail, redefinição de senha, convite, exportação e exclusão | api | alto | Sem e-mail não há cadastro verificado nem senha recuperada fora do ambiente local |
 | 3 | `DELETE /me` responde `500` quando o envio do aviso falha, mesmo com a exclusão já agendada | api | médio | Aparece assim que o provedor real de e-mail entra; o cliente mostra erro e o usuário repete |
-| 4 | Depois de recarregar o painel, o nome do treinador some do menu e da saudação | web | médio | O refresh traz só o token; o nome vem de `GET /me` |
+| 4 | Depois de recarregar o painel, o nome do treinador some do menu e da saudação | api, web | médio | O refresh traz só o token, e `GET /me` e `PATCH /me`, previstos no `API.md`, não tinham sido implementados |
 | 5 | A homologação não tem worker: outbox, push, exportação, exclusão e retenção não rodam lá | api | médio | Os fluxos assíncronos só seriam testados em produção |
 
 Nenhum item crítico ficou aberto.

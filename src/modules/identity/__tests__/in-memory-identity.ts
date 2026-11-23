@@ -207,6 +207,33 @@ export class InMemoryIdentity implements Tables {
           .filter((row) => ids.includes(row.id))
           .map(({ id, name, role, deletedAt }) => ({ id, name, role, deletedAt })),
       ),
+    findWithProfiles: (_tx: TransactionContext, id: string) => {
+      const user = this.users.find((row) => row.id === id && !row.deletedAt);
+      if (!user) return Promise.resolve(null);
+      const student = this.studentProfiles.find((row) => row.userId === id);
+      return Promise.resolve({
+        ...user,
+        studentProfile: student
+          ? {
+              userId: id,
+              birthDate: student.birthDate,
+              heightCm: student.heightCm ?? null,
+              goal: student.goal ?? null,
+              level: student.level ?? null,
+            }
+          : null,
+        trainerProfile: this.trainerProfiles.find((row) => row.userId === id) ?? null,
+      });
+    },
+    updateProfile: (
+      _tx: TransactionContext,
+      id: string,
+      changes: { name?: string; timezone?: string; loadUnit?: 'KG' | 'LBS' },
+      now: Date,
+    ): Promise<void> => {
+      Object.assign(this.userById(id), changes, { updatedAt: now });
+      return Promise.resolve();
+    },
     findTrainerCard: (_tx: TransactionContext, id: string): Promise<TrainerCard | null> => {
       const user = this.users.find(
         (row) => row.id === id && row.role === 'TRAINER' && !row.deletedAt,

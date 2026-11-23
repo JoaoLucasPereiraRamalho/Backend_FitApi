@@ -26,7 +26,12 @@ import {
 } from './modules/files/index.js';
 import { CLOCK, type Clock } from './platform/clock-and-ids/index.js';
 import { HealthDataAudit, StudentsModule } from './modules/students/index.js';
-import { IdentityModule, IdentityQueries } from './modules/identity/index.js';
+import {
+  IdentityModule,
+  IdentityQueries,
+  PROFILE_CONTEXT,
+  type ProfileContext,
+} from './modules/identity/index.js';
 import { LinkingModule, LinkingQueries } from './modules/linking/index.js';
 import {
   EXERCISE_USAGE,
@@ -107,6 +112,15 @@ import {
       }),
     },
     {
+      // GET /me mostra o vínculo e as não lidas sem identity importar linking nem notifications.
+      provide: PROFILE_CONTEXT,
+      inject: [LinkingQueries, Notifier],
+      useFactory: (linking: LinkingQueries, notifier: Notifier): ProfileContext => ({
+        activeTrainerOf: (studentId) => linking.activeTrainerOf(studentId),
+        unreadNotifications: (userId) => notifier.unreadCountOf(userId),
+      }),
+    },
+    {
       // Arquivo enviado pelo aluno é dado de saúde: a leitura do treinador entra no registro de students.
       provide: HEALTH_READ_LOG,
       inject: [HealthDataAudit],
@@ -161,6 +175,7 @@ import {
     STUDENT_CALENDAR,
     SESSION_FINISHED_HOOK,
     PULL_SOURCES,
+    PROFILE_CONTEXT,
     TRAINER_ROSTER,
     PARTICIPANT_DIRECTORY,
     HEALTH_READ_LOG,

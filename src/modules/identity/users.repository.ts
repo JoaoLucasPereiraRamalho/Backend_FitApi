@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type { LoadUnit, Role, User } from '../../generated/prisma/client.js';
+import type {
+  LoadUnit,
+  Role,
+  StudentProfile,
+  TrainerProfile,
+  User,
+} from '../../generated/prisma/client.js';
 import { isUniqueViolation, type TransactionContext } from '../../platform/database/index.js';
 import { EmailAlreadyExistsError } from './identity.errors.js';
 
@@ -24,6 +30,17 @@ export interface TrainerCard {
   timezone: string;
   cref: string;
   specialties: string[];
+}
+
+export type UserWithProfiles = User & {
+  studentProfile: StudentProfile | null;
+  trainerProfile: TrainerProfile | null;
+};
+
+export interface ProfileChanges {
+  name?: string;
+  timezone?: string;
+  loadUnit?: LoadUnit;
 }
 
 export interface NewUser {
@@ -59,7 +76,23 @@ export class UsersRepository {
     return tx.user.findUnique({ where: { id } });
   }
 
-  /** Treinador ativo (não excluído) com perfil, ou null. */
+  /** Conta ativa (não excluída) com o perfil do papel, para GET /me. */
+  findWithProfiles(tx: TransactionContext, id: string): Promise<UserWithProfiles | null> {
+    return tx.user.findFirst({
+      where: { id, deletedAt: null },
+      include: { studentProfile: true, trainerProfile: true },
+    });
+  }
+
+  async updateProfile(
+    tx: TransactionContext,
+    id: string,
+    changes: ProfileChanges,
+    now: Date,
+  ): Promise<void> {
+    await tx.user.update({ where: { id }, data: { ...changes, updatedAt: now } });
+  }
+
   /** Alunos ativos (não excluídos) com perfil e último acesso. */
   async findStudentCards(tx: TransactionContext, ids: string[]): Promise<StudentCard[]> {
     const users = await tx.user.findMany({
@@ -84,6 +117,7 @@ export class UsersRepository {
     }));
   }
 
+  /** Treinador ativo (não excluído) com perfil, ou null. */
   async findTrainerCard(tx: TransactionContext, id: string): Promise<TrainerCard | null> {
     const user = await tx.user.findFirst({
       where: { id, role: 'TRAINER', deletedAt: null },
