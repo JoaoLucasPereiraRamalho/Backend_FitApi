@@ -26,7 +26,7 @@ export const LOG_DESTINATION = Symbol('LOG_DESTINATION');
             requestId: req.id,
             userId: (req as { user?: { id?: string } }).user?.id,
           }),
-          autoLogging: { ignore: (req) => req.url === '/v1/health' },
+          autoLogging: { ignore: (req) => req.url?.startsWith('/v1/health') ?? false },
         };
         if (destination) return { pinoHttp: [options, destination] };
         return {

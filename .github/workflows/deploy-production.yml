@@ -1,0 +1,80 @@
+name: Deploy production
+
+# Manual: escolha a tag da release. O ambiente "production" do GitHub exige aprovação antes de
+# qualquer passo rodar; só então as migrações são aplicadas e o Render publica a mesma tag na API
+# e no worker. Reverter é rodar este workflow com a tag anterior (docs/operations/production.md).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag da release a publicar (ex.: v1.2.0)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Conferir que é uma tag de release
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if ! printf '%s' "$REF" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Informe uma tag no formato v1.2.3."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Aplicar migrações
+        run: pnpm prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+      # Só cria as chaves de system_settings e os catálogos que faltam; nunca muda valor ajustado.
+      - name: Rodar o seed
+        run: pnpm db:seed
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+      - name: Publicar a API e o worker no Render
+        env:
+          API_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK_URL }}
+          WORKER_HOOK: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK_URL }}
+        run: |
+          # O hook recebe o commit exato da tag.
+          sha="$(git rev-parse HEAD)"
+          deploy() {
+            case "$1" in
+              *\?*) separator='&' ;;
+              *) separator='?' ;;
+            esac
+            curl --fail --silent --show-error -X POST "$1${separator}ref=${sha}" > /dev/null
+          }
+          deploy "$API_HOOK"
+          deploy "$WORKER_HOOK"
+      - name: Aguardar /health/ready em produção
+        env:
+          PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent --max-time 20 "${PRODUCTION_API_URL%/}/health/ready"; then
+              echo
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::${PRODUCTION_API_URL%/}/health/ready não respondeu 200 após o deploy."
+          exit 1

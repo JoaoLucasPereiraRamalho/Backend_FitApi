@@ -1,0 +1,77 @@
+# Produção no Render (Blueprint separado da homologação: em New > Blueprint, informe este arquivo
+# como caminho do Blueprint). API e worker usam a mesma imagem e o mesmo grupo de variáveis; o
+# deploy é disparado pelo workflow deploy-production.yml, com aprovação manual e as migrações já
+# aplicadas. Plano de reversão: docs/operations/production.md.
+databases:
+  - name: fittrack-db-production
+    plan: basic-256mb
+    region: virginia
+    databaseName: fittrack
+    user: fittrack
+    postgresMajorVersion: '17'
+
+envVarGroups:
+  - name: fittrack-production
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: WEB_APP_URL
+        sync: false
+      - key: JWT_PRIVATE_KEY
+        sync: false
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_REGION
+        sync: false
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: FIELD_ENCRYPTION_KEYS
+        sync: false
+      - key: FIELD_ENCRYPTION_ACTIVE_KEY
+        sync: false
+      - key: PUSH_PROVIDER
+        value: expo
+      - key: EXPO_ACCESS_TOKEN
+        sync: false
+
+services:
+  - type: web
+    name: fittrack-api-production
+    runtime: docker
+    plan: starter
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /v1/health/ready
+    autoDeployTrigger: 'off'
+    envVars:
+      - fromGroup: fittrack-production
+      - key: PROCESS_ROLE
+        value: api
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fittrack-db-production
+          property: connectionString
+
+  - type: worker
+    name: fittrack-worker-production
+    runtime: docker
+    plan: starter
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    autoDeployTrigger: 'off'
+    envVars:
+      - fromGroup: fittrack-production
+      - key: PROCESS_ROLE
+        value: worker
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fittrack-db-production
+          property: connectionString

@@ -48,6 +48,24 @@ export class HealthController {
     return { status: database, checks: { database }, checkedAt: this.clock.now().toISOString() };
   }
 
+  /** GET /v1/health/ready — pronto para receber tráfego (banco respondendo); usado pelo deploy. */
+  @ApiOperation({ summary: 'Prontidão: o serviço e o banco respondem' })
+  @ApiData(200, 'Pronto', HEALTH_REPORT)
+  @ApiData(503, 'Banco fora do ar', HEALTH_REPORT)
+  @Get('ready')
+  @HttpCode(HttpStatus.OK)
+  ready(@Res({ passthrough: true }) reply: StatusSettable): Promise<HealthReport> {
+    return this.check(reply);
+  }
+
+  /** GET /v1/health/live — o processo está de pé; não toca no banco (reiniciar não resolve banco fora). */
+  @ApiOperation({ summary: 'Vivacidade: o processo responde' })
+  @ApiData(200, 'Processo de pé', z.object({ status: z.literal('ok') }))
+  @Get('live')
+  live(): { status: 'ok' } {
+    return { status: 'ok' };
+  }
+
   private async checkDatabase(): Promise<CheckStatus> {
     try {
       await this.prisma.$queryRaw`SELECT 1`;

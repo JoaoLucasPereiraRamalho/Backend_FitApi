@@ -180,6 +180,10 @@ Os fronts baixam o `openapi.json` da última release para gerar o cliente tipado
 
 O plano gratuito do Render hiberna o serviço após 15 minutos sem tráfego; a primeira requisição depois disso leva cerca de um minuto. O worker não está no `render.yaml` porque o Render não oferece workers no plano gratuito; o primeiro job (`files-cleanup`) já existe, então a homologação precisa de um plano pago ou de outro serviço que rode `PROCESS_ROLE=worker`.
 
+## Produção
+
+Ambiente separado da homologação, com API, worker e banco no Render (`render.production.yaml`) e publicação manual pelo workflow `Deploy production` (tag da release, aprovação no ambiente `production` do GitHub, migrações e `GET /v1/health/ready`). Montagem, alertas e reversão: [`docs/operations/production.md`](docs/operations/production.md).
+
 ### Rodar a imagem localmente
 
 ```bash

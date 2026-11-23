@@ -25,6 +25,8 @@ function operations(document: OpenAPIObject): [string, Operation][] {
 const PUBLIC_ROUTES = [
   'GET /v1/config',
   'GET /v1/health',
+  'GET /v1/health/ready',
+  'GET /v1/health/live',
   'GET /v1/invites/resolve',
   'POST /v1/auth/forgot-password',
   'POST /v1/auth/login',

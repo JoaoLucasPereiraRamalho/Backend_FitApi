@@ -59,6 +59,18 @@ describe('processo api (HTTP)', () => {
     expect(res.body.data.status).toBe('down');
   });
 
+  it('GET /v1/health/ready segue o banco; /v1/health/live não toca nele', async () => {
+    queryRaw.mockResolvedValueOnce([1]);
+    await http().get('/v1/health/ready').expect(200);
+    queryRaw.mockRejectedValueOnce(new Error('offline'));
+    await http().get('/v1/health/ready').expect(503);
+
+    const calls = queryRaw.mock.calls.length;
+    const live = await http().get('/v1/health/live').expect(200);
+    expect(live.body).toEqual({ data: { status: 'ok' } });
+    expect(queryRaw.mock.calls).toHaveLength(calls);
+  });
+
   it('rota inexistente usa o formato de erro da API com o mesmo traceId do cabeçalho', async () => {
     const res = await http()
       .get('/v1/nao-existe')
