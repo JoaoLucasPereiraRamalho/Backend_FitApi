@@ -85,8 +85,21 @@ export const envSchema = z
     PUSH_PROVIDER: z.enum(['expo', 'log']).default('log'),
     // Só com a segurança reforçada de push ligada no painel do Expo.
     EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    // E-mail: 'resend' envia pela API do Resend; 'log' só registra (desenvolvimento e testes).
+    MAIL_PROVIDER: z.enum(['resend', 'log']).default('log'),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    // Remetente verificado no provedor, ex.: FitTrack Pro <nao-responda@fittrack.app>.
+    MAIL_FROM: z.string().min(3).optional(),
     // Caixa que recebe o feedback do beta; sem valor, o feedback só fica no banco.
     SUPPORT_EMAIL: z.email().optional(),
+  })
+  .refine((env) => env.MAIL_PROVIDER !== 'resend' || env.RESEND_API_KEY, {
+    message: 'obrigatória com MAIL_PROVIDER=resend',
+    path: ['RESEND_API_KEY'],
+  })
+  .refine((env) => env.MAIL_PROVIDER !== 'resend' || env.MAIL_FROM, {
+    message: 'obrigatório com MAIL_PROVIDER=resend',
+    path: ['MAIL_FROM'],
   })
   .refine((env) => env.FIELD_ENCRYPTION_KEYS.has(env.FIELD_ENCRYPTION_ACTIVE_KEY), {
     message: 'a chave ativa precisa estar em FIELD_ENCRYPTION_KEYS',

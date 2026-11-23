@@ -35,6 +35,7 @@ export interface AppConfig {
     provider: Env['PUSH_PROVIDER'];
     expoAccessToken: string | undefined;
   };
+  mail: { provider: 'log' } | { provider: 'resend'; resendApiKey: string; from: string };
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -85,5 +86,9 @@ export function loadConfig(source: Record<string, string | undefined>): AppConfi
       provider: env.PUSH_PROVIDER,
       expoAccessToken: env.EXPO_ACCESS_TOKEN,
     },
+    mail:
+      env.MAIL_PROVIDER === 'resend' && env.RESEND_API_KEY && env.MAIL_FROM
+        ? { provider: 'resend', resendApiKey: env.RESEND_API_KEY, from: env.MAIL_FROM }
+        : { provider: 'log' },
   };
 }

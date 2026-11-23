@@ -201,29 +201,32 @@ Dentro do contêiner, `localhost` é o próprio contêiner: para usar o Postgres
 
 Validadas no início do processo (`src/platform/config/env.schema.ts`): valor ausente ou inválido impede a API e o worker de subir, com a lista dos problemas. Os valores locais estão em `.env.example`.
 
-| Variável                      | Obrigatória | Padrão                              | Descrição                                                                                                 |
-| ----------------------------- | ----------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                | sim         | —                                   | URL do PostgreSQL (`postgresql://...`)                                                                    |
-| `PORT`                        | não         | `3000`                              | Porta HTTP da API (1 a 65535)                                                                             |
-| `TRUST_PROXY_HOPS`            | não         | `0`                                 | Proxies na frente da API (Render: `1`); define de onde sai o IP do cliente para o limite de taxa          |
-| `NODE_ENV`                    | não         | `development`                       | `development`, `test` ou `production`                                                                     |
-| `LOG_LEVEL`                   | não         | `info`                              | `fatal`, `error`, `warn`, `info`, `debug` ou `trace`                                                      |
-| `PROCESS_ROLE`                | não         | `api`                               | `api` ou `worker`; cada `main` força o valor do seu processo                                              |
-| `WEB_APP_URL`                 | não         | `http://localhost:5173`             | Painel web; base dos links de verificação de e-mail e de redefinição de senha                             |
-| `JWT_PRIVATE_KEY`             | sim         | —                                   | Chave privada Ed25519 (PEM, aceita `\n` literal) que assina o access token; gere com `pnpm keys:generate` |
-| `JWT_ISSUER` / `JWT_AUDIENCE` | não         | `fittrack-api` / `fittrack-clients` | `iss` e `aud` exigidos no access token                                                                    |
-| `ACCESS_TOKEN_TTL_SECONDS`    | não         | `900`                               | Validade do access token (60 a 3600)                                                                      |
-| `STORAGE_ENDPOINT`            | não         | — (S3 da AWS)                       | Endpoint S3-compatível (MinIO local: `http://localhost:9000`); aparece nas URLs assinadas                 |
-| `STORAGE_REGION`              | não         | `us-east-1`                         | Região do bucket                                                                                          |
-| `STORAGE_BUCKET`              | sim         | —                                   | Bucket dos arquivos enviados                                                                              |
-| `STORAGE_ACCESS_KEY_ID`       | sim         | —                                   | Credencial do armazenamento                                                                               |
-| `STORAGE_SECRET_ACCESS_KEY`   | sim         | —                                   | Segredo da credencial do armazenamento                                                                    |
-| `STORAGE_FORCE_PATH_STYLE`    | não         | `true`                              | Bucket no caminho da URL (exigido pelo MinIO)                                                             |
-| `PUSH_PROVIDER`               | não         | `log`                               | `expo` envia pelo serviço de push do Expo; `log` só registra (desenvolvimento e testes)                   |
-| `EXPO_ACCESS_TOKEN`           | não         | —                                   | Token de acesso do Expo, só com a segurança reforçada de push ligada no painel                            |
-| `SUPPORT_EMAIL`               | não         | —                                   | Caixa do suporte que recebe o feedback do beta; sem ela o feedback só fica no banco                       |
-| `FIELD_ENCRYPTION_KEYS`       | sim         | —                                   | Chaves AES-256 dos dados de saúde (`id:base64`, vírgula entre elas); gere com `pnpm keys:field`           |
-| `FIELD_ENCRYPTION_ACTIVE_KEY` | sim         | —                                   | Id da chave que cifra os dados novos                                                                      |
+| Variável                      | Obrigatória  | Padrão                              | Descrição                                                                                                 |
+| ----------------------------- | ------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                | sim          | —                                   | URL do PostgreSQL (`postgresql://...`)                                                                    |
+| `PORT`                        | não          | `3000`                              | Porta HTTP da API (1 a 65535)                                                                             |
+| `TRUST_PROXY_HOPS`            | não          | `0`                                 | Proxies na frente da API (Render: `1`); define de onde sai o IP do cliente para o limite de taxa          |
+| `NODE_ENV`                    | não          | `development`                       | `development`, `test` ou `production`                                                                     |
+| `LOG_LEVEL`                   | não          | `info`                              | `fatal`, `error`, `warn`, `info`, `debug` ou `trace`                                                      |
+| `PROCESS_ROLE`                | não          | `api`                               | `api` ou `worker`; cada `main` força o valor do seu processo                                              |
+| `WEB_APP_URL`                 | não          | `http://localhost:5173`             | Painel web; base dos links de verificação de e-mail e de redefinição de senha                             |
+| `JWT_PRIVATE_KEY`             | sim          | —                                   | Chave privada Ed25519 (PEM, aceita `\n` literal) que assina o access token; gere com `pnpm keys:generate` |
+| `JWT_ISSUER` / `JWT_AUDIENCE` | não          | `fittrack-api` / `fittrack-clients` | `iss` e `aud` exigidos no access token                                                                    |
+| `ACCESS_TOKEN_TTL_SECONDS`    | não          | `900`                               | Validade do access token (60 a 3600)                                                                      |
+| `STORAGE_ENDPOINT`            | não          | — (S3 da AWS)                       | Endpoint S3-compatível (MinIO local: `http://localhost:9000`); aparece nas URLs assinadas                 |
+| `STORAGE_REGION`              | não          | `us-east-1`                         | Região do bucket                                                                                          |
+| `STORAGE_BUCKET`              | sim          | —                                   | Bucket dos arquivos enviados                                                                              |
+| `STORAGE_ACCESS_KEY_ID`       | sim          | —                                   | Credencial do armazenamento                                                                               |
+| `STORAGE_SECRET_ACCESS_KEY`   | sim          | —                                   | Segredo da credencial do armazenamento                                                                    |
+| `STORAGE_FORCE_PATH_STYLE`    | não          | `true`                              | Bucket no caminho da URL (exigido pelo MinIO)                                                             |
+| `PUSH_PROVIDER`               | não          | `log`                               | `expo` envia pelo serviço de push do Expo; `log` só registra (desenvolvimento e testes)                   |
+| `EXPO_ACCESS_TOKEN`           | não          | —                                   | Token de acesso do Expo, só com a segurança reforçada de push ligada no painel                            |
+| `MAIL_PROVIDER`               | não          | `log`                               | `resend` envia pela API do Resend; `log` só registra (desenvolvimento e testes)                           |
+| `RESEND_API_KEY`              | com `resend` | —                                   | Chave da API do Resend                                                                                    |
+| `MAIL_FROM`                   | com `resend` | —                                   | Remetente de um domínio verificado no Resend, ex.: `FitTrack Pro <nao-responda@fittrack.app>`             |
+| `SUPPORT_EMAIL`               | não          | —                                   | Caixa do suporte que recebe o feedback do beta; sem ela o feedback só fica no banco                       |
+| `FIELD_ENCRYPTION_KEYS`       | sim          | —                                   | Chaves AES-256 dos dados de saúde (`id:base64`, vírgula entre elas); gere com `pnpm keys:field`           |
+| `FIELD_ENCRYPTION_ACTIVE_KEY` | sim          | —                                   | Id da chave que cifra os dados novos                                                                      |
 
 Em `development` os logs saem formatados (pino-pretty); nos demais ambientes, em JSON.
 

@@ -17,7 +17,7 @@ export interface MailMessage {
   actionUrl: string;
 }
 
-/** Envio de e-mail. O provedor real é escolhido na Sprint 9; até lá, LogMailer. */
+/** Envio de e-mail: ResendMailer com MAIL_PROVIDER=resend, LogMailer nos demais casos. */
 export interface Mailer {
   send(message: MailMessage): Promise<void>;
 }

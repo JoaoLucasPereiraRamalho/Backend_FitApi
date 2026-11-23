@@ -44,7 +44,22 @@ describe('loadConfig', () => {
         forcePathStyle: true,
       },
       push: { provider: 'log', expoAccessToken: undefined },
+      mail: { provider: 'log' },
     });
+  });
+
+  it('e-mail: resend exige chave e remetente', () => {
+    expect(
+      loadConfig({
+        ...validEnv,
+        MAIL_PROVIDER: 'resend',
+        RESEND_API_KEY: 're_x',
+        MAIL_FROM: 'FitTrack <a@b.teste>',
+      }).mail,
+    ).toEqual({ provider: 'resend', resendApiKey: 're_x', from: 'FitTrack <a@b.teste>' });
+    expect(() => loadConfig({ ...validEnv, MAIL_PROVIDER: 'resend' })).toThrow(
+      /RESEND_API_KEY[\s\S]*MAIL_FROM/,
+    );
   });
 
   it('push: expo com token de acesso opcional; provedor desconhecido é recusado', () => {

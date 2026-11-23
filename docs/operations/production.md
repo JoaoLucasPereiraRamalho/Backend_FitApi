@@ -9,6 +9,7 @@ Ambiente do beta fechado, separado da homologação: banco, segredos, domínio e
    - `FIELD_ENCRYPTION_KEYS` e `FIELD_ENCRYPTION_ACTIVE_KEY`: `pnpm keys:field` (guarde uma cópia fora do Render: sem a chave, as anamneses ficam ilegíveis);
    - `WEB_APP_URL`: o domínio do painel de produção;
    - armazenamento: bucket só de produção, com chave de acesso limitada a ele;
+   - `RESEND_API_KEY` e `MAIL_FROM`: no Resend, verifique o domínio do remetente (registros SPF e DKIM no DNS) e crie uma chave só de envio, exclusiva da produção;
    - `EXPO_ACCESS_TOKEN`: só se a segurança reforçada de push estiver ligada no Expo.
 2. **Domínio:** em Settings > Custom Domains da API, aponte o domínio (ex.: `api.fittrack.app`) com o CNAME indicado; o Render emite o certificado HTTPS sozinho.
 3. **Deploy hooks:** copie a URL do deploy hook da API e do worker (Settings > Deploy Hook) e deixe o auto-deploy desligado (o Blueprint já desliga).

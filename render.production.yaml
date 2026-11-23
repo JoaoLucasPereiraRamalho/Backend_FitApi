@@ -39,6 +39,12 @@ envVarGroups:
         value: expo
       - key: EXPO_ACCESS_TOKEN
         sync: false
+      - key: MAIL_PROVIDER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
       - key: SUPPORT_EMAIL
         sync: false
 
