@@ -46,6 +46,8 @@ import { ConsentsRepository } from '../../src/modules/identity/consents.reposito
 import { LoginSessionsRepository } from '../../src/modules/identity/login-sessions.repository.js';
 import { RefreshTokensRepository } from '../../src/modules/identity/refresh-tokens.repository.js';
 import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
+import { DevicesRepository } from '../../src/modules/identity/devices.repository.js';
+import { InMemoryDevices } from '../../src/modules/identity/__tests__/in-memory-devices.js';
 import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
 import { UserTokensRepository } from '../../src/modules/identity/user-tokens.repository.js';
 import { UsersRepository } from '../../src/modules/identity/users.repository.js';
@@ -92,6 +94,7 @@ export async function startIdentityApi(
   const outbox: DomainEvent[] = [];
   const notifications = new InMemoryNotifications();
   const gamification = new InMemoryGamification();
+  const devices = new InMemoryDevices();
   gamification.catalog = BADGES.map((badge, index) => ({ ...badge, sortOrder: index }));
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
@@ -109,6 +112,8 @@ export async function startIdentityApi(
     .useValue(db.consentsRepository)
     .overrideProvider(SystemSettingsRepository)
     .useValue(db.settingsRepository)
+    .overrideProvider(DevicesRepository)
+    .useValue(devices.repository)
     .overrideProvider(UserTokensRepository)
     .useValue(db.userTokensRepository)
     .overrideProvider(LoginSessionsRepository)
@@ -201,6 +206,7 @@ export async function startIdentityApi(
     outbox,
     notifications,
     gamification,
+    devices,
   };
 }
 

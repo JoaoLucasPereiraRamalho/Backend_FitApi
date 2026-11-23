@@ -315,6 +315,10 @@ Para aluno autônomo, `link` é `null`. Para treinador, `studentProfile` é `nul
 
 Somente `measuredAt` e `weightKg` são obrigatórios. Resposta `201` com o registro criado (`id` mais os mesmos campos). Faixas válidas: peso 20 a 400 kg; gordura 2 a 70%. `measuredAt` não pode estar no futuro (tolerância de 5 minutos para o relógio do aparelho). `GET /me/body-measurements` lista as do aluno, mais recentes primeiro, por cursor, com período opcional (`from`, `to`); `DELETE /me/body-measurements/{id}` apaga uma (de outro aluno é `404`). `GET /students/{id}/body-measurements` é a mesma lista para o treinador vinculado, e cada leitura entra no registro de acessos do aluno (`resource: "BODY_MEASUREMENTS"`).
 
+### `POST /me/devices` e `DELETE /me/devices/{deviceId}`
+
+Registro: `{ "pushToken": "ExponentPushToken[...]", "platform": "ANDROID", "appVersion": "1.4.0" }` (token do serviço de push do Expo; `platform` é `ANDROID` ou `IOS`; versão `1.2.3`). Responde `201` com `{ id, platform, appVersion, createdAt, lastSeenAt }`; o token nunca volta na resposta. O token é único: registrar de novo só atualiza versão e último uso, e se outra conta entrar no mesmo aparelho o token passa para ela. `DELETE` responde `204`; aparelho de outra conta é `404`. Tokens que o provedor de push recusa como inválidos são apagados pelo servidor.
+
 ### `GET /config`
 
 ```json

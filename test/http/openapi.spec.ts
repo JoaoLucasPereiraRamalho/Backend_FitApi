@@ -94,6 +94,8 @@ describe('contrato OpenAPI', () => {
         'GET /v1/dashboard',
         'GET /v1/students/{studentId}/progress',
         'GET /v1/me/workouts/today',
+        'POST /v1/me/devices',
+        'DELETE /v1/me/devices/{deviceId}',
         'GET /v1/me/gamification',
         'GET /v1/me/gamification/weeks',
         'GET /v1/me/gamification/weeks/{weekStart}',

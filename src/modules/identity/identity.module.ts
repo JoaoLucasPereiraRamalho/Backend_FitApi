@@ -4,6 +4,9 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { ConfigController } from './config.controller.js';
 import { ConsentsRepository } from './consents.repository.js';
+import { DevicesController } from './devices.controller.js';
+import { DevicesRepository } from './devices.repository.js';
+import { DevicesService } from './devices.service.js';
 import { HealthDataConsents } from './health-data-consents.js';
 import { IdentityQueries } from './identity.queries.js';
 import { StudentAccounts } from './student-accounts.js';
@@ -23,7 +26,7 @@ import { UserTokensRepository } from './user-tokens.repository.js';
 import { UsersRepository } from './users.repository.js';
 
 @Module({
-  controllers: [AuthController, ConfigController],
+  controllers: [AuthController, ConfigController, DevicesController],
   providers: [
     IdentityService,
     IdentityQueries,
@@ -44,6 +47,8 @@ import { UsersRepository } from './users.repository.js';
     TrainerProfilesRepository,
     ConsentsRepository,
     SystemSettingsRepository,
+    DevicesRepository,
+    DevicesService,
     // Fábrica porque o construtor recebe os parâmetros do Argon2id, que não vêm do contêiner.
     { provide: PasswordHasher, useFactory: () => new PasswordHasher() },
   ],
