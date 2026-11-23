@@ -7,6 +7,9 @@ import {
 } from './system-settings.repository.js';
 
 const positiveInt = z.number().int().positive();
+const version = z.string().regex(/^\d+\.\d+\.\d+$/);
+/** Vazio no banco quer dizer sem link. */
+const storedUrl = z.union([z.literal(''), z.url()]);
 
 /**
  * O que GET /config expõe (docs/API.md, seção 3). Só parâmetros que os clientes usam para
@@ -18,10 +21,20 @@ export const publicConfigSchema = z.object({
   validDayMinDurationMinutes: positiveInt,
   sessionEditWindowHours: positiveInt,
   inviteExpiresInDays: positiveInt,
-  minAppVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+  minAppVersion: version,
+  minAppVersionAndroid: version,
+  minAppVersionIos: version,
+  appUpdateUrlAndroid: storedUrl,
+  appUpdateUrlIos: storedUrl,
 });
 
-export type PublicConfig = z.infer<typeof publicConfigSchema>;
+/** Como sai em GET /config: link vazio vira null. */
+export const publicConfigResponse = publicConfigSchema.extend({
+  appUpdateUrlAndroid: z.url().nullable(),
+  appUpdateUrlIos: z.url().nullable(),
+});
+
+export type PublicConfig = z.infer<typeof publicConfigResponse>;
 
 const PUBLIC_KEYS = Object.keys(publicConfigSchema.shape);
 
@@ -43,6 +56,10 @@ export class PublicConfigService {
       const key = parsed.error.issues[0]?.path.join('.') ?? PUBLIC_KEYS.join(', ');
       throw new MissingSystemSettingError(key);
     }
-    return parsed.data;
+    return {
+      ...parsed.data,
+      appUpdateUrlAndroid: parsed.data.appUpdateUrlAndroid || null,
+      appUpdateUrlIos: parsed.data.appUpdateUrlIos || null,
+    };
   }
 }

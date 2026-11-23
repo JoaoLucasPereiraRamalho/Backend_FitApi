@@ -3433,12 +3433,42 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "appUpdateUrlAndroid": {
+                          "anyOf": [
+                            {
+                              "format": "uri",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "appUpdateUrlIos": {
+                          "anyOf": [
+                            {
+                              "format": "uri",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "inviteExpiresInDays": {
                           "exclusiveMinimum": 0,
                           "maximum": 9007199254740991,
                           "type": "integer"
                         },
                         "minAppVersion": {
+                          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                          "type": "string"
+                        },
+                        "minAppVersionAndroid": {
+                          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+                          "type": "string"
+                        },
+                        "minAppVersionIos": {
                           "pattern": "^\\d+\\.\\d+\\.\\d+$",
                           "type": "string"
                         },
@@ -3469,7 +3499,11 @@
                         "validDayMinDurationMinutes",
                         "sessionEditWindowHours",
                         "inviteExpiresInDays",
-                        "minAppVersion"
+                        "minAppVersion",
+                        "minAppVersionAndroid",
+                        "minAppVersionIos",
+                        "appUpdateUrlAndroid",
+                        "appUpdateUrlIos"
                       ],
                       "type": "object"
                     }

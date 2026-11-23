@@ -132,6 +132,10 @@ export class InMemoryIdentity implements Tables {
     quietHoursEndHour: 8,
     endedLinksVisibleDays: 90,
     minAppVersion: '1.0.0',
+    minAppVersionAndroid: '1.0.0',
+    minAppVersionIos: '1.0.0',
+    appUpdateUrlAndroid: '',
+    appUpdateUrlIos: '',
     loginMaxFailedAttempts: 5,
   };
   numberSettings: Partial<Record<PositiveIntSetting, number>> = {

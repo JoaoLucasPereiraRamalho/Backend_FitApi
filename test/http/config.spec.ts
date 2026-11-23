@@ -26,6 +26,10 @@ describe('GET /v1/config (HTTP)', () => {
         sessionEditWindowHours: 24,
         inviteExpiresInDays: 7,
         minAppVersion: '1.0.0',
+        minAppVersionAndroid: '1.0.0',
+        minAppVersionIos: '1.0.0',
+        appUpdateUrlAndroid: null,
+        appUpdateUrlIos: null,
       },
     });
   });

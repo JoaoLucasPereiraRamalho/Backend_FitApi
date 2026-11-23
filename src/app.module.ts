@@ -14,7 +14,7 @@ import { RealtimeModule } from './platform/realtime/index.js';
 import { JwtAuthGuard, RolesGuard } from './shared-kernel/auth/index.js';
 import { HttpExceptionFilter } from './shared-kernel/errors/index.js';
 import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
-import { IdentityModule } from './modules/identity/index.js';
+import { AppVersionGuard, IdentityModule } from './modules/identity/index.js';
 import { LinkingModule } from './modules/linking/index.js';
 import { FilesModule } from './modules/files/index.js';
 import { LibraryModule } from './modules/library/index.js';
@@ -63,6 +63,8 @@ import { AppPortsModule } from './app-ports.module.js';
     // A ordem importa: limite de taxa (vale até para quem não está logado), autenticação, papel.
     { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // Depois da autenticação, antes do papel: o app desatualizado recebe 426, não 403.
+    { provide: APP_GUARD, useExisting: AppVersionGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: EnvelopeInterceptor },

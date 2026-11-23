@@ -36,6 +36,10 @@ describe('GET /v1/config (PostgreSQL)', () => {
       sessionEditWindowHours: SYSTEM_SETTINGS_SEED.sessionEditWindowHours,
       inviteExpiresInDays: SYSTEM_SETTINGS_SEED.inviteExpiresInDays,
       minAppVersion: SYSTEM_SETTINGS_SEED.minAppVersion,
+      minAppVersionAndroid: SYSTEM_SETTINGS_SEED.minAppVersionAndroid,
+      minAppVersionIos: SYSTEM_SETTINGS_SEED.minAppVersionIos,
+      appUpdateUrlAndroid: null,
+      appUpdateUrlIos: null,
     });
   });
 });

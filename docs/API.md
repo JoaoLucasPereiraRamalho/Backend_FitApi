@@ -134,7 +134,7 @@ O catálogo completo de códigos está na seção 10. Não há `details` quando 
 
 ### Versão mínima do app
 
-Se `X-App-Version` estiver abaixo da mínima, a API responde `426 UPDATE_REQUIRED` com `error.details[0].minVersion`. O app mostra a tela de atualização. A configuração pública (`GET /config`) traz `minAppVersion` para checagem antecipada.
+O app manda `X-Client: mobile`, `X-App-Version` (`1.4.0`) e `X-Platform` (`ANDROID` ou `IOS`). Se a versão estiver abaixo da mínima da plataforma (`minAppVersionAndroid`, `minAppVersionIos`; sem `X-Platform`, vale `minAppVersion`), a API responde `426 UPDATE_REQUIRED` com `error.details[0]` = `{ "minVersion": "1.3.0", "updateUrl": "https://..." }` (`updateUrl` é o link de atualização da plataforma, ou `null`). O app mostra a tela de atualização; a execução offline continua. Ficam de fora as rotas públicas (login, cadastro, convites, `GET /config`, `GET /health`), para o app desatualizado conseguir entrar e checar a versão, e quem não manda `X-Client: mobile` (o painel web). Os valores vêm de `system_settings` e valem em até um minuto depois de alterados.
 
 ### Rate limiting
 
@@ -411,7 +411,11 @@ Horários em `HH:MM` no fuso do usuário. `PATCH` recebe as mesmas chaves, todas
     "validDayMinDurationMinutes": 15,
     "sessionEditWindowHours": 24,
     "inviteExpiresInDays": 7,
-    "minAppVersion": "1.0.0"
+    "minAppVersion": "1.0.0",
+    "minAppVersionAndroid": "1.0.0",
+    "minAppVersionIos": "1.0.0",
+    "appUpdateUrlAndroid": null,
+    "appUpdateUrlIos": null
   }
 }
 ```
@@ -1430,7 +1434,7 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 422 | `VALIDATION_ERROR` | Campo inválido; `details` lista os campos |
 | 429 | `DATA_EXPORT_TOO_SOON` | Nova exportação antes do intervalo; `details[0].retryAfterSeconds` |
 | 423 | `ACCOUNT_LOCKED` | 5 falhas de login seguidas; `details[0].retryAfterSeconds` |
-| 426 | `UPDATE_REQUIRED` | Versão do app abaixo da mínima |
+| 426 | `UPDATE_REQUIRED` | Versão do app abaixo da mínima da plataforma; `details[0].minVersion` e `details[0].updateUrl` |
 | 429 | `RATE_LIMITED` | Muitas requisições; `Retry-After` e `details[0].retryAfterSeconds` |
 | 500 | `INTERNAL_ERROR` | Falha inesperada; use `traceId` para suporte |
 | 503 | `SERVICE_UNAVAILABLE` | Manutenção; tente mais tarde |

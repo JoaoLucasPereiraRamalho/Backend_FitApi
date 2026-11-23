@@ -3,6 +3,7 @@ import { AccountDeletionController } from './account-deletion.controller.js';
 import { AccountDeletionJob } from './account-deletion.job.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { AccountService } from './account.service.js';
+import { AppVersionGuard } from './app-version.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { ConfigController } from './config.controller.js';
@@ -76,6 +77,7 @@ import { UsersRepository } from './users.repository.js';
     AccountDeletionService,
     AccountDeletionJob,
     RetentionCleanupJob,
+    AppVersionGuard,
     SystemSettingsRepository,
     DevicesRepository,
     DevicesService,
@@ -87,6 +89,7 @@ import { UsersRepository } from './users.repository.js';
   // A guarda global (app.module) valida o access token por esta porta.
   exports: [
     ACCESS_TOKEN_VERIFIER,
+    AppVersionGuard,
     IdentityQueries,
     StudentAccounts,
     HealthDataConsents,

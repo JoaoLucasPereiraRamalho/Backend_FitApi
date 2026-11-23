@@ -28,7 +28,13 @@ export const SYSTEM_SETTINGS_SEED = {
   oneRmWindowDays: 28,
   oneRmMaxReps: 10,
   suspiciousLoadIncreasePercent: 50,
+  // Versão mínima do app (426 UPDATE_REQUIRED abaixo dela); a de cada plataforma vale quando o
+  // app manda X-Platform. Os links levam à atualização (loja ou distribuição interna); vazio = sem link.
   minAppVersion: '1.0.0',
+  minAppVersionAndroid: '1.0.0',
+  minAppVersionIos: '1.0.0',
+  appUpdateUrlAndroid: '',
+  appUpdateUrlIos: '',
   // Bloqueio da conta após falhas seguidas de login (423 ACCOUNT_LOCKED).
   loginMaxFailedAttempts: 5,
   loginLockoutMinutes: 15,

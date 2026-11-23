@@ -4,7 +4,7 @@ import { Public } from '../../shared-kernel/auth/index.js';
 import { ApiData } from '../../shared-kernel/http/index.js';
 import {
   PublicConfigService,
-  publicConfigSchema,
+  publicConfigResponse,
   type PublicConfig,
 } from './public-config.service.js';
 
@@ -16,7 +16,7 @@ export class ConfigController {
 
   /** GET /v1/config — público; parâmetros de system_settings para os clientes. */
   @ApiOperation({ summary: 'Parâmetros públicos (meta semanal, limiares, versão mínima)' })
-  @ApiData(200, 'Valores de system_settings', publicConfigSchema)
+  @ApiData(200, 'Valores de system_settings', publicConfigResponse)
   @Get()
   get(): Promise<PublicConfig> {
     return this.config.get();
