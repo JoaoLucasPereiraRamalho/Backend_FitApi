@@ -13,3 +13,4 @@ export {
 } from './identity.queries.js';
 export type { CreatedUser, RegisterStudentCommand } from './identity.service.js';
 export { StudentAccounts } from './student-accounts.js';
+export type { NotificationPreferences } from './notification-preferences.js';

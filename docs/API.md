@@ -319,6 +319,21 @@ Somente `measuredAt` e `weightKg` são obrigatórios. Resposta `201` com o regis
 
 Registro: `{ "pushToken": "ExponentPushToken[...]", "platform": "ANDROID", "appVersion": "1.4.0" }` (token do serviço de push do Expo; `platform` é `ANDROID` ou `IOS`; versão `1.2.3`). Responde `201` com `{ id, platform, appVersion, createdAt, lastSeenAt }`; o token nunca volta na resposta. O token é único: registrar de novo só atualiza versão e último uso, e se outra conta entrar no mesmo aparelho o token passa para ela. `DELETE` responde `204`; aparelho de outra conta é `404`. Tokens que o provedor de push recusa como inválidos são apagados pelo servidor.
 
+### `GET /me/preferences` e `PATCH /me/preferences`
+
+```json
+{
+  "data": {
+    "categories": { "newWorkout": true, "messages": true, "workoutReminder": true, "streakAtRisk": true, "achievements": true },
+    "workoutReminder": { "time": "18:30", "weekdays": ["MON", "WED", "FRI"] },
+    "quietHours": { "start": "22:00", "end": "08:00" },
+    "messagePreview": true
+  }
+}
+```
+
+Horários em `HH:MM` no fuso do usuário. `PATCH` recebe as mesmas chaves, todas opcionais (inclusive dentro de `categories` e `workoutReminder`), e muda só o que veio. Quem nunca alterou nada recebe os padrões: tudo ligado, lembrete desligado (`time: null`) e o horário silencioso de `system_settings` (`quietHoursStartHour`, `quietHoursEndHour`). `quietHours: null` desliga o horário silencioso. As categorias valem só para a push: a notificação dentro do app é criada sempre. `newWorkout` cobre `NEW_MESOCYCLE`; `messages`, `TRAINER_MESSAGE` e `STUDENT_MESSAGE`; `workoutReminder`, `WORKOUT_REMINDER`; `streakAtRisk`, `STREAK_AT_RISK` e `STREAK_BROKEN`; `achievements`, `BADGE_UNLOCKED` e `WEEK_COMPLETED`. Com `messagePreview: false` a push de mensagem não mostra o texto. Horário inválido, dia repetido ou silêncio com início igual ao fim é `422` com o campo (ex.: `workoutReminder.time`).
+
 ### `GET /config`
 
 ```json

@@ -7,6 +7,9 @@ import { ConsentsRepository } from './consents.repository.js';
 import { DevicesController } from './devices.controller.js';
 import { DevicesRepository } from './devices.repository.js';
 import { DevicesService } from './devices.service.js';
+import { NotificationPreferencesRepository } from './notification-preferences.repository.js';
+import { PreferencesController } from './preferences.controller.js';
+import { PreferencesService } from './preferences.service.js';
 import { HealthDataConsents } from './health-data-consents.js';
 import { IdentityQueries } from './identity.queries.js';
 import { StudentAccounts } from './student-accounts.js';
@@ -26,7 +29,7 @@ import { UserTokensRepository } from './user-tokens.repository.js';
 import { UsersRepository } from './users.repository.js';
 
 @Module({
-  controllers: [AuthController, ConfigController, DevicesController],
+  controllers: [AuthController, ConfigController, DevicesController, PreferencesController],
   providers: [
     IdentityService,
     IdentityQueries,
@@ -49,6 +52,8 @@ import { UsersRepository } from './users.repository.js';
     SystemSettingsRepository,
     DevicesRepository,
     DevicesService,
+    NotificationPreferencesRepository,
+    PreferencesService,
     // Fábrica porque o construtor recebe os parâmetros do Argon2id, que não vêm do contêiner.
     { provide: PasswordHasher, useFactory: () => new PasswordHasher() },
   ],

@@ -49,12 +49,13 @@ model User {
   failedLoginCount Int       @default(0) @map("failed_login_count")
   lockedUntil      DateTime? @map("locked_until") @db.Timestamptz
 
-  trainerProfile TrainerProfile?
-  studentProfile StudentProfile?
-  loginSessions  LoginSession[]
-  tokens         UserToken[]
-  devices        Device[]
-  consents       Consent[]
+  trainerProfile         TrainerProfile?
+  studentProfile         StudentProfile?
+  loginSessions          LoginSession[]
+  tokens                 UserToken[]
+  devices                Device[]
+  notificationPreference NotificationPreference?
+  consents               Consent[]
 
   invitesCreated Invite[] @relation("InviteTrainer")
   invitesUsed    Invite[] @relation("InviteStudent")
@@ -176,6 +177,29 @@ model UserToken {
 
   @@index([userId, purpose])
   @@map("user_tokens")
+}
+
+// Preferências de notificação (GET/PATCH /me/preferences). Sem linha, valem os padrões: tudo
+// ligado, lembrete desligado e o horário silencioso de system_settings. Horários em HH:MM no fuso
+// do usuário. reminderSentOn: dia local do último lembrete de treino (no máximo um por dia).
+model NotificationPreference {
+  userId           String    @id @map("user_id") @db.Uuid
+  newWorkout       Boolean   @default(true) @map("new_workout")
+  messages         Boolean   @default(true)
+  workoutReminder  Boolean   @default(true) @map("workout_reminder")
+  streakAtRisk     Boolean   @default(true) @map("streak_at_risk")
+  achievements     Boolean   @default(true)
+  reminderTime     String?   @map("reminder_time")
+  reminderWeekdays String[]  @map("reminder_weekdays")
+  quietHoursStart  String?   @map("quiet_hours_start")
+  quietHoursEnd    String?   @map("quiet_hours_end")
+  messagePreview   Boolean   @default(true) @map("message_preview")
+  reminderSentOn   DateTime? @map("reminder_sent_on") @db.Date
+  updatedAt        DateTime  @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
 }
 
 enum DevicePlatform {

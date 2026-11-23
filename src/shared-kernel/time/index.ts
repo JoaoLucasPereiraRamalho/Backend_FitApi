@@ -6,6 +6,7 @@ export {
   isValidTimezone,
   localDateOf,
   localHourOf,
+  localMinuteOfDay,
   parseLocalDate,
   remainingDaysInWeek,
   weekBoundsFromStart,

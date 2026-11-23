@@ -129,6 +129,12 @@ export function localHourOf(instant: Date, timezone: string): number {
   return DateTime.fromJSDate(instant, { zone: zone(timezone) }).hour;
 }
 
+/** Minuto do dia local (0 a 1439) de um instante no fuso. */
+export function localMinuteOfDay(instant: Date, timezone: string): number {
+  const local = DateTime.fromJSDate(instant, { zone: zone(timezone) });
+  return local.hour * 60 + local.minute;
+}
+
 /** Dias que faltam na semana contando hoje (usado em streakAtRisk). Domingo = 1. */
 export function remainingDaysInWeek(today: LocalDate): number {
   return 8 - calendarDate(today).weekday;
