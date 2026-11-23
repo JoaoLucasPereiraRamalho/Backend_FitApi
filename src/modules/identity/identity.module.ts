@@ -3,7 +3,9 @@ import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { ConfigController } from './config.controller.js';
+import { ConsentsController } from './consents.controller.js';
 import { ConsentsRepository } from './consents.repository.js';
+import { ConsentsService } from './consents.service.js';
 import { DevicesController } from './devices.controller.js';
 import { DevicesRepository } from './devices.repository.js';
 import { DevicesService } from './devices.service.js';
@@ -29,7 +31,13 @@ import { UserTokensRepository } from './user-tokens.repository.js';
 import { UsersRepository } from './users.repository.js';
 
 @Module({
-  controllers: [AuthController, ConfigController, DevicesController, PreferencesController],
+  controllers: [
+    AuthController,
+    ConfigController,
+    ConsentsController,
+    DevicesController,
+    PreferencesController,
+  ],
   providers: [
     IdentityService,
     IdentityQueries,
@@ -49,6 +57,7 @@ import { UsersRepository } from './users.repository.js';
     UsersRepository,
     TrainerProfilesRepository,
     ConsentsRepository,
+    ConsentsService,
     SystemSettingsRepository,
     DevicesRepository,
     DevicesService,

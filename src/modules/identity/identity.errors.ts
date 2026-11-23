@@ -41,3 +41,22 @@ export class CsrfRejectedError extends DomainError {
     super('FORBIDDEN', 'Requisição recusada pela proteção contra CSRF.');
   }
 }
+
+/** O cliente mostrou uma versão do documento que já não é a vigente: precisa recarregar. */
+export class ConsentVersionOutdatedError extends DomainError {
+  constructor(currentVersion: string) {
+    super('CONSENT_VERSION_OUTDATED', 'Esta versão do documento não é mais a vigente.', [
+      { currentVersion },
+    ]);
+  }
+}
+
+/** Termos e política só deixam de valer com a exclusão da conta. */
+export class ConsentNotRevocableError extends DomainError {
+  constructor() {
+    super(
+      'CONSENT_NOT_REVOCABLE',
+      'Os termos de uso e a política de privacidade só deixam de valer com a exclusão da conta.',
+    );
+  }
+}

@@ -92,7 +92,16 @@ export class InMemoryIdentity implements Tables {
     level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null;
   }[] = [];
   trainerProfiles: TrainerProfile[] = [];
-  consentRows: NewConsent[] = [];
+  consentRows: (NewConsent & { revokedAt?: Date | null })[] = [];
+
+  /** Mais recentes primeiro, como o repositório. */
+  private consentsOf(userId: string) {
+    return this.consentRows
+      .map((row, index) => ({ ...row, revokedAt: row.revokedAt ?? null, index }))
+      .filter((row) => row.userId === userId)
+      .sort((a, b) => b.grantedAt.getTime() - a.grantedAt.getTime() || b.index - a.index)
+      .map(({ index: _index, ...row }) => row);
+  }
   tokens: StoredToken[] = [];
   sessions: LoginSession[] = [];
   refreshRows: StoredRefresh[] = [];
@@ -294,10 +303,25 @@ export class InMemoryIdentity implements Tables {
       return Promise.resolve();
     },
     findActive: (_tx: TransactionContext, userId: string, type: NewConsent['type']) => {
-      const row = [...this.consentRows]
-        .reverse()
-        .find((consent) => consent.userId === userId && consent.type === type);
-      return Promise.resolve(row ? { ...row, revokedAt: null } : null);
+      const row = this.consentsOf(userId).find(
+        (consent) => consent.type === type && consent.revokedAt === null,
+      );
+      return Promise.resolve(row ?? null);
+    },
+    listByUser: (_tx: TransactionContext, userId: string) =>
+      Promise.resolve(this.consentsOf(userId)),
+    revokeActive: (
+      _tx: TransactionContext,
+      input: { userId: string; type: NewConsent['type']; now: Date },
+    ): Promise<number> => {
+      let count = 0;
+      for (const row of this.consentRows) {
+        if (row.userId === input.userId && row.type === input.type && !row.revokedAt) {
+          row.revokedAt = input.now;
+          count += 1;
+        }
+      }
+      return Promise.resolve(count);
     },
   };
 

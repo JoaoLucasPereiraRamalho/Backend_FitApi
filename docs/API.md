@@ -185,6 +185,9 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | GET | `/me/body-measurements` | Aluno | Histórico de peso e medidas, paginado |
 | POST | `/me/devices` | Logado | Registra o token de push do aparelho |
 | DELETE | `/me/devices/{deviceId}` | Logado | Remove o aparelho (logout ou token inválido) |
+| GET | `/me/consents` | Logado | Consentimentos, versões vigentes dos termos e da política e o que falta aceitar de novo |
+| POST | `/me/consents` | Logado | Aceita a versão vigente de um documento |
+| DELETE | `/me/consents/{type}` | Logado | Retira o consentimento de dados de saúde ou de comunicação |
 | POST | `/me/data-export` | Logado | Pede exportação dos dados (LGPD); responde `202` |
 | DELETE | `/me` | Logado | Exclui a conta e anonimiza os dados (LGPD) |
 | GET | `/config` | Público | Configuração: meta semanal, limiares, versão mínima |
@@ -318,6 +321,37 @@ Somente `measuredAt` e `weightKg` são obrigatórios. Resposta `201` com o regis
 ### `POST /me/devices` e `DELETE /me/devices/{deviceId}`
 
 Registro: `{ "pushToken": "ExponentPushToken[...]", "platform": "ANDROID", "appVersion": "1.4.0" }` (token do serviço de push do Expo; `platform` é `ANDROID` ou `IOS`; versão `1.2.3`). Responde `201` com `{ id, platform, appVersion, createdAt, lastSeenAt }`; o token nunca volta na resposta. O token é único: registrar de novo só atualiza versão e último uso, e se outra conta entrar no mesmo aparelho o token passa para ela. `DELETE` responde `204`; aparelho de outra conta é `404`. Tokens que o provedor de push recusa como inválidos são apagados pelo servidor.
+
+### Consentimentos (`/me/consents`)
+
+Tipos: `TERMS_OF_USE` (versão `termsOfUseVersion`), `PRIVACY_POLICY`, `HEALTH_DATA` e `COMMUNICATION` (os três pela versão `privacyPolicyVersion`, que descreve esses tratamentos). As versões vigentes ficam em `system_settings`; cada aceite é uma linha nova com a versão e a data, e retirar o consentimento só marca `revokedAt`, então o histórico nunca é reescrito.
+
+`GET /me/consents` responde:
+
+```json
+{
+  "data": {
+    "termsOfUseVersion": "2026-12-01",
+    "privacyPolicyVersion": "2026-11-01",
+    "pending": ["TERMS_OF_USE"],
+    "consents": [
+      { "type": "TERMS_OF_USE", "granted": true, "version": "2026-11-01", "grantedAt": "2026-11-02T13:00:00Z" },
+      { "type": "PRIVACY_POLICY", "granted": true, "version": "2026-11-01", "grantedAt": "2026-11-02T13:00:00Z" },
+      { "type": "HEALTH_DATA", "granted": false, "version": null, "grantedAt": null },
+      { "type": "COMMUNICATION", "granted": false, "version": null, "grantedAt": null }
+    ],
+    "history": [
+      { "type": "TERMS_OF_USE", "version": "2026-11-01", "grantedAt": "2026-11-02T13:00:00Z", "revokedAt": null }
+    ]
+  }
+}
+```
+
+`pending` lista termos e política sem aceite na versão vigente: com ele não vazio, os clientes bloqueiam a navegação numa tela de reaceite até o usuário aceitar (`POST` para cada item). O treinador não tem `HEALTH_DATA` na lista. `history` vem do mais recente para o mais antigo.
+
+`POST /me/consents` com `{ "type": "TERMS_OF_USE", "version": "2026-12-01" }` registra o aceite e responde `200` com o mesmo corpo do `GET`. `version` é a que o cliente mostrou: se não for a vigente, `409 CONSENT_VERSION_OUTDATED` com `details[0].currentVersion` (o cliente recarrega o texto). Aceitar de novo a versão já aceita não cria linha. `HEALTH_DATA` só para aluno (`422` no campo `type` para treinador); o primeiro `PUT /me/anamnesis` continua registrando esse aceite junto com a anamnese.
+
+`DELETE /me/consents/{type}` retira `HEALTH_DATA` ou `COMMUNICATION` e responde `200` com o estado. Termos de uso e política só deixam de valer com a exclusão da conta (`409 CONSENT_NOT_REVOCABLE`). Sem `HEALTH_DATA` ativo, o próximo `PUT /me/anamnesis` pede o aceite de novo; os dados já gravados seguem a política de retenção. `COMMUNICATION` cobre e-mails que não são de serviço (novidades, pesquisas); e-mails de conta (verificação, senha, exportação, exclusão) não dependem dele.
 
 ### `GET /me/preferences` e `PATCH /me/preferences`
 
@@ -1344,6 +1378,8 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 409 | `ALREADY_LINKED` | Aluno já tem treinador ativo |
 | 409 | `LINK_NOT_ACTIVE` | Ação exige vínculo ativo |
 | 409 | `INVITE_USED` | Convite já utilizado |
+| 409 | `CONSENT_VERSION_OUTDATED` | Aceite de uma versão de documento que não é mais a vigente; `details[0].currentVersion` |
+| 409 | `CONSENT_NOT_REVOCABLE` | Tentativa de retirar o aceite dos termos ou da política (só com a exclusão da conta) |
 | 409 | `EXERCISE_IN_USE` | Exercício em ficha ativa |
 | 409 | `EXERCISE_NAME_TAKEN` | Nome duplicado na biblioteca do dono |
 | 409 | `ACTIVE_SESSION_EXISTS` | Já há uma sessão ativa do aluno |

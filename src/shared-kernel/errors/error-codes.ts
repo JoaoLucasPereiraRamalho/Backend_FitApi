@@ -33,6 +33,8 @@ export const ERROR_CATALOG = {
   ALREADY_LINKED: { status: 409, kind: 'CONFLICT' },
   LINK_NOT_ACTIVE: { status: 409, kind: 'CONFLICT' },
   INVITE_USED: { status: 409, kind: 'CONFLICT' },
+  CONSENT_VERSION_OUTDATED: { status: 409, kind: 'CONFLICT' },
+  CONSENT_NOT_REVOCABLE: { status: 409, kind: 'CONFLICT' },
   EXERCISE_IN_USE: { status: 409, kind: 'CONFLICT' },
   EXERCISE_NAME_TAKEN: { status: 409, kind: 'CONFLICT' },
   ACTIVE_SESSION_EXISTS: { status: 409, kind: 'CONFLICT' },
