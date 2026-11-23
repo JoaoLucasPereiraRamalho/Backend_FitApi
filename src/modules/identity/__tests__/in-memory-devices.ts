@@ -29,6 +29,11 @@ export class InMemoryDevices {
       this.rows = this.rows.filter((row) => !(row.id === id && row.userId === userId));
       return Promise.resolve(this.rows.length < before);
     },
+    deleteAllOf: (_tx: unknown, userId: string) => {
+      const before = this.rows.length;
+      this.rows = this.rows.filter((row) => row.userId !== userId);
+      return Promise.resolve(before - this.rows.length);
+    },
     findForUsers: (_tx: unknown, userIds: string[]) =>
       Promise.resolve(
         this.rows.filter((row) => userIds.includes(row.userId)).map((row) => ({ ...row })),

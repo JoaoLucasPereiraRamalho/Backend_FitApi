@@ -20,3 +20,4 @@ export {
   PERSONAL_DATA_SOURCES,
   type PersonalDataSource,
 } from './personal-data.js';
+export { AccountDeletionJob } from './account-deletion.job.js';

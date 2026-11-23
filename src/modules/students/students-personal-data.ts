@@ -52,4 +52,19 @@ export class StudentsPersonalData implements PersonalDataSource {
       leiturasDosDadosDeSaude: reads,
     };
   }
+
+  /** Dados de saúde do aluno e anotações (sobre ele ou escritas pelo treinador que sai). */
+  async erase(user: { id: string; role: 'TRAINER' | 'STUDENT' }): Promise<void> {
+    if (user.role === 'TRAINER') {
+      await this.prisma.trainerNote.deleteMany({ where: { trainerId: user.id } });
+      return;
+    }
+    await this.prisma.$transaction([
+      this.prisma.anamnesisVersion.deleteMany({ where: { anamnesis: { studentId: user.id } } }),
+      this.prisma.anamnesis.deleteMany({ where: { studentId: user.id } }),
+      this.prisma.bodyMeasurement.deleteMany({ where: { studentId: user.id } }),
+      this.prisma.healthDataAccess.deleteMany({ where: { studentId: user.id } }),
+      this.prisma.trainerNote.deleteMany({ where: { studentId: user.id } }),
+    ]);
+  }
 }

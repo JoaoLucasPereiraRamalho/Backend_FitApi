@@ -44,6 +44,9 @@ model User {
   createdAt       DateTime  @map("created_at") @db.Timestamptz
   updatedAt       DateTime  @map("updated_at") @db.Timestamptz
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz // exclusão LGPD (anonimização)
+  // Exclusão pedida pelo titular: até deletionScheduledFor dá para cancelar; depois o worker anonimiza.
+  deletionRequestedAt  DateTime? @map("deletion_requested_at") @db.Timestamptz
+  deletionScheduledFor DateTime? @map("deletion_scheduled_for") @db.Timestamptz
 
   // Bloqueio após falhas seguidas de login (423 ACCOUNT_LOCKED); o limite vem da configuração.
   failedLoginCount Int       @default(0) @map("failed_login_count")
@@ -93,6 +96,7 @@ model User {
   attachmentsShared      StudentAttachment[] @relation("AttachmentTrainer")
   studentFiles           StudentFile[]       @relation("StudentFileOwner")
 
+  @@index([deletionScheduledFor])
   @@map("users")
 }
 

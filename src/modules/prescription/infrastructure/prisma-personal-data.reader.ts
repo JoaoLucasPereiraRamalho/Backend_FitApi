@@ -39,4 +39,11 @@ export class PrescriptionPersonalData {
       }),
     };
   }
+
+  /** Templates do treinador saem; fichas ficam (são o histórico do aluno, sem dado pessoal). */
+  async erase(user: { id: string; role: 'TRAINER' | 'STUDENT' }): Promise<void> {
+    if (user.role === 'TRAINER') {
+      await this.prisma.template.deleteMany({ where: { trainerId: user.id } });
+    }
+  }
 }

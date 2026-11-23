@@ -2,11 +2,17 @@ import { Logger } from '@nestjs/common';
 
 export interface MailMessage {
   /** Modelo do e-mail; aparece no log no lugar do conteúdo. */
-  template: 'email-verification' | 'password-reset' | 'invite' | 'data-export-ready';
+  template:
+    | 'email-verification'
+    | 'password-reset'
+    | 'invite'
+    | 'data-export-ready'
+    | 'account-deletion-scheduled'
+    | 'account-deleted';
   to: string;
   subject: string;
   text: string;
-  /** Link de ação (com token). Nunca vai para o log fora de desenvolvimento. */
+  /** Link de ação (com token); vazio quando o e-mail só avisa. Nunca vai para o log fora de desenvolvimento. */
   actionUrl: string;
 }
 

@@ -139,6 +139,7 @@ export class InMemoryIdentity implements Tables {
     loginLockoutMinutes: 15,
     dataExportCooldownHours: 24,
     dataExportRetentionDays: 7,
+    accountDeletionGraceDays: 7,
   };
 
   readonly uow = {
@@ -230,6 +231,8 @@ export class InMemoryIdentity implements Tables {
         createdAt: user.now,
         updatedAt: user.now,
         deletedAt: null,
+        deletionRequestedAt: null,
+        deletionScheduledFor: null,
         failedLoginCount: 0,
         lockedUntil: null,
       };
@@ -278,6 +281,33 @@ export class InMemoryIdentity implements Tables {
       row.lockedUntil = null;
       return Promise.resolve();
     },
+    scheduleDeletion: (
+      _tx: TransactionContext,
+      input: { id: string; requestedAt: Date; scheduledFor: Date },
+    ): Promise<void> => {
+      const row = this.userById(input.id);
+      row.deletionRequestedAt = input.requestedAt;
+      row.deletionScheduledFor = input.scheduledFor;
+      return Promise.resolve();
+    },
+    cancelDeletion: (_tx: TransactionContext, id: string, now: Date): Promise<boolean> => {
+      const row = this.userById(id);
+      if (row.deletedAt || !row.deletionScheduledFor || row.deletionScheduledFor <= now) {
+        return Promise.resolve(false);
+      }
+      row.deletionRequestedAt = null;
+      row.deletionScheduledFor = null;
+      return Promise.resolve(true);
+    },
+    findDueForDeletion: (_tx: TransactionContext, now: Date, limit: number) =>
+      Promise.resolve(
+        this.users
+          .filter(
+            (row) => !row.deletedAt && row.deletionScheduledFor && row.deletionScheduledFor <= now,
+          )
+          .slice(0, limit)
+          .map(({ id, name, email, role }) => ({ id, name, email, role })),
+      ),
   };
 
   readonly trainerProfilesRepository = {

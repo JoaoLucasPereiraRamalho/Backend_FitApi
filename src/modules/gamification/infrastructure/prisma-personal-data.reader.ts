@@ -29,4 +29,9 @@ export class GamificationPersonalData implements PersonalDataSource {
     ]);
     return { estado: state, semanas: weeks, badges };
   }
+
+  /** Nada a apagar: sequência e badges ficam presos à conta anonimizada. */
+  erase(): Promise<void> {
+    return Promise.resolve();
+  }
 }

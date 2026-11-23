@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { AccountDeletionController } from './account-deletion.controller.js';
+import { AccountDeletionJob } from './account-deletion.job.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
@@ -37,6 +40,7 @@ import { UsersRepository } from './users.repository.js';
 
 @Module({
   controllers: [
+    AccountDeletionController,
     AuthController,
     ConfigController,
     ConsentsController,
@@ -68,6 +72,8 @@ import { UsersRepository } from './users.repository.js';
     DataExportService,
     DataExportJob,
     IdentityPersonalData,
+    AccountDeletionService,
+    AccountDeletionJob,
     SystemSettingsRepository,
     DevicesRepository,
     DevicesService,
@@ -83,6 +89,7 @@ import { UsersRepository } from './users.repository.js';
     StudentAccounts,
     HealthDataConsents,
     DataExportJob,
+    AccountDeletionJob,
   ],
 })
 export class IdentityModule {}

@@ -78,3 +78,40 @@ export function dataExportReadyMessage(
     ].join('\n'),
   };
 }
+
+const formatDay = (instant: Date) =>
+  instant.toISOString().slice(0, 10).split('-').reverse().join('/');
+
+export function accountDeletionScheduledMessage(
+  to: { name: string; email: string },
+  scheduledFor: Date,
+): MailMessage {
+  return {
+    template: 'account-deletion-scheduled',
+    to: to.email,
+    subject: 'Exclusão da sua conta no FitTrack',
+    actionUrl: '',
+    text: [
+      `Olá, ${to.name}.`,
+      '',
+      `Recebemos o pedido de exclusão da sua conta. Seus dados serão apagados em ${formatDay(scheduledFor)}.`,
+      'Até lá, para desistir, entre na sua conta e cancele a exclusão em Privacidade.',
+      'Se você não pediu, entre agora, cancele e troque sua senha.',
+    ].join('\n'),
+  };
+}
+
+export function accountDeletedMessage(to: { name: string; email: string }): MailMessage {
+  return {
+    template: 'account-deleted',
+    to: to.email,
+    subject: 'Sua conta no FitTrack foi excluída',
+    actionUrl: '',
+    text: [
+      `Olá, ${to.name}.`,
+      '',
+      'Sua conta foi excluída e os seus dados pessoais foram apagados ou anonimizados.',
+      'Guardamos só o registro de que a conta existiu e dos consentimentos dados, como a lei pede.',
+    ].join('\n'),
+  };
+}

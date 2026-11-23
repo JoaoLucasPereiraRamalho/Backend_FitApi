@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { ClientKind, LoginSession } from '../../generated/prisma/client.js';
 import type { TransactionContext } from '../../platform/database/index.js';
 
-export type SessionRevokeReason = 'LOGOUT' | 'LOGOUT_ALL' | 'REUSE' | 'PASSWORD_RESET';
+export type SessionRevokeReason =
+  'LOGOUT' | 'LOGOUT_ALL' | 'REUSE' | 'PASSWORD_RESET' | 'ACCOUNT_DELETED';
 
 export interface NewLoginSession {
   id: string;

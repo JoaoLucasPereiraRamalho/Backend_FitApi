@@ -38,4 +38,9 @@ export class DevicesRepository {
     const { count } = await tx.device.deleteMany({ where: { pushToken: { in: pushTokens } } });
     return count;
   }
+
+  async deleteAllOf(tx: TransactionContext, userId: string): Promise<number> {
+    const { count } = await tx.device.deleteMany({ where: { userId } });
+    return count;
+  }
 }

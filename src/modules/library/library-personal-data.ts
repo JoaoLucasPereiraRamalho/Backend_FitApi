@@ -17,4 +17,9 @@ export class LibraryPersonalData implements PersonalDataSource {
       omit: { ownerId: true, deletedAt: true, seedKey: true },
     });
   }
+
+  /** Exercícios do treinador ficam: podem estar nas fichas dos alunos e não têm dado pessoal. */
+  erase(): Promise<void> {
+    return Promise.resolve();
+  }
 }

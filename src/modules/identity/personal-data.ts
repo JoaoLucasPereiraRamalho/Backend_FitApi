@@ -8,6 +8,11 @@ export interface PersonalDataSource {
   /** Nome da seção no arquivo (ex.: "treinos"). */
   readonly section: string;
   collect(user: { id: string; role: 'TRAINER' | 'STUDENT' }): Promise<unknown>;
+  /**
+   * Exclusão da conta (LGPD, art. 18, VI): apaga ou anonimiza o que é do titular. Precisa poder
+   * rodar de novo: o job repete tudo se cair no meio.
+   */
+  erase(user: { id: string; role: 'TRAINER' | 'STUDENT' }, now: Date): Promise<void>;
 }
 
 export const PERSONAL_DATA_SOURCES = Symbol('PERSONAL_DATA_SOURCES');

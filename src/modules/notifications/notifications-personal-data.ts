@@ -15,4 +15,8 @@ export class NotificationsPersonalData implements PersonalDataSource {
       select: { type: true, title: true, body: true, createdAt: true, readAt: true },
     });
   }
+
+  async erase(user: { id: string }): Promise<void> {
+    await this.prisma.notification.deleteMany({ where: { userId: user.id } });
+  }
 }

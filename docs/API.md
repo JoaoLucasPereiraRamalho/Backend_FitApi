@@ -190,7 +190,9 @@ Módulo **Identidade**. Requisitos: RF-M01, RF-M02, RF-W01, RNF05.
 | POST | `/me/consents` | Logado | Aceita a versão vigente de um documento |
 | DELETE | `/me/consents/{type}` | Logado | Retira o consentimento de dados de saúde ou de comunicação |
 | POST | `/me/data-export` | Logado | Pede exportação dos dados (LGPD); responde `202` |
-| DELETE | `/me` | Logado | Exclui a conta e anonimiza os dados (LGPD) |
+| DELETE | `/me` | Logado | Pede a exclusão da conta (LGPD); apaga depois do prazo de arrependimento |
+| GET | `/me/deletion` | Logado | Exclusão agendada, se houver |
+| DELETE | `/me/deletion` | Logado | Cancela a exclusão dentro do prazo |
 | GET | `/config` | Público | Configuração: meta semanal, limiares, versão mínima |
 | GET | `/health` | Público | Saúde do serviço (para monitoramento) |
 
@@ -375,6 +377,14 @@ Tipos: `TERMS_OF_USE` (versão `termsOfUseVersion`), `PRIVACY_POLICY`, `HEALTH_D
 O arquivo é montado no worker: um JSON (`formato: "fittrack-dados-pessoais"`, `versao: 1`) com uma seção por área (`conta`, `vinculos`, `saude`, `fichas`, `treinos`, `conquistas`, `mensagens`, `notificacoes`, `arquivos`, `exercicios`), só com o que é do titular: as anotações do treinador, o e-mail de convidados e as mensagens escritas pelo outro lado ficam de fora, e nada secreto (hash de senha, tokens) entra. Pronto, o titular recebe um e-mail sem link de download, só com o caminho para a tela de Privacidade.
 
 `GET /me/data-export` devolve o último pedido (ou `null`). Com `status: "READY"`, `downloadUrl` é uma URL assinada que vale 15 minutos, gerada a cada chamada; o arquivo fica disponível por `dataExportRetentionDays` (7) dias e depois o status passa a `EXPIRED`. Uma exportação por `dataExportCooldownHours` (24) horas: antes disso, `429 DATA_EXPORT_TOO_SOON` com `details[0].retryAfterSeconds`. Um pedido parado há mais de uma hora (o job falhou de vez) não segura o próximo. Os dois parâmetros vêm de `system_settings`; a rota tem o mesmo limite por IP do login.
+
+### Exclusão da conta (`DELETE /me`)
+
+`DELETE /me` com `{ "password": "..." }` (errada é `422` no campo `password`) responde `202` com `{ "requestedAt": "...", "scheduledFor": "..." }`. Na hora: todas as sessões são revogadas (`ACCOUNT_DELETED`; o access token já emitido vale até expirar, no máximo 15 minutos), os aparelhos saem da push e o titular recebe um e-mail com a data. Pedir de novo não adia o prazo. O prazo de arrependimento é `accountDeletionGraceDays` (7) dias, de `system_settings`.
+
+Dentro do prazo, quem entrar de novo vê o pedido em `GET /me/deletion` (`{ requestedAt, scheduledFor }` ou `null`) e pode desistir com `DELETE /me/deletion` (`204`; sem pedido em aberto também responde `204`).
+
+Passado o prazo, o job `account-deletion` (de hora em hora, no worker) apaga ou anonimiza, módulo a módulo: dados de saúde (anamnese, medidas, registro de leituras), anotações sobre o aluno ou escritas pelo treinador, arquivos enviados (do armazenamento também; a mídia de exercício do treinador fica, porque está nas fichas dos alunos), notificações, aparelhos, sessões e preferências; o texto e o anexo das mensagens do titular viram "Mensagem removida: a conta foi excluída." (as do outro lado ficam com ele); vínculos ativos são encerrados e convites pendentes cancelados; observações dos treinos saem, e os treinos, fichas e conquistas ficam presos à conta anonimizada, sem nada que identifique a pessoa. Por último, a conta vira `name: "Conta excluída"`, com e-mail inválido único, sem senha e com `deletedAt`: essa linha e os consentimentos dados são o registro mínimo de que a conta existiu e foi excluída. Uma etapa que falhar deixa a conta para a próxima rodada; todas podem repetir.
 
 ### `GET /me/preferences` e `PATCH /me/preferences`
 

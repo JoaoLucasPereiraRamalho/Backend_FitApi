@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { ExecutionPersonalData } from '../../src/modules/execution/index.js';
+import { FakeObjectStorage } from '../../src/modules/files/__tests__/in-memory-files.js';
 import { FilesPersonalData } from '../../src/modules/files/index.js';
 import { GamificationPersonalData } from '../../src/modules/gamification/index.js';
 import { IdentityPersonalData } from '../../src/modules/identity/identity-personal-data.js';
@@ -90,14 +91,14 @@ describe('seções da exportação de dados (PostgreSQL)', () => {
     await prisma.onModuleDestroy();
   });
 
-  it('o arquivo da aluna tem os dados dela e nada do treinador nem segredos', async () => {
+  const allSources = () => {
     const config = loadConfig(process.env);
     const cipher = new AesGcmFieldCipher(
       config.fieldEncryption.keys,
       config.fieldEncryption.activeKeyId,
     );
-    const sources = [
-      new IdentityPersonalData(new UnitOfWork(prisma)),
+    return [
+      new IdentityPersonalData(new UnitOfWork(prisma), new FakeObjectStorage()),
       new LinkingPersonalData(prisma),
       new StudentsPersonalData(prisma, cipher),
       new PrescriptionPersonalData(prisma),
@@ -105,9 +106,13 @@ describe('seções da exportação de dados (PostgreSQL)', () => {
       new GamificationPersonalData(prisma),
       new MessagingPersonalData(prisma),
       new NotificationsPersonalData(prisma),
-      new FilesPersonalData(prisma),
+      new FilesPersonalData(prisma, new FakeObjectStorage()),
       new LibraryPersonalData(prisma),
     ];
+  };
+
+  it('o arquivo da aluna tem os dados dela e nada do treinador nem segredos', async () => {
+    const sources = allSources();
     const subject = { id: studentId, role: 'STUDENT' as const };
     const sections: Record<string, unknown> = {};
     for (const source of sources) sections[source.section] = await source.collect(subject);
@@ -123,5 +128,29 @@ describe('seções da exportação de dados (PostgreSQL)', () => {
     expect(sections.vinculos).toMatchObject({
       vinculos: [{ status: 'ACTIVE', trainer: { name: 'Treinador' } }],
     });
+  });
+
+  it('a exclusão apaga ou anonimiza o que é da aluna e mantém o que é do treinador', async () => {
+    const [identity, ...modules] = allSources();
+    const subject = { id: studentId, role: 'STUDENT' as const };
+    for (const source of modules) await source.erase(subject, NOW);
+    await identity!.erase(subject, NOW);
+    // Rodar de novo (o job repete se cair no meio) não quebra.
+    for (const source of modules) await source.erase(subject, NOW);
+
+    const student = await prisma.user.findUniqueOrThrow({ where: { id: studentId } });
+    expect(student).toMatchObject({ name: 'Conta excluída', passwordHash: null, deletedAt: NOW });
+    expect(student.email).not.toContain(studentId + '@teste.local');
+    expect(await prisma.bodyMeasurement.count({ where: { studentId } })).toBe(0);
+    expect(await prisma.trainerNote.count({ where: { studentId } })).toBe(0);
+    expect(await prisma.link.findUniqueOrThrow({ where: { id: linkId } })).toMatchObject({
+      status: 'ENDED',
+      endedBy: 'STUDENT',
+    });
+    const texts = (
+      await prisma.message.findMany({ where: { conversationId }, orderBy: { senderId: 'asc' } })
+    ).map((message) => message.text);
+    expect(texts).toContain('mensagem do treinador');
+    expect(texts).not.toContain('mensagem da aluna');
   });
 });

@@ -185,4 +185,37 @@ export class UsersRepository {
       data: { passwordHash, failedLoginCount: 0, lockedUntil: null, updatedAt: now },
     });
   }
+
+  async scheduleDeletion(
+    tx: TransactionContext,
+    input: { id: string; requestedAt: Date; scheduledFor: Date },
+  ): Promise<void> {
+    await tx.user.update({
+      where: { id: input.id },
+      data: { deletionRequestedAt: input.requestedAt, deletionScheduledFor: input.scheduledFor },
+    });
+  }
+
+  /** Cancela só se ainda estiver no prazo; devolve se havia o que cancelar. */
+  async cancelDeletion(tx: TransactionContext, id: string, now: Date): Promise<boolean> {
+    const { count } = await tx.user.updateMany({
+      where: { id, deletedAt: null, deletionScheduledFor: { gt: now } },
+      data: { deletionRequestedAt: null, deletionScheduledFor: null },
+    });
+    return count > 0;
+  }
+
+  /** Contas com o prazo de arrependimento vencido e ainda não anonimizadas. */
+  findDueForDeletion(
+    tx: TransactionContext,
+    now: Date,
+    limit: number,
+  ): Promise<Pick<User, 'id' | 'name' | 'email' | 'role'>[]> {
+    return tx.user.findMany({
+      where: { deletedAt: null, deletionScheduledFor: { lte: now } },
+      orderBy: { deletionScheduledFor: 'asc' },
+      take: limit,
+      select: { id: true, name: true, email: true, role: true },
+    });
+  }
 }

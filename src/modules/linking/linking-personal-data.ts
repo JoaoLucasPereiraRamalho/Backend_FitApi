@@ -30,4 +30,21 @@ export class LinkingPersonalData implements PersonalDataSource {
     });
     return { vinculos: links, convites: invites };
   }
+
+  /** Encerra os vínculos ativos (o outro lado vê o fim) e cancela convites pendentes. */
+  async erase(user: { id: string; role: 'TRAINER' | 'STUDENT' }, now: Date): Promise<void> {
+    await this.prisma.link.updateMany({
+      where: {
+        status: 'ACTIVE',
+        ...(user.role === 'TRAINER' ? { trainerId: user.id } : { studentId: user.id }),
+      },
+      data: { status: 'ENDED', endedAt: now, endedBy: user.role },
+    });
+    if (user.role === 'TRAINER') {
+      await this.prisma.invite.updateMany({
+        where: { trainerId: user.id, status: 'PENDING' },
+        data: { status: 'REVOKED', revokedAt: now, invitedEmail: null },
+      });
+    }
+  }
 }

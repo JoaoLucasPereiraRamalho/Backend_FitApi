@@ -6,7 +6,8 @@ export type PositiveIntSetting =
   | 'loginMaxFailedAttempts'
   | 'loginLockoutMinutes'
   | 'dataExportCooldownHours'
-  | 'dataExportRetentionDays';
+  | 'dataExportRetentionDays'
+  | 'accountDeletionGraceDays';
 
 export class MissingSystemSettingError extends Error {
   constructor(key: string) {

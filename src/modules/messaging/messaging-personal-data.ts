@@ -15,4 +15,12 @@ export class MessagingPersonalData {
       select: { conversationId: true, text: true, attachmentFileId: true, sentAt: true },
     });
   }
+
+  /** O texto e o anexo das mensagens do titular saem; as do outro lado ficam com ele. */
+  async erase(user: { id: string }): Promise<void> {
+    await this.prisma.message.updateMany({
+      where: { senderId: user.id },
+      data: { text: 'Mensagem removida: a conta foi excluída.', attachmentFileId: null },
+    });
+  }
 }

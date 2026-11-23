@@ -21,7 +21,7 @@ import {
   WeeklyCloseJob,
 } from './modules/gamification/index.js';
 import { EventHandlersModule } from './event-handlers.module.js';
-import { DataExportJob, IdentityModule } from './modules/identity/index.js';
+import { AccountDeletionJob, DataExportJob, IdentityModule } from './modules/identity/index.js';
 import { PersonalDataPortsModule } from './personal-data-ports.module.js';
 import { NotificationsModule, WorkoutReminderJob } from './modules/notifications/index.js';
 import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
@@ -64,6 +64,7 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
         WeeklyCloseJob,
         StreakAtRiskJob,
         WorkoutReminderJob,
+        AccountDeletionJob,
       ],
       queues: [
         GamificationRecalculateJob,

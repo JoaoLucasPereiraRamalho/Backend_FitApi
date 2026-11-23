@@ -38,4 +38,6 @@ export const SYSTEM_SETTINGS_SEED = {
   // LGPD: uma exportação dos dados por período, e por quantos dias o arquivo fica para baixar.
   dataExportCooldownHours: 24,
   dataExportRetentionDays: 7,
+  // Prazo de arrependimento entre o pedido de exclusão da conta e a anonimização.
+  accountDeletionGraceDays: 7,
 } as const satisfies Record<string, number | string>;

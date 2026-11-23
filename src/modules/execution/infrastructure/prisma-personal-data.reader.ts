@@ -21,4 +21,13 @@ export class ExecutionPersonalData implements PersonalDataSource {
       },
     });
   }
+
+  /** Os treinos ficam, sem as observações escritas pelo aluno (o resto não identifica ninguém). */
+  async erase(user: { id: string; role: 'TRAINER' | 'STUDENT' }): Promise<void> {
+    if (user.role !== 'STUDENT') return;
+    await this.prisma.executedItem.updateMany({
+      where: { session: { studentId: user.id }, note: { not: null } },
+      data: { note: null },
+    });
+  }
 }
