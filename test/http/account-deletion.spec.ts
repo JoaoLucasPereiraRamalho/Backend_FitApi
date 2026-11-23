@@ -80,6 +80,14 @@ describe('exclusão da conta pelo titular (HTTP + job)', () => {
     expect(db.sentMail.at(-1)).toMatchObject({ template: 'account-deletion-scheduled' });
   });
 
+  it('com o provedor de e-mail fora do ar o pedido continua agendado e responde 202', async () => {
+    vi.spyOn(db.mailer, 'send').mockRejectedValue(new Error('HTTP 503'));
+
+    await http().delete('/v1/me').set(bearer()).send({ password: 'Senha1234' }).expect(202);
+
+    expect(db.sessions.every((session) => session.revokeReason === 'ACCOUNT_DELETED')).toBe(true);
+  });
+
   it('entrar de novo no prazo e cancelar mantém a conta', async () => {
     await http().delete('/v1/me').set(bearer()).send({ password: 'Senha1234' }).expect(202);
     await login();

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CLOCK, type Clock } from '../../platform/clock-and-ids/index.js';
 import { UnitOfWork } from '../../platform/database/index.js';
 import { MAILER, type Mailer } from '../../platform/mail/index.js';
@@ -26,6 +26,8 @@ export interface AccountDeletionView {
  */
 @Injectable()
 export class AccountDeletionService {
+  private readonly logger = new Logger(AccountDeletionService.name);
+
   constructor(
     private readonly uow: UnitOfWork,
     private readonly users: UsersRepository,
@@ -62,7 +64,12 @@ export class AccountDeletionService {
       await this.devices.deleteAllOf(tx, user.id);
       return until;
     });
-    await this.mailer.send(accountDeletionScheduledMessage(account, scheduledFor));
+    // O pedido já está gravado e as sessões encerradas: o aviso por e-mail não pode desfazer isso.
+    await this.mailer
+      .send(accountDeletionScheduledMessage(account, scheduledFor))
+      .catch((error: unknown) =>
+        this.logger.warn({ msg: 'aviso de exclusão não enviado', userId: user.id, err: error }),
+      );
     return {
       requestedAt: (account.deletionRequestedAt ?? now).toISOString(),
       scheduledFor: scheduledFor.toISOString(),
