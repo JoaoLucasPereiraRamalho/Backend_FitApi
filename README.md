@@ -95,14 +95,17 @@ Fila sob demanda: a classe implementa `QueuedJob` (`name`, `retryLimit`, `retryD
 
 ### Banco de dados
 
-| Script                          | O que faz                                                                        |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| `pnpm db:migrate`               | Aplica as migrações pendentes, cria a próxima se o schema mudou e gera o cliente |
-| `pnpm db:migrate --name <nome>` | Cria a migração com o nome dado                                                  |
-| `pnpm db:seed`                  | Grava os dados iniciais (idempotente: rodar de novo não duplica)                 |
-| `pnpm db:reset`                 | Apaga a base local, reaplica todas as migrações e roda o seed (pede confirmação) |
+| Script                          | O que faz                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| `pnpm db:migrate`               | Aplica as migrações pendentes, cria a próxima se o schema mudou e gera o cliente     |
+| `pnpm db:migrate --name <nome>` | Cria a migração com o nome dado                                                      |
+| `pnpm db:seed`                  | Grava os dados iniciais (idempotente: rodar de novo não duplica)                     |
+| `pnpm db:reset`                 | Apaga a base local, reaplica todas as migrações e roda o seed (pede confirmação)     |
+| `pnpm db:seed:demo`             | Cria a demonstração (treinadora, alunos e dez semanas de treinos); nunca em produção |
 
 O seed (`prisma/seed/`) grava os grupamentos e equipamentos da biblioteca, o catálogo de badges e os parâmetros de negócio de `system_settings` (meta semanal, limiares do dia válido, janelas de edição e de recálculo, validade do convite, versão mínima do app). Catálogos e badges são definidos no código e atualizados a cada execução; parâmetros só são criados quando faltam, para não desfazer um ajuste feito na base. Os ~80 exercícios base vêm de `prisma/seed-data/exercises.json` (validado por `prisma/seed/exercises.ts`) e são atualizados pela chave estável `seedKey`: o seed corrige nome, catálogo, instruções, `badgeKey` e alternativas da base sem apagar os exercícios criados por treinadores nem a mídia enviada depois. O conteúdo técnico das instruções deve ser revisado por um profissional de educação física antes do uso real.
+
+**Demonstração:** depois do `pnpm db:seed`, `pnpm db:seed:demo` cria a treinadora fictícia Carla Mendes com cinco alunos de perfis diferentes (o assíduo, a irregular, o que sumiu há três semanas, a novata e o de esforço alto recente), um convite pendente, dez semanas de treinos com carga progressiva, medidas e mensagens. A sequência, as semanas e os badges saem do recálculo da gamificação, como no worker. Entre no painel com `demo-treinadora@fittrack.demo` e no app com `demo-lucas@fittrack.demo` (senha `DEMO_PASSWORD`, padrão `Demo!2026fit`). O comando recusa `NODE_ENV=production` e recusa rodar de novo sobre uma demonstração existente; para recriar, use uma base nova (`pnpm db:reset`).
 
 Todo instante é `timestamptz` e as chaves primárias são UUID v7 geradas pelo `IdGenerator`, nunca pelo banco; `test/architecture/prisma-schema.spec.ts` confere as duas regras. A conexão fixa a sessão em UTC (`src/platform/database/pg-adapter.ts`): o adapter do Prisma envia e lê instantes sem offset, e um servidor com outro fuso deslocaria todos os horários.
 
