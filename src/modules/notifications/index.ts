@@ -5,3 +5,4 @@ export { NOTIFICATION_CREATED, type NotificationCreatedPayload } from './events.
 export { PushDelivery, type PushResult } from './push-delivery.js';
 export { WorkoutReminderJob } from './workout-reminders.js';
 export { NotificationsPersonalData } from './notifications-personal-data.js';
+export { NotificationsRetentionJob } from './notifications-retention.job.js';

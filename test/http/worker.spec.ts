@@ -30,6 +30,8 @@ describe('processo worker', () => {
       ['streak-at-risk', '0 * * * *'],
       ['workout-reminder', '*/15 * * * *'],
       ['account-deletion', '30 * * * *'],
+      ['identity-retention', '15 3 * * *'],
+      ['notifications-retention', '45 3 * * *'],
     ]);
     expect(jobs[0]).toBeInstanceOf(FilesCleanupJob);
     const queues = moduleRef.get<QueueDefinition[]>(QUEUE_DEFINITIONS);

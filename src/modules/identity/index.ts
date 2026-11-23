@@ -21,3 +21,4 @@ export {
   type PersonalDataSource,
 } from './personal-data.js';
 export { AccountDeletionJob } from './account-deletion.job.js';
+export { RetentionCleanupJob } from './retention-cleanup.job.js';

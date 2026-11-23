@@ -76,6 +76,11 @@ const gamificationSettingsSchema = z.object({
   quietHoursEndHour: hour,
 });
 
+const notificationRetentionSchema = z.object({
+  retentionReadNotificationsDays: z.number().int().positive(),
+});
+export type NotificationRetentionSettings = z.infer<typeof notificationRetentionSchema>;
+
 /** Quem fez algo, para exibição (auditoria, autor da versão). */
 export interface UserSummary {
   id: string;
@@ -196,6 +201,10 @@ export class IdentityQueries {
 
   getGamificationSettings(): Promise<GamificationSettings> {
     return this.readSettings(gamificationSettingsSchema);
+  }
+
+  getNotificationRetentionSettings(): Promise<NotificationRetentionSettings> {
+    return this.readSettings(notificationRetentionSchema);
   }
 
   private async readSettings<S extends z.ZodObject>(schema: S): Promise<z.infer<S>> {

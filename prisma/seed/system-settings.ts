@@ -40,4 +40,8 @@ export const SYSTEM_SETTINGS_SEED = {
   dataExportRetentionDays: 7,
   // Prazo de arrependimento entre o pedido de exclusão da conta e a anonimização.
   accountDeletionGraceDays: 7,
+  // Retenção (docs/privacy/data-map.md): sessões encerradas, links de e-mail e notificações lidas.
+  retentionSessionsDays: 90,
+  retentionUserTokensDays: 30,
+  retentionReadNotificationsDays: 180,
 } as const satisfies Record<string, number | string>;

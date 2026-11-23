@@ -14,6 +14,7 @@ import { DataExportJob } from './data-export.job.js';
 import { DataExportService } from './data-export.service.js';
 import { DataExportsRepository } from './data-exports.repository.js';
 import { IdentityPersonalData } from './identity-personal-data.js';
+import { RetentionCleanupJob } from './retention-cleanup.job.js';
 import { DevicesController } from './devices.controller.js';
 import { DevicesRepository } from './devices.repository.js';
 import { DevicesService } from './devices.service.js';
@@ -74,6 +75,7 @@ import { UsersRepository } from './users.repository.js';
     IdentityPersonalData,
     AccountDeletionService,
     AccountDeletionJob,
+    RetentionCleanupJob,
     SystemSettingsRepository,
     DevicesRepository,
     DevicesService,
@@ -90,6 +92,7 @@ import { UsersRepository } from './users.repository.js';
     HealthDataConsents,
     DataExportJob,
     AccountDeletionJob,
+    RetentionCleanupJob,
   ],
 })
 export class IdentityModule {}

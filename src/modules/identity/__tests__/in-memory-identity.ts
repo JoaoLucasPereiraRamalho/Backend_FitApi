@@ -140,6 +140,8 @@ export class InMemoryIdentity implements Tables {
     dataExportCooldownHours: 24,
     dataExportRetentionDays: 7,
     accountDeletionGraceDays: 7,
+    retentionSessionsDays: 90,
+    retentionUserTokensDays: 30,
   };
 
   readonly uow = {
