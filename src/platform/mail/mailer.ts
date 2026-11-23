@@ -8,7 +8,8 @@ export interface MailMessage {
     | 'invite'
     | 'data-export-ready'
     | 'account-deletion-scheduled'
-    | 'account-deleted';
+    | 'account-deleted'
+    | 'feedback';
   to: string;
   subject: string;
   text: string;

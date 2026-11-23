@@ -374,7 +374,7 @@ Tipos: `TERMS_OF_USE` (versão `termsOfUseVersion`), `PRIVACY_POLICY`, `HEALTH_D
 }
 ```
 
-O arquivo é montado no worker: um JSON (`formato: "fittrack-dados-pessoais"`, `versao: 1`) com uma seção por área (`conta`, `vinculos`, `saude`, `fichas`, `treinos`, `conquistas`, `mensagens`, `notificacoes`, `arquivos`, `exercicios`), só com o que é do titular: as anotações do treinador, o e-mail de convidados e as mensagens escritas pelo outro lado ficam de fora, e nada secreto (hash de senha, tokens) entra. Pronto, o titular recebe um e-mail sem link de download, só com o caminho para a tela de Privacidade.
+O arquivo é montado no worker: um JSON (`formato: "fittrack-dados-pessoais"`, `versao: 1`) com uma seção por área (`conta`, `vinculos`, `saude`, `fichas`, `treinos`, `conquistas`, `mensagens`, `notificacoes`, `arquivos`, `exercicios`, `feedback`), só com o que é do titular: as anotações do treinador, o e-mail de convidados e as mensagens escritas pelo outro lado ficam de fora, e nada secreto (hash de senha, tokens) entra. Pronto, o titular recebe um e-mail sem link de download, só com o caminho para a tela de Privacidade.
 
 `GET /me/data-export` devolve o último pedido (ou `null`). Com `status: "READY"`, `downloadUrl` é uma URL assinada que vale 15 minutos, gerada a cada chamada; o arquivo fica disponível por `dataExportRetentionDays` (7) dias e depois o status passa a `EXPIRED`. Uma exportação por `dataExportCooldownHours` (24) horas: antes disso, `429 DATA_EXPORT_TOO_SOON` com `details[0].retryAfterSeconds`. Um pedido parado há mais de uma hora (o job falhou de vez) não segura o próximo. Os dois parâmetros vêm de `system_settings`; a rota tem o mesmo limite por IP do login.
 
@@ -1267,6 +1267,10 @@ Não há ranking entre alunos e nenhum endpoint expõe dados de um aluno a outro
 ### Eventos em tempo real
 
 Quando o worker fecha uma semana ou recalcula uma semana antiga, o servidor emite no WebSocket do aluno o evento `gamification.updated` com o mesmo corpo de `GET /me/gamification`. Se o app estiver fechado, a push de gamificação (máximo uma por dia) leva o usuário de volta.
+
+## Feedback do beta
+
+`POST /feedback` (qualquer usuário logado) com `{ "category": "BUG", "message": "O cronômetro parou no descanso.", "screen": "/sessao" }` responde `201` com `{ id, createdAt }`. `category` é `BUG`, `SUGGESTION`, `QUESTION` ou `OTHER`; `message` de 5 a 2000 caracteres; `screen` (opcional, até 120) é a rota em que a pessoa estava. A origem sai dos cabeçalhos: `X-Client: mobile` com `X-App-Version` marca o app e a versão; sem eles, o painel web. O feedback fica no banco (tabela `feedback`, a fila de triagem) e, com `SUPPORT_EMAIL` configurado, vai por e-mail para o suporte com o nome e o papel de quem enviou. Limite de 20 por hora por IP. Entra na exportação de dados e sai na exclusão da conta.
 
 ## 9. Chat, notificações e arquivos
 

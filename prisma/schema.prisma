@@ -60,6 +60,7 @@ model User {
   notificationPreference NotificationPreference?
   consents               Consent[]
   dataExports            DataExport[]
+  feedback               Feedback[]
 
   invitesCreated Invite[] @relation("InviteTrainer")
   invitesUsed    Invite[] @relation("InviteStudent")
@@ -946,6 +947,34 @@ model Message {
 
   @@index([conversationId, sentAt])
   @@map("messages")
+}
+
+// =====================================================================
+// feedback
+// =====================================================================
+
+enum FeedbackCategory {
+  BUG
+  SUGGESTION
+  QUESTION
+  OTHER
+}
+
+// Feedback do beta: fica no banco para a triagem e vai por e-mail para o suporte.
+model Feedback {
+  id         String           @id @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  category   FeedbackCategory
+  message    String
+  screen     String? // onde a pessoa estava, informado pelo cliente
+  client     ClientKind
+  appVersion String?          @map("app_version")
+  createdAt  DateTime         @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@map("feedback")
 }
 
 // =====================================================================

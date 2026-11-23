@@ -13,6 +13,7 @@ Object.assign(process.env, {
   STORAGE_ENDPOINT: 'http://armazenamento.teste',
   STORAGE_BUCKET: 'fittrack-teste',
   PUSH_PROVIDER: 'log',
+  SUPPORT_EMAIL: 'suporte@fittrack.teste',
   STORAGE_ACCESS_KEY_ID: 'teste',
   STORAGE_SECRET_ACCESS_KEY: 'teste-segredo',
   FIELD_ENCRYPTION_KEYS: 'k1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',

@@ -44,6 +44,10 @@ import { LinksRepository } from '../../src/modules/linking/links.repository.js';
 import { StudentProfilesRepository } from '../../src/modules/identity/student-profiles.repository.js';
 import { ConsentsRepository } from '../../src/modules/identity/consents.repository.js';
 import { DataExportsRepository } from '../../src/modules/identity/data-exports.repository.js';
+import {
+  FeedbackRepository,
+  type NewFeedback,
+} from '../../src/modules/feedback/feedback.repository.js';
 import { LoginSessionsRepository } from '../../src/modules/identity/login-sessions.repository.js';
 import { RefreshTokensRepository } from '../../src/modules/identity/refresh-tokens.repository.js';
 import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
@@ -106,6 +110,7 @@ export async function startIdentityApi(
   const executedSessions = new InMemoryExecutedSessions();
   const syncedMutations = new InMemorySyncedMutations();
   const outbox: DomainEvent[] = [];
+  const feedback: NewFeedback[] = [];
   const notifications = new InMemoryNotifications();
   const gamification = new InMemoryGamification();
   const devices = new InMemoryDevices();
@@ -129,6 +134,13 @@ export async function startIdentityApi(
     .useValue(db.consentsRepository)
     .overrideProvider(DataExportsRepository)
     .useValue(db.dataExportsRepository)
+    .overrideProvider(FeedbackRepository)
+    .useValue({
+      create: (_tx: unknown, row: NewFeedback) => {
+        feedback.push(row);
+        return Promise.resolve();
+      },
+    })
     .overrideProvider(SystemSettingsRepository)
     .useValue(db.settingsRepository)
     .overrideProvider(DevicesRepository)
@@ -243,6 +255,7 @@ export async function startIdentityApi(
     preferences,
     messages,
     studentFiles,
+    feedback,
   };
 }
 

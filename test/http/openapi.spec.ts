@@ -118,6 +118,7 @@ describe('contrato OpenAPI', () => {
         'DELETE /v1/me',
         'GET /v1/me/deletion',
         'DELETE /v1/me/deletion',
+        'POST /v1/feedback',
         'DELETE /v1/me/devices/{deviceId}',
         'GET /v1/me/gamification',
         'GET /v1/me/gamification/weeks',

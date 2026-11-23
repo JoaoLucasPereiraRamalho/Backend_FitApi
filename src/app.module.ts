@@ -14,6 +14,7 @@ import { RealtimeModule } from './platform/realtime/index.js';
 import { JwtAuthGuard, RolesGuard } from './shared-kernel/auth/index.js';
 import { HttpExceptionFilter } from './shared-kernel/errors/index.js';
 import { EnvelopeInterceptor } from './shared-kernel/http/index.js';
+import { FeedbackModule } from './modules/feedback/index.js';
 import { AppVersionGuard, IdentityModule } from './modules/identity/index.js';
 import { LinkingModule } from './modules/linking/index.js';
 import { FilesModule } from './modules/files/index.js';
@@ -55,6 +56,7 @@ import { AppPortsModule } from './app-ports.module.js';
     GamificationModule,
     ProgressModule,
     NotificationsModule,
+    FeedbackModule,
     MessagingModule,
     AppPortsModule,
   ],

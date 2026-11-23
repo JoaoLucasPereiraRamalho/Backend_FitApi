@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { ExecutionPersonalData } from '../../src/modules/execution/index.js';
+import { FeedbackPersonalData } from '../../src/modules/feedback/index.js';
 import { FakeObjectStorage } from '../../src/modules/files/__tests__/in-memory-files.js';
 import { FilesPersonalData } from '../../src/modules/files/index.js';
 import { GamificationPersonalData } from '../../src/modules/gamification/index.js';
@@ -108,6 +109,7 @@ describe('seções da exportação de dados (PostgreSQL)', () => {
       new NotificationsPersonalData(prisma),
       new FilesPersonalData(prisma, new FakeObjectStorage()),
       new LibraryPersonalData(prisma),
+      new FeedbackPersonalData(prisma),
     ];
   };
 

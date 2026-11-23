@@ -100,6 +100,7 @@ Para cada módulo: o que ele possui (dados e regras), o que expõe, de quem depe
 | `progress` | (nenhuma; consultas sobre execução) | `/me/progress`, `/students/{id}/progress`, `/students/{id}/load-progression`, `/sessions/timeline`, `/sessions/{id}/audit`, `/dashboard` | `execution`, `prescription`, `students`, `gamification` (leitura) |
 | `gamification` | SemanaProgresso, Badge, AlunoBadge, `ConfirmacaoCarga*`, cache de estatísticas | `/me/gamification*`, `/me/badges*`, `/students/{id}/gamification`, `/gamification/portfolio` | `execution` (consulta de sessões), `identity` (fuso), `notifications` |
 | `messaging` | `Conversa*`, Mensagem | `/conversations/*`, eventos de WebSocket de chat | `linking`, `notifications`, `platform/realtime` |
+| `feedback` | Feedback (beta) | `/feedback` | `identity` (nome de quem enviou), `platform/mail` (aviso ao suporte) |
 | `notifications` | Notificacao, preferências por tipo | `/notifications/*` | `identity` (preferências e dispositivos), `platform/push` |
 | `files` | Arquivo, `AnexoAluno*` | `/files/*`, `/students/{id}/files`, `/me/shared-files` | `linking`, `platform/storage` |
 
@@ -159,6 +160,7 @@ A organização interna é **híbrida**, com dois níveis. Cada módulo usa um d
 | `files` | A | Uploads e URLs pré-assinadas |
 | `notifications` | A | Lista, leitura e envio |
 | `messaging` | A | Conversas e mensagens |
+| `feedback` | A | Feedback do beta: grava e avisa o suporte |
 | `prescription` | B | Validação da ficha, agrupamentos, tempo estimado, clone e ativação (RN05) |
 | `execution` | B | Invariantes da sessão (uma ativa por aluno, janela de 24 horas, volume), idempotência e sincronização |
 | `progress` | B | 1RM (RN03), variações, regras de alerta; consultas agregadas na infraestrutura |
@@ -290,6 +292,7 @@ Leia por linha: o módulo da linha **pode** importar (pela interface pública) o
 | gamification | ✓ |  |  |  |  |  | ✓ |  |  | ✓ |  |
 | progress |  |  | ✓ |  |  | ✓ | ✓ |  | ✓ |  |  |
 | messaging |  | ✓ |  |  |  |  |  |  |  | ✓ |  |
+| feedback | ✓ |  |  |  |  |  |  |  |  |  |  |
 
 Todos podem importar `shared-kernel` e `platform`. Ninguém importa `modules/*` de dentro de `shared-kernel` ou `platform`.
 

@@ -85,6 +85,8 @@ export const envSchema = z
     PUSH_PROVIDER: z.enum(['expo', 'log']).default('log'),
     // Só com a segurança reforçada de push ligada no painel do Expo.
     EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    // Caixa que recebe o feedback do beta; sem valor, o feedback só fica no banco.
+    SUPPORT_EMAIL: z.email().optional(),
   })
   .refine((env) => env.FIELD_ENCRYPTION_KEYS.has(env.FIELD_ENCRYPTION_ACTIVE_KEY), {
     message: 'a chave ativa precisa estar em FIELD_ENCRYPTION_KEYS',
