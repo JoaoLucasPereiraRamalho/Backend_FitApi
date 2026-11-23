@@ -9,6 +9,8 @@ import {
 const SEND_URL = 'https://exp.host/--/api/v2/push/send';
 /** Limite do serviço por requisição. */
 const BATCH = 100;
+/** Sem resposta nesse tempo, a entrega volta para o outbox em vez de prender o worker. */
+const TIMEOUT_MS = 10_000;
 
 const ticketSchema = z.union([
   z.object({ status: z.literal('ok'), id: z.string().optional() }),
@@ -46,6 +48,7 @@ export class ExpoPushProvider implements PushProvider {
     try {
       response = await this.fetcher(SEND_URL, {
         method: 'POST',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
           accept: 'application/json',
           'accept-encoding': 'gzip, deflate',

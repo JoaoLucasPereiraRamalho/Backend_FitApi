@@ -32,6 +32,7 @@ describe('push pelo serviço do Expo', () => {
       'content-type': 'application/json',
       authorization: 'Bearer segredo',
     });
+    expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
     expect(bodyOf(calls[0]!.init)[0]).toEqual({
       to: 'ExponentPushToken[0]',
       title: 'Nova conquista',
