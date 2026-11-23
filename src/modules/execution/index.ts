@@ -10,8 +10,10 @@ export { SessionAutoCloseJob } from './session-auto-close.job.js';
 export {
   SESSION_CORRECTED,
   SESSION_FINISHED,
+  SESSION_LATE_SYNCED,
   type SessionCorrectedPayload,
   type SessionFinishedPayload,
+  type SessionLateSyncedPayload,
 } from './domain/events.js';
 export { PULL_SOURCES, type PullSources } from './application/ports/pull-sources.port.js';
 export { WorkoutActivityQuery } from './application/workout-activity.query.js';

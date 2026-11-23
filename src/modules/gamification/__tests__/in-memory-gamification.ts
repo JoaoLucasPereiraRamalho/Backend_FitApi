@@ -284,6 +284,7 @@ export function fact(localDate: string, overrides: Partial<SessionFact> = {}): S
     sessionId: `00000000-0000-7000-a000-${String(counter).padStart(12, '0')}`,
     localDate: localDate as LocalDate,
     finishedAt: new Date(`${localDate}T21:00:00Z`),
+    receivedLocalDate: localDate as LocalDate,
     durationSeconds: 45 * 60,
     completedSets: 20,
     prescribedSets: 20,

@@ -4,6 +4,8 @@ import type { TransactionContext } from '../../../../platform/database/index.js'
 export interface SessionEffects {
   countedForGamification: boolean | null;
   notCountedReason: string | null;
+  /** Sessão recebida depois da semana dela: true se ainda contou (janela), false se não; null se a tempo. */
+  lateAccepted: boolean | null;
   unlockedBadges: { key: string; name: string; icon: string; unlockedAt: string }[];
   pendingConfirmations: unknown[];
 }
@@ -26,6 +28,7 @@ export const SESSION_FINISHED_HOOK = Symbol('SESSION_FINISHED_HOOK');
 export const NOT_EVALUATED: SessionEffects = {
   countedForGamification: null,
   notCountedReason: null,
+  lateAccepted: null,
   unlockedBadges: [],
   pendingConfirmations: [],
 };

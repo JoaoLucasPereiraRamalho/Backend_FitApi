@@ -13,6 +13,7 @@ import {
   GamificationBackfillJob,
   GamificationModule,
   GamificationRecalculateJob,
+  LateSyncRecalcJob,
   StreakAtRiskJob,
   WeeklyCloseJob,
 } from './modules/gamification/index.js';
@@ -44,7 +45,7 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
         WeeklyCloseJob,
         StreakAtRiskJob,
       ],
-      queues: [GamificationRecalculateJob, GamificationBackfillJob],
+      queues: [GamificationRecalculateJob, LateSyncRecalcJob, GamificationBackfillJob],
     }),
   ],
 })

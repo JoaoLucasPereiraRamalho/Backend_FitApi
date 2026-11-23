@@ -14,8 +14,19 @@ const sessionSummary = z.object({
   countedForGamification: z
     .boolean()
     .nullable()
-    .meta({ description: 'null até a gamificação avaliar a sessão' }),
-  notCountedReason: z.string().nullable(),
+    .meta({ description: 'null quando a gamificação não avaliou (o worker recalcula depois)' }),
+  notCountedReason: z
+    .enum([
+      'NO_PRESCRIBED_SETS',
+      'LESS_THAN_50_PERCENT_SETS',
+      'SHORTER_THAN_15_MINUTES',
+      'LATE_SYNC_WINDOW_EXPIRED',
+    ])
+    .nullable(),
+  lateAccepted: z.boolean().nullable().meta({
+    description:
+      'Sessão recebida depois da semana dela: true se ainda contou (até lateSyncWindowDays), false se ficou fora; null se chegou a tempo',
+  }),
   unlockedBadges: z.array(
     z.object({ key: z.string(), name: z.string(), icon: z.string(), unlockedAt: z.iso.datetime() }),
   ),

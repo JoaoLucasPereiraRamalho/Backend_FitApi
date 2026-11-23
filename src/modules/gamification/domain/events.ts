@@ -32,3 +32,17 @@ export interface StreakAtRiskPayload {
   currentStreak: number;
   missingDays: number;
 }
+
+/**
+ * O worker recalculou semanas antigas do aluno (sincronização tardia). Os clientes recarregam o
+ * estado (evento de WebSocket gamification.updated, Sprint 8).
+ */
+export const GAMIFICATION_UPDATED = 'GamificationUpdated';
+
+export interface GamificationUpdatedPayload {
+  [key: string]: string | number;
+  studentId: string;
+  reason: 'LATE_SYNC';
+  weekStart: string;
+  currentStreak: number;
+}

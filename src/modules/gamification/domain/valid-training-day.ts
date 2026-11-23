@@ -1,4 +1,10 @@
-import type { NotCountedReason, SessionEvaluation, SessionFact, TrainingDay } from './model.js';
+import type {
+  LateSync,
+  NotCountedReason,
+  SessionEvaluation,
+  SessionFact,
+  TrainingDay,
+} from './model.js';
 
 /** Limites da RN06, lidos de system_settings. */
 export interface ValidDayRules {
@@ -22,12 +28,18 @@ type EvaluatedFields = Pick<
  * prescritas. Série além do prescrito não compensa outro item, por isso o total é limitado às
  * prescritas. Sessão prescrita sem séries não tem base para o percentual e não conta.
  */
-export function evaluateSession(session: EvaluatedFields, rules: ValidDayRules): SessionEvaluation {
+export function evaluateSession(
+  session: EvaluatedFields,
+  rules: ValidDayRules,
+  lateSync: LateSync = 'ON_TIME',
+): SessionEvaluation {
   const verdict = (reason: NotCountedReason | null): SessionEvaluation => ({
     sessionId: session.sessionId,
     counted: reason === null,
     reason,
+    lateSync,
   });
+  if (lateSync === 'LATE_REJECTED') return verdict('LATE_SYNC_WINDOW_EXPIRED');
   if (session.prescribedSets <= 0) return verdict('NO_PRESCRIBED_SETS');
   const completed = Math.min(session.completedSets, session.prescribedSets);
   // Inteiros dos dois lados: 50% de 7 séries exige 4 (3,5 arredondado para cima), sem erro de vírgula.
@@ -45,6 +57,7 @@ const REASON_ORDER: readonly NotCountedReason[] = [
   'SHORTER_THAN_15_MINUTES',
   'LESS_THAN_50_PERCENT_SETS',
   'NO_PRESCRIBED_SETS',
+  'LATE_SYNC_WINDOW_EXPIRED',
 ];
 
 /**
@@ -55,8 +68,11 @@ export function isValidTrainingDay(
   localDate: TrainingDay['localDate'],
   sessions: readonly EvaluatedFields[],
   rules: ValidDayRules,
+  lateSyncOf: (sessionId: string) => LateSync = () => 'ON_TIME',
 ): TrainingDay {
-  const evaluations = sessions.map((session) => evaluateSession(session, rules));
+  const evaluations = sessions.map((session) =>
+    evaluateSession(session, rules, lateSyncOf(session.sessionId)),
+  );
   const valid = evaluations.some((evaluation) => evaluation.counted);
   const reasons = evaluations.flatMap((evaluation) =>
     evaluation.reason ? [evaluation.reason] : [],
@@ -73,6 +89,7 @@ export function isValidTrainingDay(
 export function trainingDaysOf(
   sessions: readonly SessionFact[],
   rules: ValidDayRules,
+  lateSyncOf?: (sessionId: string) => LateSync,
 ): TrainingDay[] {
   const byDay = new Map<string, SessionFact[]>();
   for (const session of sessions) {
@@ -80,5 +97,7 @@ export function trainingDaysOf(
   }
   return [...byDay.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, daySessions]) => isValidTrainingDay(daySessions[0]!.localDate, daySessions, rules));
+    .map(([, daySessions]) =>
+      isValidTrainingDay(daySessions[0]!.localDate, daySessions, rules, lateSyncOf),
+    );
 }

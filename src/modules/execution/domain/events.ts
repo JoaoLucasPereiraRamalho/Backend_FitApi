@@ -25,3 +25,17 @@ export interface SessionCorrectedPayload {
   localDate: string;
   deleted: boolean;
 }
+
+/**
+ * A finalização chegou ao servidor depois da semana em que a sessão foi feita (no fuso dela). O
+ * fato vai para quem recalcula semanas antigas; se ainda conta, é decisão da gamificação.
+ */
+export const SESSION_LATE_SYNCED = 'SessionLateSynced';
+
+export interface SessionLateSyncedPayload {
+  [key: string]: string;
+  sessionId: string;
+  studentId: string;
+  localDate: string;
+  receivedLocalDate: string;
+}

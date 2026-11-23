@@ -4,6 +4,7 @@ import {
   BADGE_UNLOCKED,
   STREAK_AT_RISK,
   WEEK_CLOSED,
+  recalculateOnLateSync,
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from './modules/gamification/index.js';
@@ -120,6 +121,7 @@ export function streakAtRiskNotice(notifier: Notifier): OutboxHandler {
         newWorkoutNotice(notifier),
         recalculateOnSessionFinished(jobs),
         recalculateOnSessionCorrected(jobs),
+        recalculateOnLateSync(jobs),
         badgeUnlockedNotice(notifier),
         streakBrokenNotice(notifier),
         streakAtRiskNotice(notifier),

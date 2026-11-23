@@ -361,7 +361,7 @@ Identificadores no código em inglês (alinhado à API); textos de mensagens ao 
 | Job | Quando | Idempotência |
 | --- | --- | --- |
 | `weekly-close` | A cada hora; processa alunos cujo fuso acabou de virar segunda-feira 00:05 | Chave (aluno, semana): rodar de novo não muda o resultado |
-| `late-sync-recalc` | Sob demanda, ao receber `SessionLateSynced` | Recalcula a semana a partir dos fatos; janela de 7 dias |
+| `late-sync-recalc` | Sob demanda, ao receber `SessionLateSynced` (finalização recebida depois da semana da sessão) | Um por aluno por vez; recalcula a partir dos fatos (janela de 7 dias pelo instante de recebimento) e publica `GamificationUpdated` |
 | `streak-at-risk` | Diário, às 18:00 no fuso de cada aluno | Máximo uma notificação de gamificação por dia |
 | `workout-reminder` | Horário configurado pelo aluno | Uma por aluno e dia |
 | `session-auto-close` | A cada 15 minutos; encerra sessão sem atividade por 4 horas | Encerrar duas vezes não muda nada |

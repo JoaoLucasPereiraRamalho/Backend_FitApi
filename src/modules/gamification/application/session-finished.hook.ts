@@ -20,6 +20,10 @@ export class GamificationSessionHook implements SessionFinishedHook {
     return {
       countedForGamification: evaluation?.counted ?? null,
       notCountedReason: evaluation?.reason ?? null,
+      lateAccepted:
+        !evaluation || evaluation.lateSync === 'ON_TIME'
+          ? null
+          : evaluation.lateSync === 'LATE_ACCEPTED',
       unlockedBadges: outcome.unlocked.map((badge) => ({
         key: badge.key,
         name: badge.name,

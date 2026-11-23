@@ -7,6 +7,8 @@ export interface FinishedSessionRow {
   localDate: LocalDate;
   timezone: string;
   finishedAt: Date;
+  /** Quando o servidor recebeu a finalização. */
+  receivedAt: Date;
   durationSeconds: number;
   completedSets: number;
   prescribedSets: number;

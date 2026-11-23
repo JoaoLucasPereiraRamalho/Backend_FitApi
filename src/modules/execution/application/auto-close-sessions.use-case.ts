@@ -9,7 +9,7 @@ import {
 } from './ports/executed-session.repository.js';
 import { SESSION_FINISHED_HOOK, type SessionFinishedHook } from './ports/session-finished.hook.js';
 import { sessionEffects } from './session-effects.js';
-import { sessionFinishedEvent } from './session-finished-event.js';
+import { sessionFinishedEvent, sessionLateSyncedEvent } from './session-finished-event.js';
 import { SessionPlans } from './session-plans.js';
 
 const BATCH = 100;
@@ -64,6 +64,8 @@ export class AutoCloseSessionsUseCase {
       if (!resolved || !session.autoClose(now, hours, resolved.plan)) return false;
       await this.sessions.save(tx, session);
       await this.outbox.append(tx, sessionFinishedEvent(session));
+      const late = sessionLateSyncedEvent(session);
+      if (late) await this.outbox.append(tx, late);
       await sessionEffects({ hook: this.finished, sessions: this.sessions }, tx, {
         sessionId: session.id,
         studentId: session.snapshot.studentId,

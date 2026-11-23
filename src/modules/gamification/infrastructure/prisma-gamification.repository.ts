@@ -40,6 +40,7 @@ const NOT_COUNTED: readonly NotCountedReason[] = [
   'NO_PRESCRIBED_SETS',
   'LESS_THAN_50_PERCENT_SETS',
   'SHORTER_THAN_15_MINUTES',
+  'LATE_SYNC_WINDOW_EXPIRED',
 ];
 const toReason = (value: string | null): NotCountedReason | null =>
   NOT_COUNTED.find((reason) => reason === value) ?? null;

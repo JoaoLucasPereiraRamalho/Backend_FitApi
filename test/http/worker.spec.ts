@@ -33,6 +33,7 @@ describe('processo worker', () => {
     const queues = moduleRef.get<QueueDefinition[]>(QUEUE_DEFINITIONS);
     expect(queues.map((queue) => queue.name)).toEqual([
       'gamification-recalculate',
+      'late-sync-recalc',
       'gamification-backfill',
     ]);
     expect(queues[0]).toBeInstanceOf(GamificationRecalculateJob);

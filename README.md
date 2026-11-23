@@ -78,6 +78,7 @@ Filas sob demanda (chegam por evento ou comando, não pelo cron). Por chave, no 
 | Fila                       | Quem pede                                                            | O que faz                                                         |
 | -------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `gamification-recalculate` | Eventos `SessionFinished` e `SessionCorrected` (chave: o aluno)      | Recalcula dias, semanas, sequência e badges do aluno              |
+| `late-sync-recalc`         | Evento `SessionLateSynced` (chave: o aluno)                          | Recalcula as semanas antigas e publica `GamificationUpdated`      |
 | `gamification-backfill`    | `pnpm gamification:backfill [<alunoId>...]` (depois do `pnpm build`) | Recalcula do histórico todos os alunos (ou os ids), sem notificar |
 
 Use o backfill no lançamento da gamificação e depois de mudar uma regra ou um parâmetro dela (`system_settings`). O comando só enfileira: o worker precisa estar no ar, e o andamento aparece no log dele.

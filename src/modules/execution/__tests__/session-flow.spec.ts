@@ -209,6 +209,31 @@ describe('fluxo da sessão: iniciar → registrar → finalizar', () => {
     });
   });
 
+  it('finalização recebida depois da semana da sessão grava SessionLateSynced', async () => {
+    const { push, events, clock } = pushWorld();
+    const id = newSessionId();
+    // Treino de sexta 20/11 (São Paulo) que só sincronizou na segunda 23/11.
+    clock.set(new Date('2026-11-23T15:00:00Z'));
+    await push.execute(
+      STUDENT,
+      batch(m.start(id, '2026-11-20T20:00:00Z'), m.finish(id, 8, '2026-11-20T20:50:00Z')),
+    );
+    const onTime = newSessionId();
+    await push.execute(
+      STUDENT,
+      batch(m.start(onTime, '2026-11-23T14:00:00Z'), m.finish(onTime, 8, '2026-11-23T14:50:00Z')),
+    );
+
+    expect(events.filter((e) => e.type === 'SessionLateSynced').map((e) => e.payload)).toEqual([
+      {
+        sessionId: id,
+        studentId: STUDENT,
+        localDate: '2026-11-20',
+        receivedLocalDate: '2026-11-23',
+      },
+    ]);
+  });
+
   it('finalizar grava o evento SessionFinished com ids e fatos, uma vez só', async () => {
     const { push, events } = pushWorld();
     const id = newSessionId();

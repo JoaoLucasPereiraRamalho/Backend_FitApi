@@ -32,6 +32,12 @@ const FIRST_DAY = '2026-08-03' as LocalDate;
 const CATALOG: BadgeDefinition[] = BADGES.map((badge, index) => ({ ...badge, sortOrder: index }));
 const LIFTS = ['BENCH_PRESS', 'SQUAT', 'DEADLIFT', 'OVERHEAD_PRESS'];
 
+const LAST_DAY = '2026-11-22' as LocalDate;
+const received = (localDate: LocalDate, daysLater: number) => {
+  const day = addDays(localDate, daysLater);
+  return day > LAST_DAY ? LAST_DAY : day;
+};
+
 /** Histórico de 16 semanas: dias com 0, 1 ou 2 sessões, curtas, incompletas ou válidas. */
 function history(rng: ReturnType<typeof random>): SessionFact[] {
   const sessions: SessionFact[] = [];
@@ -47,6 +53,8 @@ function history(rng: ReturnType<typeof random>): SessionFact[] {
         finishedAt: new Date(
           `${localDate}T${String(hour).padStart(2, '0')}:${String(rng.int(0, 59)).padStart(2, '0')}:00Z`,
         ),
+        // A maioria chega no mesmo dia; algumas chegam dias depois (dentro ou fora da janela).
+        receivedLocalDate: received(localDate, rng.next() < 0.8 ? 0 : rng.int(1, 12)),
         durationSeconds: rng.int(5, 70) * 60,
         completedSets: rng.int(0, 20),
         prescribedSets: rng.next() < 0.03 ? 0 : 20,

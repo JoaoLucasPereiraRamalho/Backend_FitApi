@@ -512,6 +512,9 @@ model ExecutedSession {
   startedAt              DateTime              @map("started_at") @db.Timestamptz
   lastActivityAt         DateTime              @map("last_activity_at") @db.Timestamptz
   finishedAt             DateTime?             @map("finished_at") @db.Timestamptz
+  // Quando o servidor recebeu a finalização (ou fechou a sessão sozinho). É o fato que decide a
+  // sincronização tardia: o aparelho informa finishedAt, mas pode ter ficado dias offline.
+  finishReceivedAt       DateTime?             @map("finish_received_at") @db.Timestamptz
   closedBy               SessionClosedBy?      @map("closed_by")
   timezone               String
   localDate              DateTime              @map("local_date") @db.Date

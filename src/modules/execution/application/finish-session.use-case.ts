@@ -9,7 +9,7 @@ import {
 import { SESSION_FINISHED_HOOK, type SessionFinishedHook } from './ports/session-finished.hook.js';
 import { SessionAccess } from './session-access.js';
 import { sessionEffects } from './session-effects.js';
-import { sessionFinishedEvent } from './session-finished-event.js';
+import { sessionFinishedEvent, sessionLateSyncedEvent } from './session-finished-event.js';
 
 const payload = z.object({ sessionId: z.uuid(), rpe: z.number() });
 
@@ -34,6 +34,8 @@ export class FinishSessionUseCase implements MutationHandler<typeof payload> {
     const totals = session.finish({ at: ctx.occurredAt, rpe: input.rpe, plan, now: ctx.now });
     await this.sessions.save(ctx.tx, session);
     await this.outbox.append(ctx.tx, sessionFinishedEvent(session));
+    const late = sessionLateSyncedEvent(session);
+    if (late) await this.outbox.append(ctx.tx, late);
     const effects = await sessionEffects({ hook: this.finished, sessions: this.sessions }, ctx.tx, {
       sessionId: session.id,
       studentId: session.snapshot.studentId,

@@ -5,16 +5,21 @@ export { GAMIFICATION_BACKFILL, GamificationBackfillJob } from './gamification-b
 export { GamificationRecalculateJob } from './gamification-recalculate.job.js';
 export {
   GAMIFICATION_RECALCULATE,
+  LATE_SYNC_RECALC,
+  recalculateOnLateSync,
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from './infrastructure/recalculation-requests.js';
 export {
   BADGE_UNLOCKED,
+  GAMIFICATION_UPDATED,
   STREAK_AT_RISK,
   WEEK_CLOSED,
   type BadgeUnlockedPayload,
+  type GamificationUpdatedPayload,
   type StreakAtRiskPayload,
   type WeekClosedPayload,
 } from './domain/events.js';
 export { StreakAtRiskJob } from './streak-at-risk.job.js';
+export { LateSyncRecalcJob } from './late-sync-recalc.job.js';
 export { WeeklyCloseJob } from './weekly-close.job.js';

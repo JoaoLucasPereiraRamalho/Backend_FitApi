@@ -85,6 +85,7 @@ export class RecalculateStudentGamificationUseCase {
       sessions,
       today,
       rules: validDayRulesOf(settings),
+      lateSyncWindowDays: settings.lateSyncWindowDays,
       goalOf: (weekStart) => goals.get(weekStart) ?? settings.weeklyGoalDays,
     });
 

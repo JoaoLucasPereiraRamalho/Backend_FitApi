@@ -147,6 +147,7 @@ describe('gancho da sessão finalizada', () => {
     expect(effects).toEqual({
       countedForGamification: false,
       notCountedReason: 'SHORTER_THAN_15_MINUTES',
+      lateAccepted: null,
       unlockedBadges: [],
       pendingConfirmations: [],
     });

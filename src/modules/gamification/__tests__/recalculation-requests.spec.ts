@@ -1,6 +1,7 @@
 import type { StoredEvent } from '../../../platform/outbox/index.js';
 import type { JobSender } from '../../../platform/queue/index.js';
 import {
+  recalculateOnLateSync,
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from '../infrastructure/recalculation-requests.js';
@@ -41,6 +42,18 @@ describe('SessionFinished → recálculo da gamificação', () => {
       { studentId: STUDENT },
       { singletonKey: STUDENT },
     );
+  });
+
+  it('SessionLateSynced pede o late-sync-recalc do aluno', async () => {
+    const sender: JobSender = { send: vi.fn().mockResolvedValue('job') };
+    const payload = { sessionId: STUDENT, studentId: STUDENT, localDate: '2026-11-20' };
+    await recalculateOnLateSync(sender).handle({
+      ...sessionFinished(payload),
+      type: 'SessionLateSynced',
+    });
+    expect(sender.send).toHaveBeenCalledWith('late-sync-recalc', payload, {
+      singletonKey: STUDENT,
+    });
   });
 
   it('falha ao enfileirar sobe para o outbox tentar de novo', async () => {

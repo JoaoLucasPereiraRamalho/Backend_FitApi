@@ -9,6 +9,11 @@ export interface SessionFact {
   /** Dia local em que a sessão começou, no fuso do aluno naquele momento (ERS 5.5). */
   localDate: LocalDate;
   finishedAt: Date;
+  /**
+   * Dia local (no fuso da sessão) em que o servidor recebeu a finalização. Com o dia da sessão,
+   * decide a sincronização tardia; é um fato, então a ordem de chegada não muda o resultado.
+   */
+  receivedLocalDate: LocalDate;
   durationSeconds: number;
   completedSets: number;
   prescribedSets: number;
@@ -27,12 +32,19 @@ export interface StrengthSet {
 
 /** Por que uma sessão não conta para a gamificação. */
 export type NotCountedReason =
-  'NO_PRESCRIBED_SETS' | 'LESS_THAN_50_PERCENT_SETS' | 'SHORTER_THAN_15_MINUTES';
+  | 'NO_PRESCRIBED_SETS'
+  | 'LESS_THAN_50_PERCENT_SETS'
+  | 'SHORTER_THAN_15_MINUTES'
+  | 'LATE_SYNC_WINDOW_EXPIRED';
+
+/** Chegada da sessão: na própria semana, depois dela dentro da janela, ou depois da janela. */
+export type LateSync = 'ON_TIME' | 'LATE_ACCEPTED' | 'LATE_REJECTED';
 
 export interface SessionEvaluation {
   sessionId: string;
   counted: boolean;
   reason: NotCountedReason | null;
+  lateSync: LateSync;
 }
 
 /** Dia local com sessão finalizada; vale se ao menos uma sessão do dia conta (RN06). */

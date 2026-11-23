@@ -45,6 +45,8 @@ export interface ExecutedSessionProps {
   startedAt: Date;
   lastActivityAt: Date;
   finishedAt: Date | null;
+  /** Quando o servidor recebeu a finalização (sincronização tardia decide por este instante). */
+  finishReceivedAt: Date | null;
   closedBy: SessionClosedBy | null;
   /** Fuso do aluno no início; localDate é o dia em que começou (ERS 5.5). */
   timezone: string;
@@ -96,6 +98,7 @@ export class ExecutedSession {
       startedAt: input.startedAt,
       lastActivityAt: input.startedAt,
       finishedAt: null,
+      finishReceivedAt: null,
       closedBy: null,
       timezone: input.timezone,
       localDate: input.localDate,
@@ -279,6 +282,7 @@ export class ExecutedSession {
   ): SessionTotals {
     this.props.status = 'FINISHED';
     this.props.finishedAt = at;
+    this.props.finishReceivedAt = now;
     this.props.closedBy = by;
     this.props.rpe = rpe;
     this.props.totals = this.computeTotals(plan);

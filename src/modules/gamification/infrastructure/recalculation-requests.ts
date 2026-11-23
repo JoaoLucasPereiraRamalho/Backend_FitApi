@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import type { OutboxHandler } from '../../../platform/outbox/index.js';
 import type { JobSender } from '../../../platform/queue/index.js';
-import { SESSION_CORRECTED, SESSION_FINISHED } from '../../execution/index.js';
+import { SESSION_CORRECTED, SESSION_FINISHED, SESSION_LATE_SYNCED } from '../../execution/index.js';
 
 export const GAMIFICATION_RECALCULATE = 'gamification-recalculate';
+export const LATE_SYNC_RECALC = 'late-sync-recalc';
 
 const studentEvent = z.object({ studentId: z.uuid() });
 
@@ -31,3 +32,16 @@ export const recalculateOnSessionFinished = (sender: JobSender) =>
 /** Série corrigida ou sessão excluída na janela de edição muda os fatos: recalcula. */
 export const recalculateOnSessionCorrected = (sender: JobSender) =>
   recalculateOn(SESSION_CORRECTED, sender);
+
+const lateSynced = z.object({ studentId: z.uuid(), sessionId: z.uuid(), localDate: z.iso.date() });
+
+/** SessionLateSynced → recálculo das semanas antigas no worker, um por aluno por vez. */
+export function recalculateOnLateSync(sender: JobSender): OutboxHandler {
+  return {
+    eventType: SESSION_LATE_SYNCED,
+    async handle(event) {
+      const payload = lateSynced.parse(event.payload);
+      await sender.send(LATE_SYNC_RECALC, payload, { singletonKey: payload.studentId });
+    },
+  };
+}

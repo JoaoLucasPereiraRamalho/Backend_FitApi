@@ -19,9 +19,10 @@ export interface SessionSummary {
   completedSets: number;
   prescribedSets: number;
   personalRecords: { exerciseId: string; type: 'LOAD'; valueKg: number }[];
-  /** null enquanto a gamificação não avalia a sessão (Sprint 7). */
+  /** null quando a gamificação não avaliou a sessão (falhou e o worker recalcula). */
   countedForGamification: boolean | null;
   notCountedReason: string | null;
+  lateAccepted: boolean | null;
   unlockedBadges: { key: string; name: string; icon: string; unlockedAt: string }[];
   pendingConfirmations: unknown[];
 }

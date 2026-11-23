@@ -14,6 +14,7 @@ const session = (overrides: Partial<SessionFact> = {}): SessionFact => ({
   sessionId: `s-${String(++n).padStart(3, '0')}`,
   localDate: '2026-11-16' as LocalDate,
   finishedAt: new Date('2026-11-16T21:00:00Z'),
+  receivedLocalDate: '2026-11-16' as LocalDate,
   durationSeconds: 45 * 60,
   completedSets: 20,
   prescribedSets: 20,
@@ -89,6 +90,17 @@ describe('RN06: sessão conta para o dia de treino', () => {
     expect(
       evaluateSession(session({ completedSets: 16, durationSeconds: 29 * 60 }), strict),
     ).toMatchObject({ counted: false, reason: 'SHORTER_THAN_15_MINUTES' });
+  });
+});
+
+describe('sincronização tardia na avaliação', () => {
+  it('sessão recebida depois da janela não conta, seja qual for a duração', () => {
+    expect(evaluateSession(session(), RULES, 'LATE_REJECTED')).toEqual(
+      expect.objectContaining({ counted: false, reason: 'LATE_SYNC_WINDOW_EXPIRED' }),
+    );
+    expect(evaluateSession(session(), RULES, 'LATE_ACCEPTED')).toEqual(
+      expect.objectContaining({ counted: true, reason: null, lateSync: 'LATE_ACCEPTED' }),
+    );
   });
 });
 
