@@ -26,13 +26,15 @@ export class NotificationPreferencesRepository {
     tx: TransactionContext,
     after: string | null,
     limit: number,
-  ): Promise<NotificationPreference[]> {
+  ): Promise<(NotificationPreference & { user: { timezone: string } })[]> {
     return tx.notificationPreference.findMany({
       where: {
         workoutReminder: true,
         reminderTime: { not: null },
+        user: { role: 'STUDENT', deletedAt: null },
         ...(after && { userId: { gt: after } }),
       },
+      include: { user: { select: { timezone: true } } },
       orderBy: { userId: 'asc' },
       take: limit,
     });

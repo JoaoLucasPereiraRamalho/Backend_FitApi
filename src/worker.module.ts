@@ -19,6 +19,7 @@ import {
   WeeklyCloseJob,
 } from './modules/gamification/index.js';
 import { EventHandlersModule } from './event-handlers.module.js';
+import { NotificationsModule, WorkoutReminderJob } from './modules/notifications/index.js';
 import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
 
 /**
@@ -39,13 +40,20 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
     // As portas entre módulos (ex.: SessionFinishedHook) valem também para os jobs.
     AppPortsModule,
     QueueModule.forWorker({
-      imports: [FilesModule, EventHandlersModule, ExecutionModule, GamificationModule],
+      imports: [
+        FilesModule,
+        EventHandlersModule,
+        ExecutionModule,
+        GamificationModule,
+        NotificationsModule,
+      ],
       jobs: [
         FilesCleanupJob,
         OutboxDispatchJob,
         SessionAutoCloseJob,
         WeeklyCloseJob,
         StreakAtRiskJob,
+        WorkoutReminderJob,
       ],
       queues: [GamificationRecalculateJob, LateSyncRecalcJob, GamificationBackfillJob],
     }),

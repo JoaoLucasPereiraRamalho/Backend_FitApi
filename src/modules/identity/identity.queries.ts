@@ -10,6 +10,7 @@ import { UsersRepository, type StudentCard, type TrainerCard } from './users.rep
 import { DevicesRepository } from './devices.repository.js';
 import type { NotificationPreferences } from './notification-preferences.js';
 import { PreferencesService } from './preferences.service.js';
+import { NotificationPreferencesRepository } from './notification-preferences.repository.js';
 
 export type { StudentCard, TrainerCard } from './users.repository.js';
 
@@ -92,6 +93,7 @@ export class IdentityQueries {
     private readonly settings: SystemSettingsRepository,
     private readonly devices: DevicesRepository,
     private readonly preferences: PreferencesService,
+    private readonly reminders: NotificationPreferencesRepository,
   ) {}
 
   /** Para quem e como mandar push: fuso, preferências e tokens dos aparelhos do usuário. */
@@ -109,6 +111,33 @@ export class IdentityQueries {
       preferences: preferences.get(userId)!,
       tokens: devices.map((device) => device.pushToken),
     };
+  }
+
+  /** Alunos com lembrete de treino ligado, em ordem de id (job workout-reminder). */
+  async reminderCandidates(
+    after: string | null,
+    limit: number,
+  ): Promise<{ userId: string; timezone: string; time: string; weekdays: string[] }[]> {
+    const rows = await this.uow.run((tx) => this.reminders.withReminder(tx, after, limit));
+    return rows.flatMap((row) =>
+      row.reminderTime
+        ? [
+            {
+              userId: row.userId,
+              timezone: row.user.timezone,
+              time: row.reminderTime,
+              weekdays: row.reminderWeekdays,
+            },
+          ]
+        : [],
+    );
+  }
+
+  /** Marca o lembrete do dia local; false se já tinha saído hoje (no máximo um por dia). */
+  markReminderSent(userId: string, localDate: string): Promise<boolean> {
+    return this.uow.run((tx) =>
+      this.reminders.markReminderSent(tx, userId, new Date(`${localDate}T00:00:00Z`)),
+    );
   }
 
   /** Tokens que o provedor de push recusou: o aparelho para de receber até registrar de novo. */

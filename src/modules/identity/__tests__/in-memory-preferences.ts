@@ -3,6 +3,7 @@ import type { NotificationPreferencesRepository } from '../notification-preferen
 
 export class InMemoryPreferences {
   rows = new Map<string, NotificationPreference>();
+  timezones = new Map<string, string>();
 
   readonly repository = {
     find: (_tx: unknown, userId: string) => Promise.resolve(this.copy(this.rows.get(userId))),
@@ -22,7 +23,10 @@ export class InMemoryPreferences {
           )
           .sort((a, b) => a.userId.localeCompare(b.userId))
           .slice(0, limit)
-          .map((row) => structuredClone(row)),
+          .map((row) => ({
+            ...structuredClone(row),
+            user: { timezone: this.timezones.get(row.userId) ?? 'America/Sao_Paulo' },
+          })),
       ),
     markReminderSent: (_tx: unknown, userId: string, localDate: Date) => {
       const row = this.rows.get(userId);
