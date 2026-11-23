@@ -31,6 +31,14 @@ export class InMemoryLinks {
             row.trainerId === trainerId && row.studentId === studentId && row.status === 'ACTIVE',
         ) ?? null,
       ),
+    listByParticipant: (_tx: TransactionContext, userId: string): Promise<Link[]> =>
+      Promise.resolve(
+        this.rows
+          .filter((row) => row.trainerId === userId || row.studentId === userId)
+          .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime() || (a.id < b.id ? 1 : -1)),
+      ),
+    findById: (_tx: TransactionContext, id: string): Promise<Link | null> =>
+      Promise.resolve(this.rows.find((row) => row.id === id) ?? null),
     listActiveByTrainer: (_tx: TransactionContext, trainerId: string): Promise<Link[]> =>
       Promise.resolve(
         this.rows.filter((row) => row.trainerId === trainerId && row.status === 'ACTIVE'),

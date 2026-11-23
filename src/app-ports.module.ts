@@ -12,6 +12,7 @@ import {
   type TrainerRoster,
 } from './modules/gamification/index.js';
 import { NotificationsModule, Notifier } from './modules/notifications/index.js';
+import { PARTICIPANT_DIRECTORY, type ParticipantDirectory } from './modules/messaging/index.js';
 import { IdentityModule, IdentityQueries } from './modules/identity/index.js';
 import { LinkingModule, LinkingQueries } from './modules/linking/index.js';
 import {
@@ -91,6 +92,19 @@ import {
       }),
     },
     {
+      // Nome e papel de quem conversa, sem messaging importar identity.
+      provide: PARTICIPANT_DIRECTORY,
+      inject: [IdentityQueries],
+      useFactory: (identity: IdentityQueries): ParticipantDirectory => ({
+        summariesOf: async (ids) => {
+          const people = await identity.getUserSummaries(ids);
+          return new Map(
+            [...people].map(([id, person]) => [id, { id, name: person.name, role: person.role }]),
+          );
+        },
+      }),
+    },
+    {
       // A gamificação lê a carteira e confere a posse sem importar linking (matriz da ESTRUTURA).
       provide: TRAINER_ROSTER,
       inject: [LinkingQueries, IdentityQueries],
@@ -115,6 +129,7 @@ import {
     SESSION_FINISHED_HOOK,
     PULL_SOURCES,
     TRAINER_ROSTER,
+    PARTICIPANT_DIRECTORY,
   ],
 })
 export class AppPortsModule {}

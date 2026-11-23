@@ -54,4 +54,16 @@ export class LinksRepository {
       orderBy: { endedAt: 'desc' },
     });
   }
+
+  /** Vínculos em que o usuário é treinador ou aluno, ativos ou encerrados, mais recentes antes. */
+  listByParticipant(tx: TransactionContext, userId: string): Promise<Link[]> {
+    return tx.link.findMany({
+      where: { OR: [{ trainerId: userId }, { studentId: userId }] },
+      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  findById(tx: TransactionContext, id: string): Promise<Link | null> {
+    return tx.link.findUnique({ where: { id } });
+  }
 }

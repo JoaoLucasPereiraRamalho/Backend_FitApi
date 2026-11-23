@@ -3,6 +3,29 @@ import { UnitOfWork } from '../../platform/database/index.js';
 import { NotFoundError } from '../../shared-kernel/errors/index.js';
 import { LinksRepository } from './links.repository.js';
 
+/** Vínculo visto de fora do módulo (ex.: a conversa do chat é uma por vínculo). */
+export interface LinkSummary {
+  linkId: string;
+  trainerId: string;
+  studentId: string;
+  active: boolean;
+  startedAt: Date;
+}
+
+const toSummary = (link: {
+  id: string;
+  trainerId: string;
+  studentId: string;
+  status: string;
+  startedAt: Date;
+}): LinkSummary => ({
+  linkId: link.id,
+  trainerId: link.trainerId,
+  studentId: link.studentId,
+  active: link.status === 'ACTIVE',
+  startedAt: link.startedAt,
+});
+
 /** Consultas de vínculo para outros módulos (API pública, via index.ts). */
 @Injectable()
 export class LinkingQueries {
@@ -60,5 +83,15 @@ export class LinkingQueries {
    */
   async assertTrainerOwnsStudent(trainerId: string, studentId: string): Promise<void> {
     if (!(await this.isTrainerOf(trainerId, studentId))) throw new NotFoundError();
+  }
+
+  /** Vínculos do usuário (como treinador ou aluno), ativos e encerrados, mais recentes antes. */
+  async linksOf(userId: string): Promise<LinkSummary[]> {
+    return (await this.uow.run((tx) => this.links.listByParticipant(tx, userId))).map(toSummary);
+  }
+
+  async linkById(linkId: string): Promise<LinkSummary | null> {
+    const link = await this.uow.run((tx) => this.links.findById(tx, linkId));
+    return link ? toSummary(link) : null;
   }
 }

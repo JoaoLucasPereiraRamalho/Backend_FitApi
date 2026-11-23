@@ -23,6 +23,7 @@ import { ExecutionModule } from './modules/execution/index.js';
 import { GamificationModule } from './modules/gamification/index.js';
 import { ProgressModule } from './modules/progress/index.js';
 import { NotificationsModule } from './modules/notifications/index.js';
+import { MessagingModule } from './modules/messaging/index.js';
 import { AppPortsModule } from './app-ports.module.js';
 
 /**
@@ -52,6 +53,7 @@ import { AppPortsModule } from './app-ports.module.js';
     GamificationModule,
     ProgressModule,
     NotificationsModule,
+    MessagingModule,
     AppPortsModule,
   ],
   controllers: [HealthController],

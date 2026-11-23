@@ -48,6 +48,8 @@ import { RefreshTokensRepository } from '../../src/modules/identity/refresh-toke
 import { SystemSettingsRepository } from '../../src/modules/identity/system-settings.repository.js';
 import { DevicesRepository } from '../../src/modules/identity/devices.repository.js';
 import { InMemoryDevices } from '../../src/modules/identity/__tests__/in-memory-devices.js';
+import { InMemoryMessages } from '../../src/modules/messaging/__tests__/in-memory-messages.js';
+import { MessagesRepository } from '../../src/modules/messaging/messages.repository.js';
 import { InMemoryPreferences } from '../../src/modules/identity/__tests__/in-memory-preferences.js';
 import { NotificationPreferencesRepository } from '../../src/modules/identity/notification-preferences.repository.js';
 import { TrainerProfilesRepository } from '../../src/modules/identity/trainer-profiles.repository.js';
@@ -98,6 +100,7 @@ export async function startIdentityApi(
   const gamification = new InMemoryGamification();
   const devices = new InMemoryDevices();
   const preferences = new InMemoryPreferences();
+  const messages = new InMemoryMessages();
   gamification.catalog = BADGES.map((badge, index) => ({ ...badge, sortOrder: index }));
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
@@ -119,6 +122,8 @@ export async function startIdentityApi(
     .useValue(devices.repository)
     .overrideProvider(NotificationPreferencesRepository)
     .useValue(preferences.repository)
+    .overrideProvider(MessagesRepository)
+    .useValue(messages.repository)
     .overrideProvider(UserTokensRepository)
     .useValue(db.userTokensRepository)
     .overrideProvider(LoginSessionsRepository)
@@ -213,6 +218,7 @@ export async function startIdentityApi(
     gamification,
     devices,
     preferences,
+    messages,
   };
 }
 
