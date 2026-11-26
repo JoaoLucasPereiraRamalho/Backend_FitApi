@@ -72,7 +72,7 @@ jobs:
         run: |
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=fittrack -e MINIO_ROOT_PASSWORD=fittrack-secret \
-            minio/minio:latest server /data
+            cgr.dev/chainguard/minio:latest server /data
           for i in $(seq 1 30); do
             curl -fs http://localhost:9000/minio/health/live && exit 0
             sleep 1
