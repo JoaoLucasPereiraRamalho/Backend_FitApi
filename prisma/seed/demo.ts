@@ -1,9 +1,6 @@
 import 'dotenv/config';
-import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from '../../src/app.module.js';
 import type { Prisma } from '../../src/generated/prisma/client.js';
-import { BackfillGamificationUseCase } from '../../src/modules/gamification/application/backfill-gamification.use-case.js';
+import { GAMIFICATION_BACKFILL } from '../../src/modules/gamification/gamification-backfill.job.js';
 import { PasswordHasher } from '../../src/modules/identity/password-hasher.js';
 import { Mesocycle } from '../../src/modules/prescription/domain/mesocycle.js';
 import type { PrescribedSession } from '../../src/modules/prescription/domain/prescribed-session.js';
@@ -15,16 +12,18 @@ import {
 } from '../../src/platform/clock-and-ids/index.js';
 import { loadConfig } from '../../src/platform/config/index.js';
 import { PrismaService } from '../../src/platform/database/index.js';
+import { createJobQueue } from '../../src/platform/queue/index.js';
 import { addDays, localDateOf, weekStartOf } from '../../src/shared-kernel/time/index.js';
 import { SYSTEM_SETTINGS_SEED } from './system-settings.js';
 
 /**
  * Dados de demonstração (FT-59): uma treinadora com cinco alunos fictícios, dez semanas de
  * treinos com carga progressiva, medidas, mensagens e um convite pendente. A gamificação sai do
- * recálculo de verdade (backfill, sem avisar ninguém). Nunca em produção: recusa NODE_ENV
- * production e recusa rodar de novo sobre a demonstração existente.
+ * recálculo de verdade: o seed enfileira o backfill (sem avisar ninguém) e o worker calcula. Nunca
+ * em produção: recusa NODE_ENV production e recusa rodar de novo sobre a demonstração existente.
  *
  *   pnpm db:seed            # antes: catálogos, exercícios base e parâmetros
+ *   pnpm dev:worker         # o worker cria as filas ao subir; sem ele o backfill não é enfileirado
  *   pnpm db:seed:demo
  *
  * Entrar como demo-treinadora@fittrack.demo (painel) ou demo-lucas@fittrack.demo (app), com a
@@ -130,7 +129,8 @@ async function main(): Promise<void> {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('db:seed:demo não roda com NODE_ENV=production.');
   }
-  const prisma = new PrismaService(loadConfig(process.env));
+  const config = loadConfig(process.env);
+  const prisma = new PrismaService(config);
   await prisma.onModuleInit();
   try {
     if (await prisma.user.findUnique({ where: { email: email('treinadora') } })) {
@@ -239,8 +239,12 @@ async function main(): Promise<void> {
         },
         now: NOW,
       });
-      mesocycle.activate(NOW, today);
-      await prisma.$transaction((tx) => repository.save(tx, mesocycle));
+      // Como no painel: o repositório só grava sessões e itens do rascunho, depois ativa.
+      await prisma.$transaction(async (tx) => {
+        await repository.save(tx, mesocycle);
+        mesocycle.activate(NOW, today);
+        await repository.save(tx, mesocycle);
+      });
       const prescribed = mesocycle.snapshot.sessions;
 
       const executed: Prisma.ExecutedSessionCreateManyInput[] = [];
@@ -360,12 +364,22 @@ async function main(): Promise<void> {
       process.stdout.write(`${profile.name}: ${executed.length} treinos\n`);
     }
 
-    // Gamificação pelo recálculo de verdade, sem notificar (é histórico).
-    const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] });
+    // Gamificação pelo recálculo de verdade, sem notificar (é histórico). Pela fila, como o
+    // pnpm gamification:backfill: subir o AppModule aqui exigiria os metadados de decorators, que
+    // o tsx não gera.
+    const queue = createJobQueue(config.databaseUrl);
+    await queue.start();
     try {
-      await app.get(BackfillGamificationUseCase, { strict: false }).execute(studentIds);
+      if (await queue.getQueue(GAMIFICATION_BACKFILL)) {
+        await queue.send(GAMIFICATION_BACKFILL, { studentIds });
+        process.stdout.write('Gamificação enfileirada: o worker calcula em alguns segundos.\n');
+      } else {
+        process.stdout.write(
+          `Fila ${GAMIFICATION_BACKFILL} ainda não existe: suba o worker (pnpm dev:worker) e rode pnpm build && pnpm gamification:backfill ${studentIds.join(' ')}\n`,
+        );
+      }
     } finally {
-      await app.close();
+      await queue.stop({ graceful: true });
     }
     process.stdout.write(
       `Demonstração pronta. Painel: ${email('treinadora')}; app: ${email('lucas')}; senha: ${PASSWORD}\n`,
