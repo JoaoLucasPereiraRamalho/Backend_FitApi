@@ -1,3 +1,4 @@
+import { WsAdapter } from '@nestjs/platform-ws';
 import 'dotenv/config';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
@@ -54,6 +55,7 @@ describe('links de verificação e redefinição (PostgreSQL)', () => {
       createFastifyAdapter(new UuidV7Generator(new SystemClock())),
     );
     app.setGlobalPrefix('v1');
+    app.useWebSocketAdapter(new WsAdapter(app));
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     prisma = app.get(PrismaService);
