@@ -169,14 +169,16 @@ export function newMessageNotice(notifier: Notifier, messaging: MessagingService
   providers: [
     {
       provide: OUTBOX_HANDLERS,
-      inject: [Notifier, JOB_SENDER, PushDelivery],
+      inject: [Notifier, JOB_SENDER, PushDelivery, MessagingService],
       useFactory: (
         notifier: Notifier,
         jobs: JobSender,
         delivery: PushDelivery,
+        messaging: MessagingService,
       ): OutboxHandler[] => [
         pushOnNotificationCreated(delivery),
         newWorkoutNotice(notifier),
+        newMessageNotice(notifier, messaging),
         recalculateOnSessionFinished(jobs),
         recalculateOnSessionCorrected(jobs),
         recalculateOnLateSync(jobs),

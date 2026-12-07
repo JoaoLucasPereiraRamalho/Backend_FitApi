@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { FilesCleanupJob } from '../../src/modules/files/index.js';
 import { GamificationRecalculateJob } from '../../src/modules/gamification/index.js';
 import { PrismaService } from '../../src/platform/database/index.js';
+import { OUTBOX_HANDLERS, type OutboxHandler } from '../../src/platform/outbox/index.js';
 import {
   JOB_QUEUE,
   QUEUE_DEFINITIONS,
@@ -42,5 +43,11 @@ describe('processo worker', () => {
       'data-export',
     ]);
     expect(queues[0]).toBeInstanceOf(GamificationRecalculateJob);
+
+    // Todo evento que os módulos publicam e que deve virar aviso ou job tem quem o consuma.
+    const handled = moduleRef.get<OutboxHandler[]>(OUTBOX_HANDLERS).map((h) => h.eventType);
+    expect(handled).toEqual(
+      expect.arrayContaining(['NotificationCreated', 'MesocycleActivated', 'MessageCreated']),
+    );
   });
 });
