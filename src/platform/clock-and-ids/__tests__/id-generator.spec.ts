@@ -31,6 +31,21 @@ describe('UuidV7Generator', () => {
     expect(first < second).toBe(true);
   });
 
+  it('no mesmo milissegundo os ids saem em ordem crescente, mesmo além de 4096', () => {
+    const generator = new UuidV7Generator(new FixedClock('2026-11-12T14:00:00Z'));
+    const ids = Array.from({ length: 5000 }, () => generator.next());
+    expect(ids.every((id, i) => i === 0 || ids[i - 1]! < id)).toBe(true);
+  });
+
+  it('relógio que volta no tempo gera id com o instante dele', () => {
+    const clock = new FixedClock('2026-12-06T12:00:00Z');
+    const generator = new UuidV7Generator(clock);
+    generator.next();
+    clock.set(new Date('2026-10-15T10:00:00Z'));
+    const ms = parseInt(generator.next().replace(/-/g, '').slice(0, 12), 16);
+    expect(ms).toBe(Date.parse('2026-10-15T10:00:00Z'));
+  });
+
   it('não repete ids no mesmo milissegundo', () => {
     const generator = new UuidV7Generator(new FixedClock('2026-11-12T14:00:00Z'));
     const ids = new Set(Array.from({ length: 1000 }, () => generator.next()));
