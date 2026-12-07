@@ -82,8 +82,12 @@ describe('versões e sessões executadas (PostgreSQL)', () => {
 
   it('a sessão executada na v1 continua apontando para a sessão prescrita da v1', async () => {
     const v1 = draft(null);
-    v1.activate(NOW, day('2026-11-22'));
-    await run((tx) => repository.save(tx, v1));
+    // Como no painel: o repositório só grava sessões e itens do rascunho, depois ativa.
+    await run(async (tx) => {
+      await repository.save(tx, v1);
+      v1.activate(NOW, day('2026-11-22'));
+      await repository.save(tx, v1);
+    });
     const prescribedSessionId = v1.snapshot.sessions[0]!.id;
     const executedId = ids.next();
     await prisma.executedSession.create({
@@ -98,6 +102,11 @@ describe('versões e sessões executadas (PostgreSQL)', () => {
         closedBy: 'STUDENT',
         timezone: 'America/Sao_Paulo',
         localDate: new Date('2026-11-22'),
+        durationSeconds: 3600,
+        volumeKg: 1800,
+        completedSets: 3,
+        prescribedSets: 3,
+        countedForGamification: true,
         createdAt: NOW,
         updatedAt: NOW,
       },

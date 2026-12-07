@@ -62,8 +62,13 @@ describe('timeline (PostgreSQL)', () => {
       ),
       now: NOW,
     });
-    mesocycle.activate(NOW, day('2026-11-22'));
-    await prisma.$transaction((tx) => new PrismaMesocycleRepository().save(tx, mesocycle));
+    // Como no painel: o repositório só grava sessões e itens do rascunho, depois ativa.
+    await prisma.$transaction(async (tx) => {
+      const repository = new PrismaMesocycleRepository();
+      await repository.save(tx, mesocycle);
+      mesocycle.activate(NOW, day('2026-11-22'));
+      await repository.save(tx, mesocycle);
+    });
     const sessionIds: string[] = [];
     for (let i = 0; i < count; i++) {
       const id = ids.next();
@@ -82,6 +87,11 @@ describe('timeline (PostgreSQL)', () => {
           timezone: 'America/Sao_Paulo',
           localDate: new Date(finishedAt.toISOString().slice(0, 10)),
           rpe: 8,
+          durationSeconds: 3600,
+          volumeKg: 1800,
+          completedSets: 3,
+          prescribedSets: 3,
+          countedForGamification: true,
           createdAt: NOW,
           updatedAt: NOW,
         },

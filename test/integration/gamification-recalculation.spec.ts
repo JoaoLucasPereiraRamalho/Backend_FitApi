@@ -63,6 +63,7 @@ describe('recálculo da gamificação (PostgreSQL)', () => {
         volumeKg: 5000,
         completedSets: 18,
         prescribedSets: 20,
+        countedForGamification: true,
         createdAt: finishedAt,
         updatedAt: finishedAt,
       },

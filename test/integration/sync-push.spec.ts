@@ -55,8 +55,13 @@ describe('POST /sync/push idempotente (PostgreSQL)', () => {
       ),
       now: NOW,
     });
-    mesocycle.activate(NOW, day('2026-11-22'));
-    await prisma.$transaction((tx) => new PrismaMesocycleRepository().save(tx, mesocycle));
+    // Como no painel: o repositório só grava sessões e itens do rascunho, depois ativa.
+    await prisma.$transaction(async (tx) => {
+      const repository = new PrismaMesocycleRepository();
+      await repository.save(tx, mesocycle);
+      mesocycle.activate(NOW, day('2026-11-22'));
+      await repository.save(tx, mesocycle);
+    });
     const prescribed = mesocycle.snapshot.sessions[0]!;
     return { studentId, prescribedSessionId: prescribed.id, itemId: prescribed.items[0]!.id };
   }
