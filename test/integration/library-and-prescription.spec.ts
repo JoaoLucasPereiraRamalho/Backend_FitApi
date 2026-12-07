@@ -131,9 +131,11 @@ describe('biblioteca e prescrição (PostgreSQL)', () => {
 
     it('não repete alternativa na base nem para o mesmo treinador, e não aceita a própria', async () => {
       const trainer = await createUser('TRAINER');
+      // Nomes únicos: o seed já cria exercícios base como "Agachamento livre".
+      const tag = ids.next().slice(-8);
       const [main, alt] = await Promise.all([
-        createExercise('Agachamento livre'),
-        createExercise('Agachamento no smith'),
+        createExercise(`Agachamento livre ${tag}`),
+        createExercise(`Agachamento no smith ${tag}`),
       ]);
       const alternative = (approvedById: string | null) =>
         prisma.exerciseAlternative.create({

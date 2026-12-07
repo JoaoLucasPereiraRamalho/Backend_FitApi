@@ -19,6 +19,11 @@ describe('convites (PostgreSQL)', () => {
   const emails: string[] = [];
   const ids = new UuidV7Generator(new SystemClock());
   let offsetMs = 0;
+  let trainerEmail = '';
+  /** Token novo no relógio atual (o de 15 minutos vence quando o teste avança dias). */
+  const freshToken = async () =>
+    (await http().post('/v1/auth/login').send({ email: trainerEmail, password: 'Senha1234' })).body
+      .data.accessToken as string;
   const clock = { now: () => new Date(Date.parse('2026-11-20T12:00:00Z') + offsetMs) };
   const http = () => request(app.getHttpServer());
 
@@ -38,6 +43,7 @@ describe('convites (PostgreSQL)', () => {
 
     const email = `${ids.next()}@teste.local`;
     emails.push(email);
+    trainerEmail = email;
     await http()
       .post('/v1/auth/register/trainer')
       .send({
@@ -81,7 +87,7 @@ describe('convites (PostgreSQL)', () => {
     offsetMs = 7 * 86_400_000;
     const list = await http()
       .get('/v1/invites?status=EXPIRED')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${await freshToken()}`)
       .expect(200);
     expect((list.body.data as { id: string }[]).map((invite) => invite.id)).toContain(row.id);
   });
