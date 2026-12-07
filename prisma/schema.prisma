@@ -96,6 +96,8 @@ model User {
   attachmentsReceived    StudentAttachment[] @relation("AttachmentStudent")
   attachmentsShared      StudentAttachment[] @relation("AttachmentTrainer")
   studentFiles           StudentFile[]       @relation("StudentFileOwner")
+  videosSent             AthleteVideo[]      @relation("AthleteVideoStudent")
+  videosReceived         AthleteVideo[]      @relation("AthleteVideoTrainer")
 
   @@index([deletionScheduledFor])
   @@map("users")
@@ -410,6 +412,7 @@ model Exercise {
   executedSets      ExecutedSet[]
   substitutions     ExecutedItem[]
   loadConfirmations LoadConfirmation[]
+  athleteVideos     AthleteVideo[]
 
   @@index([ownerId, name])
   @@index([muscleGroupKey])
@@ -993,6 +996,8 @@ enum NotificationType {
   STUDENT_MESSAGE
   STUDENT_HIGH_RPE
   STUDENT_PAIN_REPORTED
+  VIDEO_SUBMITTED
+  VIDEO_REVIEWED
 }
 
 // target diz ao cliente para qual tela navegar ({ screen, params }).
@@ -1090,6 +1095,50 @@ model StudentFile {
 
   @@index([studentId, createdAt])
   @@map("student_files")
+}
+
+// =====================================================================
+// videos (vídeos de técnica que o aluno envia ao treinador)
+// =====================================================================
+
+enum AthleteVideoStatus {
+  UPLOADING // partes sendo enviadas direto ao armazenamento (multipart)
+  PENDING_REVIEW // envio fechado, aguardando o treinador
+  REVIEWED
+}
+
+// Particionada por mês de created_at (RANGE): a migração cria as partições em SQL, porque o Prisma
+// só descreve a tabela principal, e o job videos-partitions cria as dos próximos meses. A chave
+// primária inclui created_at porque o PostgreSQL exige a coluna de partição em toda chave única.
+model AthleteVideo {
+  id              String             @db.Uuid
+  createdAt       DateTime           @map("created_at") @db.Timestamptz
+  studentId       String             @map("student_id") @db.Uuid
+  // Treinador do vínculo no envio: a caixa de entrada dele lê por esta coluna.
+  trainerId       String             @map("trainer_id") @db.Uuid
+  exerciseId      String             @map("exercise_id") @db.Uuid
+  note            String?
+  contentType     String             @map("content_type")
+  sizeBytes       Int                @map("size_bytes")
+  durationSeconds Int                @map("duration_seconds")
+  storageKey      String             @map("storage_key")
+  // Referência do envio em partes no armazenamento (UploadId do S3); nula depois de fechado.
+  multipartUpload String?            @map("multipart_upload")
+  status          AthleteVideoStatus @default(UPLOADING)
+  submittedAt     DateTime?          @map("submitted_at") @db.Timestamptz
+  reviewedAt      DateTime?          @map("reviewed_at") @db.Timestamptz
+  feedback        String?
+  updatedAt       DateTime           @map("updated_at") @db.Timestamptz
+
+  student  User     @relation("AthleteVideoStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  trainer  User     @relation("AthleteVideoTrainer", fields: [trainerId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@id([id, createdAt])
+  @@index([trainerId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([studentId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([status, updatedAt])
+  @@map("athlete_videos")
 }
 
 // =====================================================================

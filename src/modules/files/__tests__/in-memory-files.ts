@@ -1,6 +1,6 @@
 import type { StoredFile } from '../../../generated/prisma/client.js';
 import type { TransactionContext } from '../../../platform/database/index.js';
-import type { ObjectStorage, StoredObject } from '../../../platform/storage/index.js';
+import type { ObjectStorage, StoredObject, UploadedPart } from '../../../platform/storage/index.js';
 import type { NewFile } from '../files.repository.js';
 
 /** Tabela `files` em memória, com o mesmo contrato do FilesRepository. */
@@ -100,6 +100,77 @@ export class FakeObjectStorage implements ObjectStorage {
   delete(key: string): Promise<void> {
     this.objects.delete(key);
     this.deleted.push(key);
+    return Promise.resolve();
+  }
+
+  /** Envios em partes abertos: uploadId → objeto e partes recebidas. */
+  uploads = new Map<string, { key: string; contentType: string; parts: Map<number, Uint8Array> }>();
+  aborted: string[] = [];
+
+  createMultipartUpload(input: { key: string; contentType: string }): Promise<string> {
+    const uploadId = `envio-${this.uploads.size + 1}`;
+    this.uploads.set(uploadId, {
+      key: input.key,
+      contentType: input.contentType,
+      parts: new Map(),
+    });
+    return Promise.resolve(uploadId);
+  }
+
+  presignUploadPart(input: {
+    key: string;
+    uploadId: string;
+    partNumber: number;
+    expiresInSeconds: number;
+  }): Promise<string> {
+    return Promise.resolve(
+      `https://armazenamento.teste/${input.key}?uploadId=${input.uploadId}&partNumber=${input.partNumber}&expires=${input.expiresInSeconds}`,
+    );
+  }
+
+  /** Simula o PUT do cliente na URL de uma parte. */
+  putPart(uploadId: string, partNumber: number, bytes: Uint8Array): void {
+    const upload = this.uploads.get(uploadId);
+    if (!upload) throw new Error(`envio ${uploadId} não existe`);
+    upload.parts.set(partNumber, bytes);
+  }
+
+  listParts(input: { key: string; uploadId: string }): Promise<UploadedPart[] | null> {
+    const upload = this.uploads.get(input.uploadId);
+    if (!upload) return Promise.resolve(null);
+    return Promise.resolve(
+      [...upload.parts]
+        .sort(([a], [b]) => a - b)
+        .map(([partNumber, bytes]) => ({
+          partNumber,
+          etag: `"etag-${partNumber}"`,
+          sizeBytes: bytes.length,
+        })),
+    );
+  }
+
+  completeMultipartUpload(input: {
+    key: string;
+    uploadId: string;
+    parts: UploadedPart[];
+  }): Promise<void> {
+    const upload = this.uploads.get(input.uploadId);
+    if (!upload) return Promise.reject(new Error(`envio ${input.uploadId} não existe`));
+    const chunks = input.parts.map((part) => upload.parts.get(part.partNumber) ?? new Uint8Array());
+    const body = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+    let offset = 0;
+    for (const chunk of chunks) {
+      body.set(chunk, offset);
+      offset += chunk.length;
+    }
+    this.put(input.key, body, upload.contentType);
+    this.uploads.delete(input.uploadId);
+    return Promise.resolve();
+  }
+
+  abortMultipartUpload(input: { key: string; uploadId: string }): Promise<void> {
+    this.uploads.delete(input.uploadId);
+    this.aborted.push(input.uploadId);
     return Promise.resolve();
   }
 }

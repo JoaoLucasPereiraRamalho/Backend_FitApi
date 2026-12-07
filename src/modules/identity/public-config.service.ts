@@ -26,6 +26,8 @@ export const publicConfigSchema = z.object({
   minAppVersionIos: version,
   appUpdateUrlAndroid: storedUrl,
   appUpdateUrlIos: storedUrl,
+  videoMaxDurationSeconds: positiveInt,
+  videoMaxBytes: positiveInt,
 });
 
 /** Como sai em GET /config: link vazio vira null. */

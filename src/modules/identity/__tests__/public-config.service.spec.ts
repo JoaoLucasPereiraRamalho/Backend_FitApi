@@ -24,6 +24,8 @@ describe('PublicConfigService', () => {
       minAppVersionIos: '1.0.0',
       appUpdateUrlAndroid: null,
       appUpdateUrlIos: null,
+      videoMaxDurationSeconds: 60,
+      videoMaxBytes: 104857600,
     });
   });
 

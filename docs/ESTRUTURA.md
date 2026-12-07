@@ -103,6 +103,7 @@ Para cada módulo: o que ele possui (dados e regras), o que expõe, de quem depe
 | `feedback` | Feedback (beta) | `/feedback` | `identity` (nome de quem enviou), `platform/mail` (aviso ao suporte) |
 | `notifications` | Notificacao, preferências por tipo | `/notifications/*` | `identity` (preferências e dispositivos), `platform/push` |
 | `files` | Arquivo, `AnexoAluno*` | `/files/*`, `/students/{id}/files`, `/me/shared-files` | `linking`, `platform/storage` |
+| `videos` | `VideoAtleta*` (tabela particionada por mês) | `/me/videos/*`, `/videos/*` | `identity` (nomes), `linking` (treinador do aluno, posse), `library` (exercício), `notifications`, `platform/storage` (multipart) |
 
 ### Responsabilidades que costumam gerar dúvida
 
@@ -293,6 +294,7 @@ Leia por linha: o módulo da linha **pode** importar (pela interface pública) o
 | progress |  |  | ✓ |  |  | ✓ | ✓ |  | ✓ |  |  |
 | messaging |  | ✓ |  |  |  |  |  |  |  | ✓ |  |
 | feedback | ✓ |  |  |  |  |  |  |  |  |  |  |
+| videos | ✓ | ✓ |  | ✓ |  |  |  |  |  | ✓ |  |
 
 Todos podem importar `shared-kernel` e `platform`. Ninguém importa `modules/*` de dentro de `shared-kernel` ou `platform`.
 

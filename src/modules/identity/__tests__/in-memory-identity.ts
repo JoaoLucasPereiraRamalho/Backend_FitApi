@@ -137,6 +137,10 @@ export class InMemoryIdentity implements Tables {
     appUpdateUrlAndroid: '',
     appUpdateUrlIos: '',
     loginMaxFailedAttempts: 5,
+    videoMaxDurationSeconds: 60,
+    videoMaxBytes: 104857600,
+    videoDailyLimit: 20,
+    videoUploadExpiresHours: 24,
   };
   numberSettings: Partial<Record<PositiveIntSetting, number>> = {
     loginMaxFailedAttempts: 5,

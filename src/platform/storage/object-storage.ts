@@ -4,6 +4,13 @@ export interface StoredObject {
   contentType: string | undefined;
 }
 
+/** Parte de um envio multipart que já chegou ao armazenamento. */
+export interface UploadedPart {
+  partNumber: number;
+  etag: string;
+  sizeBytes: number;
+}
+
 export interface UploadTarget {
   url: string;
   /** Cabeçalhos que o cliente precisa repetir no PUT, porque entram na assinatura. */
@@ -35,6 +42,28 @@ export interface ObjectStorage {
   readStart(key: string, length: number): Promise<Uint8Array>;
   /** Apagar objeto que não existe não é erro. */
   delete(key: string): Promise<void>;
+
+  // Envio em partes (vídeos): o cliente manda cada parte por URL assinada; a API abre, confere e
+  // fecha o envio, sem tocar nos bytes.
+  /** Abre o envio e devolve o id dele no armazenamento. */
+  createMultipartUpload(input: { key: string; contentType: string }): Promise<string>;
+  /** URL de PUT de uma parte (1 a 10000). */
+  presignUploadPart(input: {
+    key: string;
+    uploadId: string;
+    partNumber: number;
+    expiresInSeconds: number;
+  }): Promise<string>;
+  /** Partes já recebidas, em ordem; `null` quando o envio não existe mais. */
+  listParts(input: { key: string; uploadId: string }): Promise<UploadedPart[] | null>;
+  /** Junta as partes num objeto só. */
+  completeMultipartUpload(input: {
+    key: string;
+    uploadId: string;
+    parts: UploadedPart[];
+  }): Promise<void>;
+  /** Descarta o envio e as partes; envio que não existe não é erro. */
+  abortMultipartUpload(input: { key: string; uploadId: string }): Promise<void>;
 }
 
 export const OBJECT_STORAGE = Symbol('OBJECT_STORAGE');

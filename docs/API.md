@@ -417,10 +417,14 @@ Horários em `HH:MM` no fuso do usuário. `PATCH` recebe as mesmas chaves, todas
     "minAppVersionAndroid": "1.0.0",
     "minAppVersionIos": "1.0.0",
     "appUpdateUrlAndroid": null,
-    "appUpdateUrlIos": null
+    "appUpdateUrlIos": null,
+    "videoMaxDurationSeconds": 60,
+    "videoMaxBytes": 104857600
   }
 }
 ```
+
+`videoMaxDurationSeconds` e `videoMaxBytes` são os limites dos vídeos de técnica (seção 9): o app grava com essa duração máxima.
 
 Os três valores de gamificação vêm de configuração do sistema (ERS 5.1), não são fixos no código; o cliente os lê daqui apenas para exibir textos.
 
@@ -1342,7 +1346,7 @@ Texto com mais de 2.000 caracteres devolve `422 VALIDATION_ERROR`. Mensagens de 
 
 `GET /notifications/unread-count` responde `{ "data": { "unread": 3 } }`; `POST /notifications/read` responde quantas marcou agora (`{ "marked": 2 }`) e só alcança as do próprio usuário. Notificações geradas por eventos de domínio guardam o id do evento: o worker entrega cada evento pelo menos uma vez (job `outbox-dispatch`, a cada minuto), e a segunda entrega não cria outra notificação. A primeira é `NEW_MESOCYCLE` ("Novo treino disponível"), criada quando uma ficha é ativada, com `target: { "screen": "WORKOUTS", "params": { "mesocycleId": "..." } }`. Toda notificação criada vira também uma push para os aparelhos registrados (`/me/devices`), se a categoria estiver ligada e fora do horário silencioso do usuário (`/me/preferences`); a notificação dentro do app é criada de qualquer jeito. A push leva só o título, o texto (sem o texto da mensagem quando `messagePreview` é `false`) e `data: { notificationId, screen, ...params }` para o app abrir a tela; nunca leva dado de saúde. O envio é pelo serviço de push do Expo, depois do commit (evento `NotificationCreated` no outbox); reentrega do evento não repete a push, e token recusado como `DeviceNotRegistered` é apagado.
 
-`type` aceitos: `NEW_MESOCYCLE`, `TRAINER_MESSAGE`, `WORKOUT_REMINDER`, `REST_FINISHED` (local, gerada no aparelho e não pela API), `WEEK_COMPLETED`, `STREAK_AT_RISK`, `BADGE_UNLOCKED`, `STREAK_BROKEN`, e para o treinador `STUDENT_MESSAGE`, `STUDENT_HIGH_RPE`, `STUDENT_PAIN_REPORTED`. O campo `target` diz ao app para qual tela navegar ao tocar. As preferências de cada tipo ficam em `/me/preferences` (seção 3). No máximo uma push de gamificação por dia; o lembrete de treino usa o horário configurado pelo aluno.
+`type` aceitos: `NEW_MESOCYCLE`, `TRAINER_MESSAGE`, `WORKOUT_REMINDER`, `REST_FINISHED` (local, gerada no aparelho e não pela API), `WEEK_COMPLETED`, `STREAK_AT_RISK`, `BADGE_UNLOCKED`, `STREAK_BROKEN`, `VIDEO_REVIEWED`, e para o treinador `STUDENT_MESSAGE`, `STUDENT_HIGH_RPE`, `STUDENT_PAIN_REPORTED`, `VIDEO_SUBMITTED`. O campo `target` diz ao app para qual tela navegar ao tocar. As preferências de cada tipo ficam em `/me/preferences` (seção 3). No máximo uma push de gamificação por dia; o lembrete de treino usa o horário configurado pelo aluno.
 
 ### Arquivos e mídia
 
@@ -1383,6 +1387,78 @@ Item: `{ id, title, fileName, contentType, sizeBytes, uploadedAt }`. Arquivo que
 ```json
 { "id": "0193d900-...", "title": "Avaliação física · outubro", "fileName": "avaliacao-outubro.pdf", "sizeBytes": 812345, "uploadedAt": "2026-10-31T12:00:00Z", "shared": true }
 ```
+
+### Vídeos de técnica
+
+O aluno grava (ou escolhe) um vídeo curto de um exercício e envia ao treinador do vínculo ativo; o treinador assiste, marca como revisado e deixa um comentário. Os bytes vão direto ao armazenamento em partes (multipart), sem passar pela API, e o envio pode ser retomado se a conexão cair.
+
+**Limites** (`system_settings`): até `videoMaxDurationSeconds` (60) segundos, `videoMaxBytes` (100 MB) e `videoDailyLimit` (20) envios por aluno em 24 horas. Formatos: MP4 (`video/mp4`) e MOV (`video/quicktime`), conferidos pelo conteúdo. A duração é informada pelo app, que grava com esse limite; a API não reprocessa o vídeo.
+
+**Ciclo de vida:** `UPLOADING` (partes sendo enviadas) → `PENDING_REVIEW` (enviado, aguardando o treinador) → `REVIEWED`. Envio parado em `UPLOADING` por mais de `videoUploadExpiresHours` (24) horas é descartado pelo job `videos-upload-cleanup`.
+
+| Método | Caminho | Quem | Descrição |
+| --- | --- | --- | --- |
+| POST | `/me/videos` | Aluno | Inicia o envio (`201`): vídeo `UPLOADING` e as URLs das partes |
+| GET | `/me/videos/{videoId}/upload` | Aluno | URLs novas e partes já recebidas, para retomar |
+| POST | `/me/videos/{videoId}/complete` | Aluno | Fecha o envio; a API confere tamanho e formato e avisa o treinador |
+| DELETE | `/me/videos/{videoId}` | Aluno | Cancela o envio ou apaga o vídeo (`204`) |
+| GET | `/me/videos` | Aluno | Histórico do aluno, mais recentes primeiro; filtros `status`, `exerciseId`, `month` (`AAAA-MM`); por cursor |
+| GET | `/me/videos/{videoId}` | Aluno | Detalhe com `playbackUrl` e o comentário do treinador |
+| GET | `/videos` | Treinador | Vídeos recebidos dos alunos vinculados; filtros `studentId`, `exerciseId`, `status`, `month`; por cursor |
+| GET | `/videos/pending-count` | Treinador | `{ "pending": 4 }`, para o indicador da aba |
+| GET | `/videos/{videoId}` | Treinador | Detalhe com `playbackUrl` |
+| POST | `/videos/{videoId}/review` | Treinador | Marca como revisado, com comentário opcional: `{ "feedback": "Desça mais o quadril." }` |
+
+`POST /me/videos`:
+
+```json
+{ "exerciseId": "0193f7...", "note": "Senti o joelho na descida", "contentType": "video/mp4", "sizeBytes": 48211337, "durationSeconds": 42 }
+```
+
+Resposta `201`:
+
+```json
+{
+  "data": {
+    "video": { "id": "0193fa00-...", "status": "UPLOADING", "...": "mesmo formato do item abaixo" },
+    "upload": {
+      "partSizeBytes": 8388608,
+      "parts": [ { "partNumber": 1, "url": "https://..." }, { "partNumber": 2, "url": "https://..." } ],
+      "receivedParts": [],
+      "expiresAt": "2026-12-06T13:00:00Z"
+    }
+  }
+}
+```
+
+O app envia cada parte com `PUT` na URL dela (o corpo é o pedaço do arquivo, `partSizeBytes` bytes; a última parte leva o resto). `GET /me/videos/{videoId}/upload` devolve o mesmo objeto `upload`, com `receivedParts` listando os números das partes que já chegaram: o app envia só as que faltam. As URLs valem 1 hora. `POST /me/videos/{videoId}/complete` (sem corpo) junta as partes; parte faltando é `409 VIDEO_UPLOAD_INCOMPLETE` com `details[].missingParts`; tamanho acima do declarado ou do limite é `413 FILE_TOO_LARGE` e formato diferente de MP4/MOV é `415 UNSUPPORTED_MEDIA_TYPE` (nos dois casos o vídeo é descartado). Chamar `complete` ou `upload` num vídeo que já saiu de `UPLOADING` é `409 VIDEO_NOT_UPLOADING`.
+
+Aluno sem vínculo ativo recebe `409 LINK_NOT_ACTIVE`; exercício que não existe ou não é visível ao aluno é `422` no campo `exerciseId`; acima do limite de 24 horas, `429 VIDEO_DAILY_LIMIT` com `details[0].retryAfterSeconds`; duração ou tamanho acima do limite, `422` no campo (`durationSeconds`, `sizeBytes`).
+
+Item da lista e detalhe:
+
+```json
+{
+  "id": "0193fa00-...",
+  "student": { "id": "0193a1...", "name": "Lucas Andrade" },
+  "exercise": { "id": "0193f7...", "name": "Agachamento livre" },
+  "note": "Senti o joelho na descida",
+  "status": "REVIEWED",
+  "durationSeconds": 42,
+  "sizeBytes": 48211337,
+  "createdAt": "2026-12-06T12:00:00Z",
+  "submittedAt": "2026-12-06T12:01:10Z",
+  "reviewedAt": "2026-12-06T18:30:00Z",
+  "feedback": "Desça mais o quadril.",
+  "playbackUrl": "https://..."
+}
+```
+
+`playbackUrl` só vem no detalhe (na lista é `null`), com o vídeo `PENDING_REVIEW` ou `REVIEWED`; vale 1 hora e aceita `Range`, então o player começa a tocar antes de baixar tudo. O treinador vê os vídeos que os alunos enviaram a ele enquanto o vínculo está ativo; sem vínculo, `404`. O aluno vê todos os dele. Vídeo ainda `UPLOADING` não aparece para o treinador (`404` no detalhe e no `review`). Revisar de novo troca o comentário e mantém o primeiro `reviewedAt`.
+
+**Desempenho e histórico.** A tabela `athlete_videos` é particionada por mês do envio (`created_at`), com índices por treinador e por aluno em cada partição; o job `videos-partitions` cria as partições dos próximos meses com antecedência. Listas usam cursor por `(createdAt, id)` e o filtro `month` lê só a partição daquele mês. Os arquivos ficam no armazenamento com o prefixo `videos/AAAA/MM/`; em produção, uma regra de ciclo de vida do bucket move os vídeos para classes mais baratas com a idade (`docs/operations/production.md`), então vídeos antigos podem levar um pouco mais para começar a tocar.
+
+Notificações: `VIDEO_SUBMITTED` para o treinador quando o envio fecha e `VIDEO_REVIEWED` para o aluno na revisão; as duas seguem a categoria `messages` das preferências. `target`: `{ "screen": "VIDEO", "params": { "videoId": "..." } }`.
 
 ### WebSocket (`/v1/ws`)
 
@@ -1431,14 +1507,17 @@ O cliente decide o comportamento pelo `error.code`. Novos códigos podem ser adi
 | 409 | `MESOCYCLE_NOT_EDITABLE` | Tentativa de editar ficha que não é `DRAFT` |
 | 409 | `MESOCYCLE_INVALID_TRANSITION` | Mudança de estado proibida: arquivar rascunho que nunca foi ativado, ativar ficha arquivada ou excluir ficha que não é `DRAFT` |
 | 409 | `VERSION_CONFLICT` | Rascunho alterado por outra aba ou dispositivo depois da leitura; recarregue antes de salvar |
+| 409 | `VIDEO_NOT_UPLOADING` | O vídeo já saiu de `UPLOADING`: não aceita mais partes nem `complete` |
+| 409 | `VIDEO_UPLOAD_INCOMPLETE` | `complete` com partes faltando; `details[0].missingParts` |
 | 410 | `INVITE_EXPIRED` | Convite passou de 7 dias |
 | 410 | `INVITE_REVOKED` | Convite revogado |
 | 410 | `LINK_TOKEN_INVALID` | Link de verificação de e-mail ou de redefinição de senha inexistente, vencido ou já usado |
-| 413 | `FILE_TOO_LARGE` | Arquivo acima de 10 MB |
+| 413 | `FILE_TOO_LARGE` | Arquivo acima do limite (10 MB; vídeo, `videoMaxBytes`); `details[0].maxBytes` |
 | 413 | `PAYLOAD_TOO_LARGE` | Corpo da requisição acima de 1 MiB |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Tipo de arquivo não aceito |
 | 422 | `VALIDATION_ERROR` | Campo inválido; `details` lista os campos |
 | 429 | `DATA_EXPORT_TOO_SOON` | Nova exportação antes do intervalo; `details[0].retryAfterSeconds` |
+| 429 | `VIDEO_DAILY_LIMIT` | Aluno passou de `videoDailyLimit` vídeos em 24 horas; `details[0].retryAfterSeconds` |
 | 423 | `ACCOUNT_LOCKED` | 5 falhas de login seguidas; `details[0].retryAfterSeconds` |
 | 426 | `UPDATE_REQUIRED` | Versão do app abaixo da mínima da plataforma; `details[0].minVersion` e `details[0].updateUrl` |
 | 429 | `RATE_LIMITED` | Muitas requisições; `Retry-After` e `details[0].retryAfterSeconds` |
@@ -1474,6 +1553,8 @@ Coluna "Chamadas" mostra o que cada tela do protótipo consome ao abrir ou ao ag
 | Treinador (chat e arquivos) | Mobile | `GET /me/trainer`, `/conversations/*`, `GET /me/shared-files`, `GET /files/{id}/download-url`, WebSocket |
 | Gamificação do aluno | Mobile | `GET /me/gamification`, `GET /me/badges`, `GET /me/gamification/weeks/{weekStart}`, `GET /me/gamification/confirmations` |
 | Perfil e configurações | Mobile | `GET` e `PATCH /me`, `/me/preferences`, `POST /me/body-measurements`, `POST /me/data-export`, `DELETE /me` |
+| Vídeos de técnica | Mobile | `GET /me/videos`, `POST /me/videos`, `PUT` nas URLs das partes, `POST /me/videos/{id}/complete`, `GET /me/videos/{id}` |
+| Vídeos dos alunos | Web | `GET /videos`, `GET /videos/pending-count`, `GET /videos/{id}`, `POST /videos/{id}/review` |
 | Notificações (sino) | Web e mobile | `GET /notifications`, `POST /notifications/read`, `GET /notifications/unread-count` |
 
 ### Pendências e decisões a confirmar

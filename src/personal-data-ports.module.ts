@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { ExecutionModule, ExecutionPersonalData } from './modules/execution/index.js';
 import { FeedbackModule, FeedbackPersonalData } from './modules/feedback/index.js';
 import { FilesModule, FilesPersonalData } from './modules/files/index.js';
+import { VideosModule, VideosPersonalData } from './modules/videos/index.js';
 import { GamificationModule, GamificationPersonalData } from './modules/gamification/index.js';
 import { PERSONAL_DATA_SOURCES, type PersonalDataSource } from './modules/identity/index.js';
 import { LibraryModule, LibraryPersonalData } from './modules/library/index.js';
@@ -28,6 +29,7 @@ import { StudentsModule, StudentsPersonalData } from './modules/students/index.j
     FilesModule,
     LibraryModule,
     FeedbackModule,
+    VideosModule,
   ],
   providers: [
     {
@@ -43,6 +45,7 @@ import { StudentsModule, StudentsPersonalData } from './modules/students/index.j
         FilesPersonalData,
         LibraryPersonalData,
         FeedbackPersonalData,
+        VideosPersonalData,
       ],
       useFactory: (...sources: PersonalDataSource[]) => sources,
     },

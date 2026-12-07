@@ -8,6 +8,8 @@ const CATEGORY: Partial<Record<NotificationType, Category>> = {
   NEW_MESOCYCLE: 'newWorkout',
   TRAINER_MESSAGE: 'messages',
   STUDENT_MESSAGE: 'messages',
+  VIDEO_SUBMITTED: 'messages',
+  VIDEO_REVIEWED: 'messages',
   WORKOUT_REMINDER: 'workoutReminder',
   STREAK_AT_RISK: 'streakAtRisk',
   STREAK_BROKEN: 'streakAtRisk',

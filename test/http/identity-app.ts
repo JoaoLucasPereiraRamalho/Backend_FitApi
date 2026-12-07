@@ -83,6 +83,8 @@ import { OBJECT_STORAGE } from '../../src/platform/storage/index.js';
 import { InMemoryNotifications } from '../../src/modules/notifications/__tests__/in-memory-notifications.js';
 import { NotificationsRepository } from '../../src/modules/notifications/notifications.repository.js';
 import { OutboxWriter, type DomainEvent } from '../../src/platform/outbox/index.js';
+import { InMemoryVideos } from '../../src/modules/videos/__tests__/in-memory-videos.js';
+import { VideosRepository } from '../../src/modules/videos/videos.repository.js';
 import { setupDocs } from '../../src/platform/openapi/index.js';
 
 /**
@@ -117,6 +119,7 @@ export async function startIdentityApi(
   const preferences = new InMemoryPreferences();
   const messages = new InMemoryMessages();
   const studentFiles = new InMemoryStudentFiles(() => files.rows);
+  const videos = new InMemoryVideos();
   gamification.catalog = BADGES.map((badge, index) => ({ ...badge, sortOrder: index }));
   let builder = Test.createTestingModule({
     imports: [AppModule, ...(options.imports ?? [])],
@@ -220,6 +223,8 @@ export async function startIdentityApi(
         return Promise.resolve(`evento-${outbox.length}`);
       },
     })
+    .overrideProvider(VideosRepository)
+    .useValue(videos.repository)
     .overrideProvider(MAILER)
     .useValue(db.mailer);
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
@@ -256,6 +261,7 @@ export async function startIdentityApi(
     messages,
     studentFiles,
     feedback,
+    videos,
   };
 }
 

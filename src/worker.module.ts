@@ -29,6 +29,11 @@ import {
 } from './modules/identity/index.js';
 import { PersonalDataPortsModule } from './personal-data-ports.module.js';
 import {
+  VideoPartitionsJob,
+  VideosModule,
+  VideoUploadsCleanupJob,
+} from './modules/videos/index.js';
+import {
   NotificationsModule,
   NotificationsRetentionJob,
   WorkoutReminderJob,
@@ -65,6 +70,7 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
         ExecutionModule,
         GamificationModule,
         NotificationsModule,
+        VideosModule,
       ],
       jobs: [
         FilesCleanupJob,
@@ -76,6 +82,8 @@ import { OutboxDispatchJob, OutboxModule } from './platform/outbox/index.js';
         AccountDeletionJob,
         RetentionCleanupJob,
         NotificationsRetentionJob,
+        VideoPartitionsJob,
+        VideoUploadsCleanupJob,
       ],
       queues: [
         GamificationRecalculateJob,

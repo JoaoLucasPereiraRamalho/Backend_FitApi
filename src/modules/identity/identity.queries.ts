@@ -40,6 +40,21 @@ const executionSettingsSchema = z.object({
   sessionAutoCloseInactivityHours: z.number().int().positive(),
 });
 
+/** Limites dos vídeos de técnica (system_settings). */
+export interface VideoSettings {
+  videoMaxDurationSeconds: number;
+  videoMaxBytes: number;
+  videoDailyLimit: number;
+  videoUploadExpiresHours: number;
+}
+
+const videoSettingsSchema = z.object({
+  videoMaxDurationSeconds: z.number().int().positive(),
+  videoMaxBytes: z.number().int().positive(),
+  videoDailyLimit: z.number().int().positive(),
+  videoUploadExpiresHours: z.number().int().positive(),
+});
+
 /** RN03: base mínima e teto de repetições do 1RM estimado (system_settings). */
 export interface OneRmSettings {
   oneRmMinExecutions: number;
@@ -201,6 +216,10 @@ export class IdentityQueries {
 
   getGamificationSettings(): Promise<GamificationSettings> {
     return this.readSettings(gamificationSettingsSchema);
+  }
+
+  getVideoSettings(): Promise<VideoSettings> {
+    return this.readSettings(videoSettingsSchema);
   }
 
   getNotificationRetentionSettings(): Promise<NotificationRetentionSettings> {

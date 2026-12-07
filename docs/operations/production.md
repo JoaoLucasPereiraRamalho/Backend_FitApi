@@ -24,6 +24,31 @@ Ambiente do beta fechado, separado da homologação: banco, segredos, domínio e
 
 5. **Alertas:** em Notifications do Render, ligue o aviso de deploy com falha e de serviço fora do ar (e-mail ou Slack). Num monitor externo de disponibilidade, cadastre `GET /v1/health/ready` a cada 5 minutos, com aviso depois de 2 falhas seguidas. O que fazer quando um alerta chega: [`incidentes.md`](incidentes.md).
 
+### Vídeos de técnica no armazenamento
+
+Os vídeos que os alunos enviam ficam com o prefixo `videos/AAAA/MM/`. No bucket de produção (AWS S3), crie esta regra de ciclo de vida (S3 > bucket > Management > Lifecycle rules, ou `aws s3api put-bucket-lifecycle-configuration`), que move os vídeos para classes mais baratas com a idade e descarta partes de envios abandonados:
+
+```json
+{
+  "Rules": [
+    {
+      "ID": "videos-por-idade",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "videos/" },
+      "Transitions": [
+        { "Days": 30, "StorageClass": "STANDARD_IA" },
+        { "Days": 180, "StorageClass": "GLACIER_IR" }
+      ],
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 2 }
+    }
+  ]
+}
+```
+
+Standard-Infrequent Access e Glacier Instant Retrieval continuam com leitura imediata (só o custo por leitura sobe), então a API e os apps não mudam: um vídeo antigo pode só demorar um pouco mais para começar a tocar. Não use Glacier Flexible nem Deep Archive para esse prefixo: neles o objeto precisa ser restaurado antes de tocar, e o app não tem esse fluxo. O MinIO local ignora as classes. O job `videos-upload-cleanup` já cancela os envios parados depois de `videoUploadExpiresHours`; a regra `AbortIncompleteMultipartUpload` cobre o caso de o worker ficar parado.
+
+A tabela `athlete_videos` é particionada por mês. O job `videos-partitions` (todo dia, 02:30 UTC) cria as partições do mês atual e dos três seguintes; se ele ficar parado por mais tempo que isso, os envios caem na partição `athlete_videos_default`, e a próxima criação de partição daquele mês falha até essas linhas serem movidas. Confira nos logs do worker se o job está rodando.
+
 ## 2. Publicar uma versão
 
 1. Gere a release (README, "Release e contrato OpenAPI"): `version` no `package.json`, `pnpm openapi:generate`, tag `vX.Y.Z`.

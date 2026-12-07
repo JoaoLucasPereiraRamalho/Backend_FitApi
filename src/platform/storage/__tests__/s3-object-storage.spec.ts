@@ -30,6 +30,24 @@ describe('S3ObjectStorage', () => {
     expect(target.headers).toEqual({ 'Content-Type': 'video/mp4' });
   });
 
+  it('assina a parte de um envio multipart com o id do envio e o número da parte', async () => {
+    const url = new URL(
+      await storage.presignUploadPart({
+        key: 'videos/2026/12/aluno/video.mp4',
+        uploadId: 'envio-1',
+        partNumber: 3,
+        expiresInSeconds: 3600,
+      }),
+    );
+
+    expect(`${url.origin}${url.pathname}`).toBe(
+      'http://armazenamento.teste/fittrack-teste/videos/2026/12/aluno/video.mp4',
+    );
+    expect(url.searchParams.get('uploadId')).toBe('envio-1');
+    expect(url.searchParams.get('partNumber')).toBe('3');
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('3600');
+  });
+
   it('assina o download com o nome do arquivo na resposta', async () => {
     const url = new URL(
       await storage.presignDownload({

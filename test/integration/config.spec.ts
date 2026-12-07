@@ -42,6 +42,8 @@ describe('GET /v1/config (PostgreSQL)', () => {
       minAppVersionIos: SYSTEM_SETTINGS_SEED.minAppVersionIos,
       appUpdateUrlAndroid: null,
       appUpdateUrlIos: null,
+      videoMaxDurationSeconds: 60,
+      videoMaxBytes: 104857600,
     });
   });
 });

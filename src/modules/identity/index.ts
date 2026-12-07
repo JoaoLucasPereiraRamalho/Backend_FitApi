@@ -10,6 +10,7 @@ export {
   type StudentStatusSettings,
   type TrainerCard,
   type UserSummary,
+  type VideoSettings,
 } from './identity.queries.js';
 export type { CreatedUser, RegisterStudentCommand } from './identity.service.js';
 export { StudentAccounts } from './student-accounts.js';

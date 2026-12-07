@@ -33,6 +33,8 @@ describe('processo worker', () => {
       ['account-deletion', '30 * * * *'],
       ['identity-retention', '15 3 * * *'],
       ['notifications-retention', '45 3 * * *'],
+      ['videos-partitions', '30 2 * * *'],
+      ['videos-upload-cleanup', '20 * * * *'],
     ]);
     expect(jobs[0]).toBeInstanceOf(FilesCleanupJob);
     const queues = moduleRef.get<QueueDefinition[]>(QUEUE_DEFINITIONS);
@@ -47,7 +49,13 @@ describe('processo worker', () => {
     // Todo evento que os módulos publicam e que deve virar aviso ou job tem quem o consuma.
     const handled = moduleRef.get<OutboxHandler[]>(OUTBOX_HANDLERS).map((h) => h.eventType);
     expect(handled).toEqual(
-      expect.arrayContaining(['NotificationCreated', 'MesocycleActivated', 'MessageCreated']),
+      expect.arrayContaining([
+        'NotificationCreated',
+        'MesocycleActivated',
+        'MessageCreated',
+        'VideoSubmitted',
+        'VideoReviewed',
+      ]),
     );
   });
 });

@@ -8,7 +8,8 @@ import {
   recalculateOnSessionCorrected,
   recalculateOnSessionFinished,
 } from './modules/gamification/index.js';
-import { exportOnRequest } from './modules/identity/index.js';
+import { exportOnRequest, IdentityModule, IdentityQueries } from './modules/identity/index.js';
+import { ExerciseQueries, LibraryModule } from './modules/library/index.js';
 import { MESSAGE_CREATED, MessagingModule, MessagingService } from './modules/messaging/index.js';
 import {
   NOTIFICATION_CREATED,
@@ -24,6 +25,7 @@ import {
   type OutboxHandler,
 } from './platform/outbox/index.js';
 import { JOB_SENDER, type JobSender } from './platform/queue/index.js';
+import { VIDEO_REVIEWED, VIDEO_SUBMITTED } from './modules/videos/index.js';
 
 const mesocycleActivated = z.object({ mesocycleId: z.uuid(), studentId: z.uuid() });
 
@@ -159,22 +161,81 @@ export function newMessageNotice(notifier: Notifier, messaging: MessagingService
   };
 }
 
+const videoEvent = z.object({
+  videoId: z.uuid(),
+  studentId: z.uuid(),
+  trainerId: z.uuid(),
+  exerciseId: z.uuid(),
+});
+
+/** VideoSubmitted → aviso para o treinador; VideoReviewed → aviso para o aluno. */
+export function videoNotices(
+  notifier: Notifier,
+  identity: IdentityQueries,
+  exercises: ExerciseQueries,
+): OutboxHandler[] {
+  const exerciseName = async (id: string) =>
+    (await exercises.cards([id])).get(id)?.name ?? 'exercício';
+  return [
+    {
+      eventType: VIDEO_SUBMITTED,
+      async handle(event) {
+        const payload = videoEvent.parse(event.payload);
+        const student = (await identity.getUserSummaries([payload.studentId])).get(
+          payload.studentId,
+        );
+        await notifier.notify({
+          userId: payload.trainerId,
+          type: 'VIDEO_SUBMITTED',
+          title: `Novo vídeo de ${student?.name ?? 'um aluno'}`,
+          body: await exerciseName(payload.exerciseId),
+          target: { screen: 'VIDEO', params: { videoId: payload.videoId } },
+          sourceEventId: event.id,
+        });
+      },
+    },
+    {
+      eventType: VIDEO_REVIEWED,
+      async handle(event) {
+        const payload = videoEvent.parse(event.payload);
+        await notifier.notify({
+          userId: payload.studentId,
+          type: 'VIDEO_REVIEWED',
+          title: 'Seu treinador revisou um vídeo',
+          body: await exerciseName(payload.exerciseId),
+          target: { screen: 'VIDEO', params: { videoId: payload.videoId } },
+          sourceEventId: event.id,
+        });
+      },
+    },
+  ];
+}
+
 /**
  * Quem consome cada evento de domínio (ESTRUTURA.md, "Eventos entre módulos"). Fica na
  * composição porque liga módulos que não se importam: prescription publica, notifications avisa;
  * execution publica, gamification recalcula no worker.
  */
 @Module({
-  imports: [NotificationsModule, MessagingModule],
+  imports: [NotificationsModule, MessagingModule, IdentityModule, LibraryModule],
   providers: [
     {
       provide: OUTBOX_HANDLERS,
-      inject: [Notifier, JOB_SENDER, PushDelivery, MessagingService],
+      inject: [
+        Notifier,
+        JOB_SENDER,
+        PushDelivery,
+        MessagingService,
+        IdentityQueries,
+        ExerciseQueries,
+      ],
       useFactory: (
         notifier: Notifier,
         jobs: JobSender,
         delivery: PushDelivery,
         messaging: MessagingService,
+        identity: IdentityQueries,
+        exercises: ExerciseQueries,
       ): OutboxHandler[] => [
         pushOnNotificationCreated(delivery),
         newWorkoutNotice(notifier),
@@ -186,6 +247,7 @@ export function newMessageNotice(notifier: Notifier, messaging: MessagingService
         badgeUnlockedNotice(notifier),
         streakBrokenNotice(notifier),
         streakAtRiskNotice(notifier),
+        ...videoNotices(notifier, identity, exercises),
       ],
     },
     OutboxDispatcher,

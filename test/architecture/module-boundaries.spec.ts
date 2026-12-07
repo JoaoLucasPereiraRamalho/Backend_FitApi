@@ -18,6 +18,7 @@ const MODULE_MATRIX: Record<string, string[]> = {
   progress: ['students', 'prescription', 'execution', 'gamification'],
   messaging: ['linking', 'notifications'],
   feedback: ['identity'],
+  videos: ['identity', 'linking', 'library', 'notifications'],
 };
 
 const PERSISTENCE = [

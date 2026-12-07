@@ -50,4 +50,10 @@ export const SYSTEM_SETTINGS_SEED = {
   retentionSessionsDays: 90,
   retentionUserTokensDays: 30,
   retentionReadNotificationsDays: 180,
+  // Vídeos de técnica: duração e tamanho máximos, envios por aluno em 24 h e por quanto tempo um
+  // envio em partes parado fica aberto antes de ser descartado.
+  videoMaxDurationSeconds: 60,
+  videoMaxBytes: 104857600,
+  videoDailyLimit: 20,
+  videoUploadExpiresHours: 24,
 } as const satisfies Record<string, number | string>;

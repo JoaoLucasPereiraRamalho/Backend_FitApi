@@ -27,6 +27,7 @@ Controlador: o FitTrack Pro. Titulares: treinadores e alunos. Operadores: proved
 | Links de verificação e redefinição | `user_tokens` (só o hash) | Segredo | Verificar e-mail, trocar senha | Execução de contrato | Ninguém | **30 dias** depois de usado ou vencido |
 | Aparelhos (token de push, plataforma, versão) | `devices` | Comum | Enviar push | Execução de contrato | Ninguém (só o envio) | Até sair da conta, trocar de conta no aparelho ou excluir |
 | Preferências de notificação | `notification_preferences` | Comum | Respeitar o que o titular escolheu | Execução de contrato | Titular | Até a exclusão |
+| Vídeos de técnica (gravação do aluno se exercitando, observação, comentário do treinador) | `athlete_videos` (particionada por mês) + armazenamento (`videos/`) | Comum (imagem do titular) | Análise da técnica pelo treinador | Execução de contrato | Aluno e o treinador do vínculo no envio, enquanto o vínculo existir | Até o aluno apagar ou excluir a conta; envio incompleto, `videoUploadExpiresHours` (24 h) |
 | Notificações | `notifications` | Comum | Avisos no app | Execução de contrato | Titular | Lidas: **180 dias**; não lidas até a exclusão |
 | Chaves de idempotência da sincronização | `synced_mutations` | Comum | Não duplicar treino enviado de novo | Execução de contrato | Ninguém | Até a exclusão (revisar após o beta) |
 | Exportações de dados | `data_exports` + arquivo no armazenamento | Contém tudo acima | Direito de acesso e portabilidade (art. 18, II e V) | Obrigação legal | Titular, por URL assinada de 15 min | **7 dias** depois de pronta |
@@ -53,6 +54,7 @@ Os prazos vêm de `system_settings` e podem ser ajustados sem deploy.
 | --- | --- | --- | --- |
 | `identity-retention` | Todo dia, 03:15 UTC | Sessões encerradas ou vencidas, links de e-mail usados ou vencidos, exportações vencidas (arquivo e linha) | `retentionSessionsDays` (90), `retentionUserTokensDays` (30) |
 | `notifications-retention` | Todo dia, 03:45 UTC | Notificações lidas antigas | `retentionReadNotificationsDays` (180) |
+| `videos-upload-cleanup` | De hora em hora | Envios de vídeo parados (as partes no armazenamento e a linha) | `videoUploadExpiresHours` (24) |
 | `account-deletion` | De hora em hora | Contas com o prazo de arrependimento vencido (ver `API.md`, "Exclusão da conta") | `accountDeletionGraceDays` (7) |
 | `files-cleanup` | De hora em hora | Envios não confirmados há mais de 24 h | — |
 
